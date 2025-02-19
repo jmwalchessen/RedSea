@@ -594,8 +594,8 @@ def visualize_multiple_window_monthly_nonsquare_matrix_via_matplot_imshow(month_
 
 def visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder_name, longitude_window, latitude_window, cell_size, rounding_digits, n):
 
-    sparse_clong = [clong[i] for i in range(0, len(clong), 5)]
-    sparse_clat = [clat[i] for i in range(0, len(clat), 5)]
+    sparse_clong = [clong[i] for i in range(1000, len(clong), 10)]
+    sparse_clat = [clat[i] for i in range(1000, len(clat), 10)]
     for i,clo in enumerate(sparse_clong):
         cla = sparse_clat[i]
         current_folder = (folder_name + "/longitude_" + str(clo) + "_latitude_" + str(cla))
@@ -644,8 +644,8 @@ ptlong = allptcoords[:,0].tolist()
 ptlat = allptcoords[:,1].tolist()
 n = 15
 idx = 2700
-folder_name = "visualizations/residuals2/one_tenth/15_by_15"
+folder_name = "visualizations/residuals1/one_tenth/15_by_15"
 #window_coordinates = return_spatial_window_coordinates_via_all_points(ptlong, ptlat, (clong[idx], clat[idx]), longitude_window, latitude_window)
 #folder_name = "visualizations/residuals1/one_tenth/15_by_15"
-visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder_name, longitude_window, latitude_window, cell_size, rounding_digits)
+visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder_name, longitude_window, latitude_window, cell_size, rounding_digits, n)
 #boundary_masks = collect_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size)
