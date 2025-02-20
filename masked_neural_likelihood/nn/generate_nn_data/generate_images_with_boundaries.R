@@ -45,6 +45,8 @@ produce_square_window_coordinates <- function(n, cell_size)
 
 produce_spatial_coordinates_from_mask <- function(mask, window_matrix)
 {
+    print(mask)
+    print(sum(mask))
     spatial_coordinates <- array(NA, dim = c(sum(mask),2))
     n <- dim(window_matrix)[1]
     mask_counter <- 0
@@ -68,50 +70,51 @@ produce_spatial_coordinates_from_mask <- function(mask, window_matrix)
 simulate_images_per_parameter_and_mask <- function(parameters, masks, false_indices_matrix, parameter_and_mask_index,
                                                    number_of_reps, nn, window_matrix)
 {
-  mask <- masks[mask_index,,]
-  parameter_index <- parameter_and_mask_index[1]
-  mask_index <- parameter_and_mask_index[2]
-  simu.data <- list()
-  spatial_coordinates <- produce_spatial_coordinates_from_mask(mask, window_matrix)
-  y_matrix <- array(rmaxstab(number_of_reps, spatial_coordinates, cov.mod = cov.type, range = parameters[parameter_index,1], 
-                             smooth = parameters[parameter_index, 2]), dim = c(number_of_reps, nn, nn))
-  for(j in 1:number_of_reps)
-  {
-    simu.data[[j]] <- list("image" = y_matrix[j,,], "parameters" = c(parameters[parameter_index,1], 
-                                                                 parameters[parameter_index,2]), "class" = c(1))
-    false_index <- false_indices_matrix[mask_index,j, parameter_index]
-    simu.data[[number_of_reps + j]] <- list("y" = y_matrix[j,,], "parameters" = c(parameters[false_index,1], parameters[false_index, 2]), 
-                                            "class" = c(0))
-  }
-  
+  number_of_parameters <- dim(parameters)[1]
+  parameter_index <- as.integer((parameter_and_mask_index/number_of_parameters)+1)
+  mask_index <- as.integer(parameter_and_mask_index %% number_of_parameters)
   data_list_name <- paste(paste(paste("data/one_tenth/15_by_15/images/train_images_15_by_15_3000_3451_reps_50", 
-                        , as.character(parameter_index), sep = "_"), as.character(mask_index), sep = "_"),
+                        as.character(parameter_index), sep = "_"), as.character(mask_index), sep = "_"),
                          "json", sep = ".")
-  write_json(simu.data, data_list_name)
+  mask <- masks[mask_index,,]
+  if((!file.exists(data_list_name)) & (sum(mask)!=0))
+  {
+    simu.data <- list()
+    spatial_coordinates <- produce_spatial_coordinates_from_mask(mask, window_matrix)
+    observed_number <- dim(spatial_coordinates)[1]
+
+    y_matrix <- array(rmaxstab(number_of_reps, spatial_coordinates, cov.mod = cov.type, range = parameters[parameter_index,1], 
+                                smooth = parameters[parameter_index, 2]), dim = c(number_of_reps, observed_number))
+    for(j in 1:number_of_reps)
+    {
+        simu.data[[j]] <- list("image" = y_matrix[j,], "parameters" = c(parameters[parameter_index,1], 
+                                                                    parameters[parameter_index,2]), "class" = c(1))
+        false_index <- false_indices_matrix[mask_index,j, parameter_index]
+        simu.data[[number_of_reps + j]] <- list("y" = y_matrix[j,], "parameters" = c(parameters[false_index,1], parameters[false_index, 2]), 
+                                                "class" = c(0))
+    }
+    
+    data_list_name <- paste(paste(paste("data/one_tenth/15_by_15/images/train_images_15_by_15_3000_3451_reps_50", 
+                            as.character(parameter_index), sep = "_"), as.character(mask_index), sep = "_"),
+                            "json", sep = ".")
+    write_json(simu.data, data_list_name)
+  }
   
 }
 
 produce_parameter_and_mask_indices <- function(number_of_parameters, number_of_masks)
 {
-    parameter_and_mask_indices <- list()
-    for(i in 1:number_of_parameters)
-    {
-        for(j in 1:number_of_masks)
-        {
-            parameter_and_mask_indices[i*number_of_parameters+j] <- c(i,j)
-        }
-    }
-    return(parameter_and_mask_indices)
+    return(seq(1,number_of_parameters*number_of_masks))
 }
 
 parallelize_simulated_data <- function()
 {
-    cores <- (detectCores(logical = TRUE)-2)
+    cores <- (detectCores(logical = TRUE)-1)
     cluster <- makeCluster(cores)
     clusterCall(cluster, function() library(SpatialExtremes))
     clusterExport(cluster, c("nn", "window_matrix", "parameters", "simulate_images_per_parameter_and_mask", "masks",
                              "parameter_and_mask_indices", "number_of_reps", "cov.type", "rmaxstab", "write_json",
-                             "false_indices_matrix"))
+                             "false_indices_matrix", "produce_spatial_coordinates_from_mask"))
 
     start_time <- Sys.time()
     parSapply(cluster, parameter_and_mask_indices, function(parameter_and_mask_index)
