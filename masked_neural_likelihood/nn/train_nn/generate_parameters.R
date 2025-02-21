@@ -1,18 +1,6 @@
-library(lhs)
 library(parallel)
 library(jsonlite)
 library(reticulate)
-
-produce_parameters <- function()
-{
-    nparams <- 3000
-    parameters <- randomLHS(n = nparams, k = 2)
-    parameters[,1] <- 6*parameters[,1]
-    parameters[,2] <- 2*parameters[,1]
-    np <- import("numpy")
-    #first column is range, second is smooth
-    np$save("data/one_tenth/15_by_15/parameters/true_parameters_range_0_6_smooth_0_2.npy", parameters)
-}
 #number_of_parameters = m, number_of_reps = nrep, number_of_masks = n
 produce_parameter_permutations <- function()
 {

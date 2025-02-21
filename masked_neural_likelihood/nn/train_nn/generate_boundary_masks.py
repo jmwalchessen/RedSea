@@ -190,4 +190,11 @@ def save_boundary_masks():
     folder_name = "data/one_tenth/15_by_15"
     np.save((folder_name + "/masks/boundary_masks.npy"), boundary_masks)
 
+def convert_np_array_to_csv(masks):
+
+    masks = masks.reshape((masks.shape[0], masks.shape[1]**2))
+    df = pd.DataFrame(masks)
+    df.to_csv("data/one_tenth/15_by_15/masks/flattened_boundary_masks.csv")
+    
+
 save_boundary_masks()
