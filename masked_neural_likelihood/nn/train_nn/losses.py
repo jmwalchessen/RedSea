@@ -10,7 +10,7 @@ def learning_rate_schedule(initial_learning_rate, epoch):
     return initial_learning_rate*float(torch.exp(torch.tensor([-0.1])))
   
 
-def train_step_fn(state, batch, device):
+def train_step_fn(state, batch):
     """Running one step of training or evaluation.
 
     This function will undergo `jax.lax.scan` so that multiple steps can be pmapped and jit-compiled together
@@ -28,19 +28,19 @@ def train_step_fn(state, batch, device):
     loss_function = state['loss_function']
     optimizer = state['optimizer']
     optimizer.zero_grad()
-    batch_images = (batch[0]).to(device)
-    batch_masks = (batch[1]).to(device)
-    batch_parameters = (batch[2]).to(device)
-    batch_classes = (batch[3]).to(device)
-    batch_images_and_masks = torch.cat([batch_images,batch_masks], dim = 1)
-    predicted_classes = classifier(batch_images_and_masks, batch_parameters)
+    batch_images = (batch[0]).float()
+    batch_masks = (batch[1]).float()
+    batch_parameters = (batch[2]).float()
+    batch_classes = (batch[3]).float()
+    batch_images_and_masks = (torch.cat([batch_images,batch_masks], dim = 1)).float()
+    predicted_classes = classifier.forward(x = batch_images_and_masks, parameter = batch_parameters)
     loss = loss_function(predicted_classes, batch_classes)
     loss.backward()
     optimizer.step()
     state['step'] += 1
     return loss
 
-def eval_step_fn(state, batch, device):
+def eval_step_fn(state, batch):
     """Running one step of training or evaluation.
 
     This function will undergo `jax.lax.scan` so that multiple steps can be pmapped and jit-compiled together
@@ -58,12 +58,12 @@ def eval_step_fn(state, batch, device):
     loss_function = state['loss_function']
     optimizer = state['optimizer']
     optimizer.zero_grad()
-    batch_images = (batch[0]).to(device)
-    batch_masks = (batch[1]).to(device)
-    batch_parameters = (batch[2]).to(device)
-    batch_classes = (batch[3]).to(device)
-    batch_images_and_masks = torch.cat([batch_images,batch_masks], dim = 1)
-    predicted_classes = classifier(batch_images_and_masks, batch_parameters)
+    batch_images = (batch[0]).float()
+    batch_masks = (batch[1]).float()
+    batch_parameters = (batch[2]).float()
+    batch_classes = (batch[3]).float()
+    batch_images_and_masks = (torch.cat([batch_images,batch_masks], dim = 1)).float()
+    predicted_classes = classifier.forward(batch_images_and_masks, batch_parameters)
     loss = loss_function(predicted_classes, batch_classes)
     return loss
 

@@ -13,7 +13,7 @@ def train_and_evaluation_step_per_epoch(epoch, state, classifier, beta1, beta2,
         # Convert data to JAX arrays and normalize them. Use ._numpy() to avoid copy.
             batch = next(train_iterator)
             # Execute one training step
-            loss = step_fn(state, batch, device)
+            loss = train_step_fn(state, batch, device)
         except StopIteration:
             break
 
