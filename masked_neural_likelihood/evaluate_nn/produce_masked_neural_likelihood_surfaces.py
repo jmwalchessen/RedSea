@@ -1,7 +1,14 @@
 #This script produces uncalibrated neural likelihood surfaces in the single realization case.
 import numpy as np
-
+from append_directories import *
+import sys
+import scipy
+from generate_true_evaluation_data import *
 version = "model1"
+import torch
+nn_folder = append_directory(2) + "/nn"
+sys.path.append(nn_folder)
+from train_nn.torch_nn_architecture import *
 
 #This is the transformation of the classifier into psi (which is proportional to the likelihood)
 #function parameters:
@@ -29,52 +36,38 @@ def multi_psi(images, masks, parameters):
     #possible_smooths: smooth values on the parameter grid
     #image: spatial field (numpy matrix)
     #n: the square root of the number of spatial observations
-def produce_psi_field(possible_ranges, possible_smooths, image, n):
+def produce_psi_field(possible_ranges, possible_smooths, image, mask, n):
 
     number_of_parameter_pairs = len(possible_ranges)*len(possible_smooths)
     image = image.reshape((1, n, n, 1))
-    image_matrix = np.repeat(image, number_of_parameter_pairs, axis  = 0)
+    mask = mask.reshape((1,n,n,1))
+    image_and_mask = np.concatenate([image,mask], axis = 1)
+    image_and_mask_matrix = np.repeat(image_and_mask, number_of_parameter_pairs, axis  = 0)
     ranges = (np.repeat(np.asarray(possible_ranges), 
                                len(possible_smooths), axis = 0)).reshape((number_of_parameter_pairs, 1))
     smooths = []
     smooths = (np.array(sum([(smooths + possible_smooths) for i 
                              in range(0, len(possible_smooths))], []))).reshape((number_of_parameter_pairs,1))
     parameter_matrix = np.concatenate([ranges, smooths], axis = 1)
-    psi_field = (multi_psi(image_matrix, parameter_matrix)).reshape((len(possible_smooths), len(possible_ranges)))
+    psi_field = (multi_psi(image_and_mask_matrix, parameter_matrix)).reshape((len(possible_smooths), len(possible_ranges)))
 
     return psi_field
 
-#Load the evaluation images
-n = 25
-image_name = str(n) + "_by_" + str(n)
-number_of_replications = 200
-local_folder = "/home/juliatest/Dropbox/likelihood_free_inference/neural_likelihood/brown_resnick/"
-data_file_name = (local_folder + "evaluate_nn/generate_data/data/" + image_name + 
-                  "/single/reps/" + str(number_of_replications) + "/evaluation_images_9_by_9_density_" 
-                  + image_name + "_" + str(number_of_replications) + ".npy")
-evaluation_images = np.load(data_file_name)
-possible_ranges = [.05*i for i in range(1, 41)]
-possible_smooths = [.05*i for i in range(1, 41)]
-number_of_parameters = 81
+def evaluate_true_images(n, cell_size, number_of_reps, image_file_name, number_of_masks,
+                         number_of_parameters, mask_file_name, version_type):
 
-#Load the nn
-json_file_name = (local_folder + "nn/models/" + image_name + "/" + version +
-"/model/br_" + image_name + "_" + version + "_nn.json")
+    local_folder = "data/one_tenth/15_by_15/"
+    eval_images = np.load((local_folder + "images/eval_images.npy"))
+    eval_parameters = np.load((local_folder + "parameters/eval_parameters.npy"))
+    eval_masks = np.load((local_folder + "masks/eval_masks.npy"))
+    classifier = Net()
+    classifier.load_state_dict(th.load((nn_folder + "/models/one_tenth/15_by_15/" + version_type + "/classifier.pth")))
 
-weights_file_name = (local_folder + "nn/models/" + image_name + "/" + version +
-"/model/br_" + image_name + "_" + version + "_nn_weights.h5")
+    psi_fields = np.zeros((number_of_parameters, number_of_replications, 40, 40))
 
-json_file = open(json_file_name, 'r')
-loaded_model_json = json_file.read()
-json_file.close()
-parameter_classifier = keras.models.model_from_json(loaded_model_json)
-parameter_classifier.load_weights(weights_file_name)
-
-psi_fields = np.zeros((number_of_parameters, number_of_replications, 40, 40))
-
-#Produce neural likelihood surfaces and parameter estimates for evaluation images
-for i in range(0, number_of_parameters):
-    for j in range(0, number_of_replications):
+    #Produce neural likelihood surfaces and parameter estimates for evaluation images
+    for i in range(0, number_of_parameters):
+        for j in range(0, number_of_replications):
 
         current_image = evaluation_images[i,j,:,:]
         psi_fields[i,j,:,:] = produce_psi_field(possible_ranges, possible_smooths, current_image, n)
