@@ -19,6 +19,7 @@ parameters_file <- "data/one_tenth/15_by_15/parameters/temporary_parameters.csv"
 parameters_npfile <- "data/one_tenth/15_by_15/parameters/temporary_parameters.npy"
 image_file_name <- paste("data/one_tenth/15_by_15/images", image_file_name, sep = "/")
 mask_file_name <- paste("data/one_tenth/15_by_15/masks", mask_file_name, sep = "/")
+mask_coordinates_name <- "data/one_tenth/15_by_15/masks/boundary_masks_spatial_coordinates.RData"
 np <- import("numpy")
 
 
@@ -78,7 +79,7 @@ produce_spatial_coordinates_from_mask <- function(mask, window_matrix)
 simulate_images_per_parameter_across_masks <- function(range, smooth, parameter_index, masks,
                                                        number_of_reps, n,
                                                        window_matrix, image_file_name, number_of_masks,
-                                                       mask_file_name)
+                                                       mask_file_name, masks_coords)
 {
   np <- import("numpy")
   y_matrix <- array(0, dim = c(number_of_masks,number_of_reps,n**2))
@@ -96,7 +97,7 @@ simulate_images_per_parameter_across_masks <- function(range, smooth, parameter_
     {
         sampled_masks[i,j,] <- mask
     }
-    spatial_coordinates <- produce_spatial_coordinates_from_mask(mask, window_matrix)
+    spatial_coordinates <- masks_coords[[idx]]
     observed_number <- dim(spatial_coordinates)[1]
     y <- array(rmaxstab(number_of_reps, spatial_coordinates, cov.mod = cov.type, range = range, 
                                 smooth = smooth), dim = c(number_of_reps, observed_number))
@@ -114,7 +115,7 @@ parallelize_simulated_data <- function()
     clusterCall(cluster, function() library(SpatialExtremes))
     clusterExport(cluster, c("n", "window_matrix", "simulate_images_per_parameter_across_masks", "masks",
                              "number_of_reps", "cov.type", "rmaxstab", "parameters", "mask_file_name",
-                             "produce_spatial_coordinates_from_mask", "number_of_masks", "image_file_name"))
+                             "produce_spatial_coordinates_from_mask", "number_of_masks", "image_file_name", "masks_coords"))
 
     start_time <- Sys.time()
     mclapply(1:number_of_parameter, function(parameter_index)
@@ -123,7 +124,8 @@ parallelize_simulated_data <- function()
                                                                        parameter_index,
                                                                        masks, number_of_reps, n,
                                                                        window_matrix, image_file_name,
-                                                                       number_of_masks, mask_file_name),
+                                                                       number_of_masks, mask_file_name,
+                                                                       masks_coords),
                                                                        mc.cores = cores)
     stopCluster(cluster)
     end_time <- Sys.time()
@@ -132,5 +134,6 @@ parallelize_simulated_data <- function()
 
 parameters <- np$load(parameters_npfile)
 masks <- np$load(masks_file)
+masks_coords <- readRDS(mask_coordinates_name)
 window_matrix <- produce_square_window_coordinates(n, cell_size)
 parallelize_simulated_data()

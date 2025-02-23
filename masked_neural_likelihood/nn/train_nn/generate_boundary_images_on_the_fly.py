@@ -162,7 +162,7 @@ def transpose_across_axis(images):
 
 def process_images(images):
 
-    #dimages = np.log(images)
+    images = np.log(images)
     images = transpose_across_axis(images)
     inf_tf_array = np.isinf(images)
     nan_tf_array = np.isnan(images)
@@ -233,25 +233,34 @@ def produce_psi_field(possible_ranges, possible_smooths, image, mask, parameter_
 
     return psi_field
 
-def visualize_nl_field(log_nl_field, figname):
+def visualize_nl_field(log_nl_field, figname, param):
 
     fig, ax = plt.subplots()
-    ax.imshow(log_nl_field, vmin = (np.max(log_nl_field)-10), vmax = np.max(log_nl_field))
+    C = 10
+    x = np.linspace(.05, 2, 40)
+    y = np.linspace(.05, 2, 40)
+    X, Y = np.meshgrid(x, y)
+    Z = log_nl_field
+    ax.contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 4000)
+    ax.set_title((str(float(param[0])) + " " + str(float(param[1]))))
     plt.savefig(figname)
 
 def evaluate_nl_surface_with_eval_data(eval_batch, state, n):
 
     batch_images = (eval_batch[0].float()).numpy()
-    batch_masks = (eval_batch[0].float()).numpy()
+    batch_masks = (eval_batch[1].float()).numpy()
+    batch_params = (eval_batch[2]).float().numpy()
+    batch_labels = (eval_batch[3]).numpy()
     classifier = state['classifier']
     possible_ranges = [round(i*.05,2) for i in range(1,41)]
     possible_smooths = [round(i*.05,2) for i in range(1,41)]
-    psi_field = produce_psi_field(possible_ranges, possible_smooths, batch_images[0:1,:,:,:], batch_masks[0:1,:,:,:],
+    if(int(batch_labels[0,0]) == 0):
+        psi_field = produce_psi_field(possible_ranges, possible_smooths, batch_images[0:1,:,:,:], batch_masks[0:1,:,:,:],
                                   classifier)
-    log_psi_field = np.log(psi_field)
-    visualize_nl_field(log_psi_field, "nl_field.png")
-    visualize_image(batch_images[0,:,:,:], n)
-    visualize_mask(batch_masks[0,:,:,:], n)
+        log_psi_field = np.log(psi_field)
+        visualize_nl_field(log_psi_field, "nl_field.png", batch_params[0,:])
+        visualize_image(batch_images[0,:,:,:], n)
+        visualize_mask(batch_masks[0,:,:,:], n)
 
 
 
