@@ -154,9 +154,16 @@ def generate_parameters_in_python(range_scalar, smooth_scalar, number_of_paramet
     np.savetxt(parameters_file, parameters, delimiter=",")
     return parameters
 
+def transpose_across_axis(images):
+
+    for i in range(images.shape[0]):
+        images[i,0,:,:] = np.transpose(images[i,0,:,:])
+    return images
+
 def process_images(images):
 
     images = np.log(images)
+    images = transpose_across_axis(images)
     inf_tf_array = np.isinf(images)
     images[inf_tf_array] = 0
     return images
@@ -174,12 +181,16 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
     eval_images, eval_parameters, eval_masks = generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_of_evaluation_reps,
                                                          n, number_of_evaluation_parameters,
                                                          cell_size, number_of_masks, parameters_file, parameters_npfile, parameter_dim)
-    train_images = process_images(train_images)
-    eval_images = process_images(eval_images)
     train_permutations = generate_permutations(number_of_reps, number_of_masks, number_of_parameters)
     eval_permutations = generate_permutations(number_of_evaluation_reps, number_of_masks, number_of_evaluation_parameters)
     train_images, train_parameters, train_masks, train_classes = resize_permute_and_label(train_images, train_masks, train_parameters, n, train_permutations)
     eval_images, eval_parameters, eval_masks, eval_classes = resize_permute_and_label(eval_images, eval_masks, eval_parameters, n, eval_permutations)
+    train_images = process_images(train_images)
+    eval_images = process_images(eval_images)
+    visualize_image(train_images[0,:,:,:], n)
+    visualize_mask(train_masks[0,:,:,:], n)
+    print(train_classes[0,:])
+    print(train_parameters[0,:])
     train_dataset = CustomSpatialImageMaskParameterandClassDataset(train_images, train_masks, train_parameters, train_classes)
     eval_dataset = CustomSpatialImageMaskParameterandClassDataset(eval_images, eval_masks, eval_parameters, eval_classes)
     train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True)
@@ -199,3 +210,10 @@ def visualize_image(image, n):
     fig, ax = plt.subplots()
     ax.imshow(image.reshape((n,n)))
     plt.savefig("image.png")
+
+def visualize_mask(mask, n):
+
+    fig, ax = plt.subplots()
+    ax.imshow(mask.reshape((n,n)))
+    plt.savefig("mask.png")
+
