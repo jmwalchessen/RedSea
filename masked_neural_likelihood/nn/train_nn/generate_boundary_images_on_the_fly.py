@@ -162,10 +162,12 @@ def transpose_across_axis(images):
 
 def process_images(images):
 
-    images = np.log(images)
+    #dimages = np.log(images)
     images = transpose_across_axis(images)
     inf_tf_array = np.isinf(images)
+    nan_tf_array = np.isnan(images)
     images[inf_tf_array] = 0
+    images[nan_tf_array] = 0
     return images
 
     
@@ -196,6 +198,62 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
     train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True)
     eval_dataloader = DataLoader(eval_dataset, batch_size = eval_batch_size, shuffle = True)
     return train_dataloader, eval_dataloader
+
+def multi_psi(images_and_masks, parameters_grid, parameter_classifier):
+
+    classifier_outputs = parameter_classifier.forward(images_and_masks, parameters_grid)
+    psi_values = np.zeros(shape = (classifier_outputs.shape[0], 1))
+    for i in range(classifier_outputs.shape[0]):
+        output = float(classifier_outputs[i,:])
+        psi_value = (1-output)/output
+        #psi_value = output[1]/(1-output[1])
+
+        psi_values[i,:] = psi_value
+
+    return psi_values
+
+#Produce the neural likelihood surface for the parameter grid over the parameter space
+#function parameters:
+    #possible_ranges: range values on the parameter grid
+    #possible_smooths: smooth values on the parameter grid
+    #image: spatial field (numpy matrix)
+    #n: the square root of the number of spatial observations
+def produce_psi_field(possible_ranges, possible_smooths, image, mask, parameter_classifier):
+
+    number_of_parameter_pairs = len(possible_ranges)*len(possible_smooths)
+    image_and_mask = np.concatenate([image,mask], axis = 1)
+    image_and_mask_matrix = (torch.from_numpy(np.repeat(image_and_mask, number_of_parameter_pairs, axis  = 0))).float()
+    ranges = (np.repeat(np.asarray(possible_ranges), 
+                               len(possible_smooths), axis = 0)).reshape((number_of_parameter_pairs, 1))
+    smooths = []
+    smooths = (np.array(sum([(smooths + possible_smooths) for i 
+                             in range(0, len(possible_ranges))], []))).reshape((number_of_parameter_pairs,1))
+    parameter_matrix = (torch.from_numpy(np.concatenate([ranges, smooths], axis = 1))).float()
+    psi_field = (multi_psi(image_and_mask_matrix, parameter_matrix, parameter_classifier)).reshape((len(possible_smooths), len(possible_ranges)))
+
+    return psi_field
+
+def visualize_nl_field(log_nl_field, figname):
+
+    fig, ax = plt.subplots()
+    ax.imshow(log_nl_field, vmin = (np.max(log_nl_field)-10), vmax = np.max(log_nl_field))
+    plt.savefig(figname)
+
+def evaluate_nl_surface_with_eval_data(eval_batch, state, n):
+
+    batch_images = (eval_batch[0].float()).numpy()
+    batch_masks = (eval_batch[0].float()).numpy()
+    classifier = state['classifier']
+    possible_ranges = [round(i*.05,2) for i in range(1,41)]
+    possible_smooths = [round(i*.05,2) for i in range(1,41)]
+    psi_field = produce_psi_field(possible_ranges, possible_smooths, batch_images[0:1,:,:,:], batch_masks[0:1,:,:,:],
+                                  classifier)
+    log_psi_field = np.log(psi_field)
+    visualize_nl_field(log_psi_field, "nl_field.png")
+    visualize_image(batch_images[0,:,:,:], n)
+    visualize_mask(batch_masks[0,:,:,:], n)
+
+
 
 def visualize_data(train_dataloader,n):
 
