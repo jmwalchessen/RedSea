@@ -68,8 +68,8 @@ simulate_images_per_parameter_across_masks <- function(range, smooth, parameter_
   sampled_masks <- array(NA, dim = c(number_of_masks,number_of_reps,n**2))
   number_of_total_masks <- 3451
   mask_indices <- sample(1:number_of_total_masks, number_of_masks)
-  image_file_name <- paste(paste(image_file_name, as.character(parameter_index), sep = "_"), "npy", sep = ".")
-  mask_file_name <- paste(paste(mask_file_name, as.character(parameter_index), sep = "_"), "npy", sep = ".")
+  current_image_file_name <- paste(paste(image_file_name, as.character(parameter_index), sep = "_"), "npy", sep = ".")
+  current_mask_file_name <- paste(paste(mask_file_name, as.character(parameter_index), sep = "_"), "npy", sep = ".")
   #mask_indices_file_name <- paste()
   for(i in 1:number_of_masks)
   { 
@@ -86,8 +86,8 @@ simulate_images_per_parameter_across_masks <- function(range, smooth, parameter_
     y_matrix[i,,mask==1] <- y
   }
   dim(y_matrix) <- c(number_of_masks,number_of_reps,n,n)
-  np$save(image_file_name, y_matrix)
-  np$save(mask_file_name, sampled_masks)
+  np$save(current_image_file_name, y_matrix)
+  np$save(current_mask_file_name, sampled_masks)
 }
 
 parallelize_simulated_data <- function()

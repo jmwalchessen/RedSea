@@ -1,10 +1,11 @@
 import numpy as np
 import subprocess
+import os
 
 def generate_brown_resnick_process(n, cell_size, number_of_reps,
-                                   image_file_name, number_of_masks, parameters_file, parameter_dim,
+                                   image_file_name, number_of_masks, parameter_dim,
                                    number_of_parameters, mask_file_name):
-
+    print(number_of_parameters)
     subprocess.run(["Rscript", "generate_images_with_boundaries.R", str(n), str(cell_size),
                     str(number_of_reps), str(image_file_name), str(number_of_masks), str(parameter_dim),
                     str(number_of_parameters), str(mask_file_name)],
@@ -22,17 +23,17 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps,
         current_masks = np.load(current_mask_file)
         images = np.concatenate([images, current_images], axis = 0)
         masks = np.concatenate([masks, current_masks.reshape((1,number_of_masks,number_of_reps,1,n,n))], axis = 0)
-        os.remove(current_image_file)
-        os.remove(current_mask_file)
     return images, masks
 
 def generate_evaluation_parameters(range_grid_size, smooth_grid_size, increment):
 
-    range_values = np.array([round(i*increment,2) for i in range(1,range_grid_size)])
-    smooth_values = np.array([round(i*increment,2) for i in range(1,smooth_grid_size)])
+    range_values = np.array([round(i*increment,2) for i in range(1,(range_grid_size+1))])
+    smooth_values = np.array([round(i*increment,2) for i in range(1,(smooth_grid_size+1))])
+    if(smooth_values[-1] ==2):
+        smooth_values[-1] = 1.99
     grid_values = np.meshgrid(range_values,smooth_values)
-    range_values = (grid_values[0]).reshape(((range_grid_size-1)*(smooth_grid_size-1),1))
-    smooth_values = (grid_values[1]).reshape(((range_grid_size-1)*(smooth_grid_size-1),1))
+    range_values = (grid_values[0]).reshape((range_grid_size*smooth_grid_size,1))
+    smooth_values = (grid_values[1]).reshape((range_grid_size*smooth_grid_size,1))
     parameter_matrix = np.concatenate([range_values,smooth_values], axis = 1)
     return parameter_matrix
 
@@ -43,9 +44,11 @@ def generate_evaluation_data(n, cell_size, number_of_masks, number_of_reps,
     mask_file_name = "eval_masks"
     image_file_name = "eval_images"
     parameters_file = "eval_parameters"
+    number_of_parameters = range_grid_size*smooth_grid_size
     parameters_matrix = generate_evaluation_parameters(range_grid_size, smooth_grid_size, increment)
     np.save(("data/one_tenth/15_by_15/parameters/" + parameters_file + ".npy"), parameters_matrix)
     images, masks = generate_brown_resnick_process(n, cell_size, number_of_reps,
-                                   image_file_name, number_of_masks, parameters_file, parameter_dim,
+                                   image_file_name, number_of_masks, parameter_dim,
                                    number_of_parameters, mask_file_name)
-    return images, masks, parameters
+    return images, masks, parameters_matrix
+
