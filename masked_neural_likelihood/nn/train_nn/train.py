@@ -2,7 +2,7 @@ import torch
 from losses import *
 from torch_nn_architecture import *
 import sys
-from generate_boundary_images_on_the_fly import *
+from generate_masked_images_on_the_fly import *
 from train_fucntions import *
 
 
@@ -28,8 +28,8 @@ num_epochs = 10
 data_draws = 10
 epochs_per_drawn_data = 10
 parameter_dim = 2
-classifier_path = "models/one_tenth/15_by_15/model6/classifier_log_lr_0005_param_10000_masks_50_nrep_10_range_6_epochs_10_draws_10.pth"
-loss_path = "models/one_tenth/15_by_15/model6/loss.pth"
+classifier_path = "models/one_tenth/15_by_15/model7/classifier_masked_not_boundary_log_lr_0005_param_10000_masks_50_nrep_10_range_6_epochs_10_draws_10.pth"
+loss_path = "models/one_tenth/15_by_15/model7/loss.pth"
 optimizer = torch.optim.Adam(classifier.parameters(), lr=initial_learning_rate)
 state = dict(optimizer=optimizer, loss_function = torch.nn.functional.binary_cross_entropy,
              classifier = classifier, step=0)

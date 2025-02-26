@@ -5,7 +5,7 @@ import os
 def generate_brown_resnick_process(n, cell_size, number_of_reps,
                                    image_file_name, number_of_masks, parameter_dim,
                                    number_of_parameters, mask_file_name):
-    print(number_of_parameters)
+    
     subprocess.run(["Rscript", "generate_images_with_boundaries.R", str(n), str(cell_size),
                     str(number_of_reps), str(image_file_name), str(number_of_masks), str(parameter_dim),
                     str(number_of_parameters), str(mask_file_name)],
@@ -21,9 +21,26 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps,
         current_mask_file = ("data/one_tenth/15_by_15/masks/" + mask_file_name + "_"
                                   + str(parameter_index+1) + ".npy")
         current_masks = np.load(current_mask_file)
+        os.remove(current_image_file)
+        os.remove(current_mask_file)
         images = np.concatenate([images, current_images], axis = 0)
         masks = np.concatenate([masks, current_masks.reshape((1,number_of_masks,number_of_reps,1,n,n))], axis = 0)
     return images, masks
+
+def generate_brown_resnick_process_without_masks(n, cell_size, number_of_reps, number_of_parameters):
+    
+    subprocess.run(["Rscript", "generate_images_without_boundaries.R", str(n), str(cell_size),
+                    str(number_of_reps)],
+                    check = True, capture_output = True, text = False)
+    images = np.zeros((0,number_of_reps,1,n,n))
+    for parameter_index in range(number_of_parameters):
+        current_image_file =("data/one_tenth/15_by_15/images/eval_images_"
+                                  + str(parameter_index+1) + ".npy")
+        current_images = np.load(current_image_file)
+        current_images = current_images.reshape((1,number_of_reps,1,n,n))
+        os.remove(current_image_file)
+        images = np.concatenate([images, current_images], axis = 0)
+    return images
 
 def generate_evaluation_parameters(range_grid_size, smooth_grid_size, increment):
 
@@ -51,4 +68,13 @@ def generate_evaluation_data(n, cell_size, number_of_masks, number_of_reps,
                                    image_file_name, number_of_masks, parameter_dim,
                                    number_of_parameters, mask_file_name)
     return images, masks, parameters_matrix
+
+def generate_full_evaluation_data_without_masks(n, cell_size, number_of_reps, range_grid_size,
+                                                smooth_grid_size, increment, parameters_file):
+
+    parameters = generate_evaluation_parameters(range_grid_size, smooth_grid_size, increment)
+    np.save(("data/one_tenth/15_by_15/parameters/" + parameters_file + ".npy"), parameters)
+    number_of_parameters = range_grid_size*smooth_grid_size
+    images = generate_brown_resnick_process_without_masks(n, cell_size, number_of_reps, number_of_parameters)
+    return images, parameters
 

@@ -11,6 +11,8 @@ train_nn_folder = (append_directories.append_directory(2) + "/nn/train_nn")
 sys.path.append(train_nn_folder)
 import torch_nn_architecture
 import matplotlib.pyplot as plt
+from mpl_toolkits.axes_grid1 import make_axes_locatable
+from process_red_sea_data import *
 
 #This is the transformation of the classifier into psi (which is proportional to the likelihood)
 #function parameters:
@@ -46,15 +48,15 @@ def produce_psi_field(possible_ranges, possible_smooths, image, mask, n, paramet
     smooths = (np.array(sum([(smooths + possible_smooths) for i 
                              in range(0, len(possible_ranges))], []))).reshape((number_of_parameter_pairs,1))
     parameter_matrix = (torch.from_numpy(np.concatenate([ranges, smooths], axis = 1))).float()
-    psi_field = (multi_psi(image_and_mask_matrix, parameter_matrix, parameter_classifier)).reshape((len(possible_smooths), len(possible_ranges)))
+    psi_field = (multi_psi(image_and_mask_matrix, parameter_matrix, parameter_classifier)).reshape((len(possible_ranges), len(possible_smooths)))
 
     return psi_field
 
 def process_images(images):
 
-    #images = np.log(images)
-    #inf_tf_array = np.isinf(images)
-    #images[inf_tf_array] = 0
+    images = np.log(images)
+    inf_tf_array = np.isinf(images)
+    images[inf_tf_array] = 0
     return images
 
 def visualize_image(image, mask):
@@ -70,31 +72,36 @@ def visualize_mask(mask):
     plt.savefig("mask.png")
 
 
-def visualize_nl_field(log_nl_field, figname, range_value, smooth_value):
+def visualize_nl_field(log_nl_field, figname, range_value, smooth_value, range_extent, range_number):
 
     fig, ax = plt.subplots()
     C = 10
     x = np.linspace(.05, 2, 40)
-    y = np.linspace(.05, 2, 40)
+    y = np.linspace(.05, range_extent, range_number)
     X, Y = np.meshgrid(x, y)
+    print(X.shape)
     Z = log_nl_field
+    print(Z.shape)
     Z[np.isinf(Z)] = np.min(Z[Z != -1*np.inf])
     ax.contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 14000)
     ax.set_title((str(range_value)) + " " + str(smooth_value))
     plt.savefig(figname)
     plt.clf()
 
-def visualize_image_and_nl_field(log_nl_field, image, filename, range_value, smooth_value, n):
+def visualize_image_and_nl_field(log_nl_field, image, filename, range_value, smooth_value, n, range_extent, range_number):
 
-    image = (np.log(image.numpy())).reshape((n,n))
+    image = image.numpy().reshape((n,n))
     fig, ax = plt.subplots(nrows = 1, ncols = 2, figsize = (10,5))
     C = 10
     x = np.linspace(.05, 2, 40)
-    y = np.linspace(.05, 2, 40)
+    y = np.linspace(.05, range_extent, range_number)
     X, Y = np.meshgrid(x, y)
     Z = log_nl_field
     Z[np.isinf(Z)] = np.min(Z[Z != -1*np.inf])
-    ax[0].imshow(image, vmin = -2, vmax = 6)
+    im = ax[0].imshow(image, vmin = np.min(image), vmax = np.max(image))
+    divider = make_axes_locatable(ax[0])
+    cax = divider.append_axes('right', size='5%', pad=0.05)
+    fig.colorbar(im, cax=cax, orientation='vertical')
     ax[1].contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 14000)
     ax[1].scatter(smooth_value, range_value, color = "red")
     ax[1].set_xlabel("smooth")
@@ -102,10 +109,43 @@ def visualize_image_and_nl_field(log_nl_field, image, filename, range_value, smo
     plt.savefig(filename)
     plt.clf()
 
-def evaluate_true_images(n, cell_size, number_of_reps, image_file_name, mask_file_name, parameter_file_name,
-                         number_of_masks, number_of_parameters, version_type, classifier_name):
+def visualize_image_and_unmasked_masked_nl_field(log_nl_field, unmasked_log_nl_field, image, partial_image, mask, filename,
+                                                 range_value, smooth_value, n, range_extent, range_number):
 
-    irep = 9
+    image = image.numpy().reshape((n,n))
+    partial_image = partial_image.numpy().reshape((n,n))
+    fig, ax = plt.subplots(nrows = 2, ncols = 2, figsize = (10,10))
+    C = 10
+    x = np.linspace(.05, 2, 40)
+    y = np.linspace(.05, range_extent, range_number)
+    X, Y = np.meshgrid(x, y)
+    Z = log_nl_field
+    Z[np.isinf(Z)] = np.min(Z[Z != -1*np.inf])
+    print(image)
+    im = ax[0,1].imshow(image, vmin = np.min(image), vmax = np.max(image))
+    divider = make_axes_locatable(ax[0,0])
+    cax = divider.append_axes('right', size='5%', pad=0.05)
+    fig.colorbar(im, cax=cax, orientation='vertical')
+    im = ax[0,0].imshow(partial_image, vmin = np.min(image), vmax = np.max(image), alpha = mask.reshape((n,n)))
+    divider = make_axes_locatable(ax[0,1])
+    cax = divider.append_axes('right', size='5%', pad=0.05)
+    fig.colorbar(im, cax=cax, orientation='vertical')
+    ax[1,0].contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 14000)
+    ax[1,0].scatter(smooth_value, range_value, color = "red")
+    ax[1,0].set_xlabel("smooth")
+    ax[1,0].set_ylabel("range")
+    Z = unmasked_log_nl_field
+    Z[np.isinf(Z)] = np.min(Z[Z != -1*np.inf])
+    ax[1,1].contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 14000)
+    ax[1,1].scatter(smooth_value, range_value, color = "red")
+    ax[1,1].set_xlabel("smooth")
+    ax[1,1].set_ylabel("range")
+    plt.savefig(filename)
+    plt.clf()
+
+def evaluate_true_images(n, cell_size, number_of_reps, image_file_name, mask_file_name, parameter_file_name,
+                         number_of_masks, number_of_parameters, version_type, classifier_name, range_extent, range_number):
+
     local_folder = "data/one_tenth/15_by_15/"
     eval_images = np.load((local_folder + "images/" + image_file_name))
     eval_parameters = np.load((local_folder + "parameters/" + parameter_file_name))
@@ -113,38 +153,111 @@ def evaluate_true_images(n, cell_size, number_of_reps, image_file_name, mask_fil
     classifier = torch_nn_architecture.Net()
     classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
                                            version_type + "/" + classifier_name + ".pth")))
-    possible_ranges = [round(i*.05,2) for i in range(1,41)]
+    possible_ranges = [round(i*.05,2) for i in range(1,(range_number + 1))]
     possible_smooths = [round(i*.05,2) for i in range(1,41)]
-    for iparam in range(70,number_of_parameters):
+    for iparam in range(0,number_of_parameters):
         range_value = eval_parameters[iparam,0]
         smooth_value = eval_parameters[iparam,1]
-        for imask in range(number_of_masks):
+        for imask in range(2):
             current_image = torch.from_numpy((process_images(eval_images[iparam,imask,:,:,:,:])).reshape((1,1,n,n))).float()
             current_mask = np.transpose(torch.from_numpy((eval_masks[iparam,imask,:,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()
             field = produce_psi_field(possible_ranges, possible_smooths, current_image, current_mask, n, classifier)
-            file_name = ("visualizations/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
-            visualize_image_and_nl_field(np.log(field), current_image, file_name, range_value, smooth_value, n)
+            file_name = ("visualizations/" + str(version_type) + "/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
+            visualize_image_and_nl_field(np.log(field), current_image, file_name, range_value, smooth_value, n, range_extent, range_number)
 
-    #Produce neural likelihood surfaces and parameter estimates for evaluation images
-    #for i in range(0, number_of_parameters):
-        #for j in range(0, number_of_replications):
+def sample_masks(number_of_masks, n):
 
-        #current_image = evaluation_images[i,j,:,:]
-        #psi_fields[i,j,:,:] = produce_psi_field(possible_ranges, possible_smooths, current_image, n)
+    masks = np.load("data/one_tenth/15_by_15/masks/flattened_boundary_masks.npy")
+    sampled_indices = (np.random.randint(0, masks.shape[0], number_of_masks)).tolist()
+    sampled_masks = (masks[sampled_indices,:]).reshape((number_of_masks,1,n,n))
+    return sampled_masks
+
+def elementwise_multiplication_image_mask(images, masks, n, number_of_masks, number_of_parameters):
+
+    masked_images = np.zeros((number_of_parameters,number_of_masks,1,n,n))
+    for iparam in range(number_of_parameters):
+        for imask in range(number_of_masks):
+            masked_images[iparam,imask,:,:,:] = np.multiply(images[iparam,imask,:,:,:], masks[imask,:,:,:])
+    return masked_images
+
+def evaluate_true_images_masked_vs_unmasked(n, cell_size, number_of_reps, image_file_name, mask_file_name, parameter_file_name,
+                                            number_of_masks, number_of_parameters, version_type, classifier_name, range_extent,
+                                            range_number):
+    
+    local_folder = "data/one_tenth/15_by_15/"
+    eval_full_images = np.load((local_folder + "images/" + image_file_name))
+    eval_parameters = np.load((local_folder + "parameters/" + parameter_file_name))
+    eval_masks = sample_masks(number_of_masks, n)
+    eval_images = elementwise_multiplication_image_mask(process_images(eval_full_images), eval_masks, n, number_of_masks, number_of_parameters)
+    classifier = torch_nn_architecture.Net()
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
+                                           version_type + "/" + classifier_name + ".pth")))
+    possible_ranges = [round(i*.05,2) for i in range(1,(range_number + 1))]
+    possible_smooths = [round(i*.05,2) for i in range(1,41)]
+    unmask = torch.ones((1,1,n,n)).float()
+    for iparam in range(0,number_of_parameters,5):
+        range_value = eval_parameters[iparam,0]
+        smooth_value = eval_parameters[iparam,1]
+        for imask in range(number_of_masks):
+            current_full_image = torch.from_numpy((process_images(eval_full_images[iparam,imask,:,:,:])).reshape((1,1,n,n))).float()
+            current_image = torch.from_numpy(eval_images[iparam,imask,:,:,:]).reshape((1,1,n,n)).float()
+            current_mask = np.transpose(torch.from_numpy((eval_masks[imask,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()
+            field = produce_psi_field(possible_ranges, possible_smooths, current_image, current_mask, n, classifier)
+            unmasked_field = produce_psi_field(possible_ranges, possible_smooths, current_full_image, unmask, n, classifier)
+            file_name = ("visualizations/" + str(version_type) + "/masked_vs_unmasked/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
+            visualize_image_and_unmasked_masked_nl_field(np.log(field), np.log(unmasked_field), current_full_image, current_image,
+                                                         eval_masks[imask,:,:,:].reshape((n,n)), file_name,
+                                                         range_value, smooth_value, n, range_extent, range_number)
+
+def evaluate_real_images_per_location(center_longitude, center_latitude, increment, range_number,
+                                      smooth_number, boundary_masks, location_index, classifier_name):
+
+    #shape = years,months,15,15
+    classifier = torch_nn_architecture.Net()
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
+                                           version_type + "/" + classifier_name + ".pth")))
+    monthly_matrix = return_monthly_data_across_redsea_with_variables(center_longitude, center_latitude)
+    total_years = monthly_matrix.shape[0]
+    total_months = 12
+    possible_ranges = [round(i*increment,2) for i in range(1,(range_number+1))]
+    possible_smooths = [round(i*increment,2) for i in range(1,(smooth_number+1))]
+    nl_surfaces = np.zeros((total_years,total_months,range_number,smooth_number))
+    for year_index in range(total_years):
+        print(year_index)
+        for month_index in range(total_months):
+            print(month_index)
+            image = (torch.from_numpy(monthly_matrix[year_index,month_index,:,:]).reshape((1,1,n,n))).float()
+            mask = (torch.from_numpy(boundary_masks[location_index,:].reshape((1,1,n,n)))).float()
+            nl_surfaces[year_index,month_index,:,:] = produce_psi_field(possible_ranges, possible_smooths, image,
+                                                                        mask, n, classifier)
+            print(nl_surfaces[year_index,month_index,:,:])
+    return nl_surfaces
 
 n = 15
 cell_size = .1
-number_of_masks = 10
-number_of_reps = 1
-range_grid_size = 20
+range_grid_size = 60
 smooth_grid_size = 20
 increment = .2
 parameter_dim = 2
-image_file_name = "eval_images_range_2_smooth_2_.2_increment_mask_10_nrep_1.npy"
-number_of_parameters = 100
-mask_file_name = "eval_masks_range_2_smooth_2_.2_increment_10_masks.npy"
-version_type = "model5"
-parameter_file_name = "eval_parameters.npy"
-classifier_name = "classifier_nonlog_param_3000_masks_10ish_range_3_lr_0005_epochs_10_draws_10_batch_50"
-evaluate_true_images(n, cell_size, number_of_reps, image_file_name, mask_file_name, parameter_file_name,
-                     number_of_masks, number_of_parameters, version_type, classifier_name)
+version_type = "model6"
+range_number = 120
+range_extent = 6
+classifier_name = "classifier_log_lr_0005_param_10000_masks_50_nrep_1_range_6_epochs_10_draws_10_batch_50"
+#clong, clat = return_all_centers()
+#location_index = 500
+#center_longitude = clong[location_index]
+#center_latitude = clat[location_index]
+#smooth_number = 40
+#range_number = 120
+#boundary_masks = np.load("data/one_tenth/15_by_15/masks/flattened_boundary_masks.npy")
+#evaluate_real_images_per_location(center_longitude, center_latitude, increment, range_number,
+                                      #smooth_number, boundary_masks, location_index, classifier_name)
+image_file_name = "eval_full_images_range_6_smooth_2_.2_increment_nrep_10.npy"
+number_of_reps = 1
+mask_file_name = "eval_masks_range_6_smooth_2_.2_increment_10_masks.npy"
+parameter_file_name = "eval_parameters_range_6_smooth_2_.2_increment.npy"
+number_of_masks = 10
+number_of_parameters = 300
+evaluate_true_images_masked_vs_unmasked(n, cell_size, number_of_reps, image_file_name, mask_file_name, parameter_file_name,
+                                            number_of_masks, number_of_parameters, version_type, classifier_name, range_extent,
+                                            range_number)
