@@ -652,6 +652,52 @@ def return_monthly_data_across_redsea_with_variables(center_longitude, center_la
                                       longitude_window, latitude_window, cell_size, rounding_digits, n)
     return month_matrix
 
+def aggregate_values_per_location(values_per_location, aggregation_type, dates):
+\
+    years = [i for i in range(1985,2016)]
+    months = [i for i in range(1,13)]
+    if(aggregation_type == "month"):
+        month_matrix = np.zeros((31,12))
+        for year_index in years:
+            for month_index in months:
+                month_year_indices = return_month_per_year_indices(dates, month_index, year_index)
+                month_matrix[(year_index-1985),(month_index-1)] = np.max(values_per_location[month_year_indices])
+        return month_matrix
+
+    elif(aggregation_type == "year"):
+        year_matrix = np.zeros((31))
+        for year_index in years:
+            year_indices = return_year_indices(dates, year_index)
+            year_matrix[(year_index-1985)] = np.max(values_per_location[year_indices])
+        return year_matrix
+
+
+def return_monthly_yearly_data_across_redsea_without_window(data_type, cell_size):
+
+    regular_gdf = create_regular_grid_gdf(cell_size, data_type)
+    dates = convert_time()
+    #allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
+    #allptcoords = return_polygon_points_gdf(regular_gdf, rounding_digits)
+    #clong = allcoords[:,0].tolist()
+    #clat = allcoords[:,1].tolist()
+    monthly_maxima = np.zeros((0,31,12))
+    yearly_maxima = np.zeros((0,31))
+    counter = 0
+    for index,row in regular_gdf.iterrows():
+        values_per_location = return_values_per_spatial_polygon(row)
+        monthly_maxima_per_location = aggregate_values_per_location(values_per_location, "month", dates)
+        yearly_maxima_per_location = aggregate_values_per_location(values_per_location, "year", dates)
+        monthly_maxima = np.concatenate([monthly_maxima, monthly_maxima_per_location.reshape((1,31,12))], axis = 0)
+        yearly_maxima = np.concatenate([yearly_maxima, yearly_maxima_per_location.reshape((1,31))], axis = 0)
+
+    return monthly_maxima, yearly_maxima
+
+
+data_type = "residuals1"
+cell_size = .1
+monthly_maxima, yearly_maxima = return_monthly_yearly_data_across_redsea_without_window(data_type, cell_size) 
+np.save("monthly_maxima_residuals1_one_tenth.npy", monthly_maxima)  
+np.save("yearly_maxima_residuals1_one_tenth.npy", yearly_maxima) 
 """
 cell_size = .1
 gdf = create_geopandas_dataframe("residuals1")

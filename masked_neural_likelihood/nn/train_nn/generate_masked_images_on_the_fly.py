@@ -9,12 +9,11 @@ from scipy.stats.qmc import LatinHypercube as LHS
 
 
 def generate_brown_resnick_process(n, cell_size, number_of_reps,
-                                   image_file_name, number_of_masks, parameters_file, parameter_dim,
+                                   image_file_name, number_of_masks, parameters_file,
                                    number_of_parameters):
 
-    subprocess.run(["Rscript", "generate_images_without_boundaries.R", str(n), str(cell_size),
-                    str(number_of_reps), str(image_file_name), str(number_of_masks), str(parameter_dim),
-                    str(number_of_parameters)],
+    subprocess.run(["Rscript", "approximate_brown_resnick_data_generation.R", str(n), str(cell_size),
+                    str(number_of_reps), str(image_file_name), str(number_of_masks), str(parameters_file)],
                     check = True, capture_output = True, text = False)
     images = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
     for parameter_index in range(number_of_parameters):
@@ -75,8 +74,8 @@ def generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_o
     np.save(parameters_npfile, parameter_matrix)
     images = np.zeros((0,number_of_masks,number_of_reps,n,n))
     image_file_name = "temporary_br_images"
-    images = generate_exact_brown_resnick_process(n, cell_size, number_of_reps, number_of_parameters, image_file_name, number_of_masks,
-                                                  parameters_npfile)
+    images = generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_parameters, image_file_name,
+                                            number_of_masks, parameters_npfile)
     return images, parameter_matrix
 
 def generate_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n):
