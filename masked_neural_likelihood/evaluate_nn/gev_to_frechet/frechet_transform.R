@@ -1,5 +1,4 @@
-library(SpatialExtremes)
-eval_directory <- (strsplit(getwd(), "/gev_to_gumbel")[[1]])[1]
+eval_directory <- (strsplit(getwd(), "/gev_to_frechet")[[1]])[1]
 setwd(eval_directory)
 renv::load(eval_directory)
 library(reticulate)
@@ -11,7 +10,6 @@ monthly_maxima <- np$load(paste(eval_directory, "data/one_tenth/15_by_15/images/
 yearly_maxima <- np$load(paste(eval_directory, "data/one_tenth/15_by_15/images/yearly_maxima_residuals1_one_tenth.npy", sep = "/"))
 monthly_gev_estimates <- np$load(paste(eval_directory,"gev_to_frechet/parameter_estimates/monthly_maxima_gev_parameter_estimates_one_tenth_15_by_15.npy", sep = "/"))
 yearly_gev_estimates <- np$load(paste(eval_directory,"gev_to_frechet/parameter_estimates/yearly_maxima_gev_parameter_estimates_one_tenth_15_by_15.npy", sep = "/"))
-
 
 
 transform_to_frechet <- function(x, loc, scale, shape)
@@ -29,7 +27,6 @@ frechet_transformation_across_locations <- function(field, parameter_estimates)
         frech_data <- array(NA, dim = c(n,dim(field)[2],dim(field)[3]))
         for(i in 1:n)
         {   
-            print(i)
             frech_data[i,,] <- transform_to_frechet(x = field[i,,], loc = parameter_estimates[i,1], scale = parameter_estimates[i,2],
                                                shape = parameter_estimates[i,3])
         }

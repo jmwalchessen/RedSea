@@ -28,8 +28,8 @@ num_epochs = 10
 data_draws = 5
 epochs_per_drawn_data = 10
 parameter_dim = 2
-classifier_path = "models/one_tenth/15_by_15/model7/classifier_masked_not_boundary_log_lr_0005_param_6000_masks_50_nrep_10_range_6_epochs_10_draws_5.pth"
-loss_path = "models/one_tenth/15_by_15/model7/loss.png"
+classifier_path = "models/one_tenth/15_by_15/model8/classifier_rebalanced_masked_not_boundary_log_lr_0005_param_6000_masks_50_nrep_10_range_6_epochs_10_draws_5.pth"
+loss_path = "models/one_tenth/15_by_15/model8/loss.png"
 optimizer = torch.optim.Adam(classifier.parameters(), lr=initial_learning_rate)
 state = dict(optimizer=optimizer, loss_function = torch.nn.functional.binary_cross_entropy,
              classifier = classifier, step=0)

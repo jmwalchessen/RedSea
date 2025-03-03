@@ -11,7 +11,7 @@ import pickle
 import os
 from sklearn.neighbors import KDTree
 from append_directories import *
-home_folder = append_directory(3)
+home_folder = ((append_directory(2)).split("masked_neural_likelihood"))[0]
 
 def load_RSdata():
     RSdata = pyreadr.read_r((home_folder + "/DATA.Rdata"))
@@ -32,10 +32,7 @@ def load_residuals2():
         residuals2 = pickle.load(f)
     return residuals2
 
-
 RSdata = load_RSdata()
-#residuals1 = load_residuals1()
-#residuals2 = load_residuals2()
 
 
 def return_unique_longitudes_and_latitudes():
@@ -258,6 +255,20 @@ def return_polygon_centers_gdf(gdf, cell_size, rounding_digit):
     center_coords[:,1] = center_latitudes
     center_coords = np.unique(center_coords, axis = 0)    
     return center_coords
+
+def return_nonunique_polygon_centers_gdf(gdf, cell_size, rounding_digit):
+    center_longitudes = []
+    center_latitudes = []
+    for index, row in gdf.iterrows():
+        pts = list(row['geometry'].exterior.coords)
+        center_longitudes.append(round(((pts[0])[0]+ (cell_size/2)),rounding_digit))
+        center_latitudes.append(round(((pts[0])[1]+ (cell_size/2)),rounding_digit))
+    
+    center_coords = np.zeros((len(center_longitudes),2))
+    center_coords[:,0] = center_longitudes
+    center_coords[:,1] = center_latitudes
+    return center_coords
+
 
 def return_polygon_points_gdf(gdf, rounding_digit):
 
@@ -652,8 +663,10 @@ def return_monthly_data_across_redsea_with_variables(center_longitude, center_la
                                       longitude_window, latitude_window, cell_size, rounding_digits, n)
     return month_matrix
 
+
+
 def aggregate_values_per_location(values_per_location, aggregation_type, dates):
-\
+
     years = [i for i in range(1985,2016)]
     months = [i for i in range(1,13)]
     if(aggregation_type == "month"):
@@ -692,37 +705,83 @@ def return_monthly_yearly_data_across_redsea_without_window(data_type, cell_size
 
     return monthly_maxima, yearly_maxima
 
+def return_window_indices(location_index, center_longitudes, center_latitudes, window_size):
 
-data_type = "residuals1"
-cell_size = .1
-monthly_maxima, yearly_maxima = return_monthly_yearly_data_across_redsea_without_window(data_type, cell_size) 
-np.save("monthly_maxima_residuals1_one_tenth.npy", monthly_maxima)  
-np.save("yearly_maxima_residuals1_one_tenth.npy", yearly_maxima) 
-"""
-cell_size = .1
-gdf = create_geopandas_dataframe("residuals1")
-regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
-dates = convert_time()
-cell_size = .1
-gdf = create_geopandas_dataframe("residuals1")
-regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
-#sides are 38.98 by .1 and 17.82 by .1
-#centers are 39.03 by .1 and 17.87 by .1
-longitude_window = .7
-latitude_window = .7
-rounding_digits = 2
-allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
-allptcoords = return_polygon_points_gdf(regular_gdf, rounding_digits)
-clong = allcoords[:,0].tolist()
-clat = allcoords[:,1].tolist()
-ptlong = allptcoords[:,0].tolist()
-ptlat = allptcoords[:,1].tolist()
-n = 15
-idx = 2700
-folder_name = "visualizations/residuals1/one_tenth/15_by_15"
-#window_coordinates = return_spatial_window_coordinates_via_all_points(ptlong, ptlat, (clong[idx], clat[idx]), longitude_window, latitude_window)
-#folder_name = "visualizations/residuals1/one_tenth/15_by_15"
-visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder_name, longitude_window, latitude_window, cell_size, rounding_digits, n)
-#boundary_masks = collect_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size)"""
+    center_window = (center_longitudes[location_index],center_latitudes[location_index])
+    center_longitudes = np.array(center_longitudes)
+    center_latitudes = np.array(center_latitudes)
+    longitude_indices = ((center_longitudes <= (center_window[0]+window_size)) & (center_longitudes >= center_window[0]-window_size))
+    latitude_indices = ((center_latitudes <= (center_window[1]+window_size)) & (center_latitudes >= center_window[1]-window_size))
+    window_indices = np.arange(len(center_longitudes))[np.logical_and(longitude_indices,latitude_indices)]
+    return window_indices
+
+def match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n):
+
+    print(center_longitudes[1000:1100])
+    print(center_latitudes[1000:1100])
+    window_matrix = np.zeros((n,n,4))
+    for i in range(n):
+        for j in range(n):
+            long = spatial_coordinates[i,j,0]
+            lat = spatial_coordinates[i,j,1]
+            long_tf = np.array(center_longitudes == long)
+            lat_tf = np.array(center_latitudes == lat)
+            window_matrix[i,j,0] = long
+            window_matrix[i,j,1] = lat
+            value_sum = np.sum(np.logical_and(long_tf,lat_tf))
+            values = np.arange(len(center_longitudes))[np.logical_and(long_tf,lat_tf)]
+            print(np.array(center_longitudes)[np.logical_and(long_tf, lat_tf)])
+            print(np.array(center_latitudes)[np.logical_and(long_tf, lat_tf)])
+            print(values)
+            if(value_sum != 0):
+                window_matrix[i,j,2] = int(values)
+                window_matrix[i,j,3] = 1.
+    return window_matrix
+
+
+def return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
+
+    window_center = (center_longitudes[location_index],center_latitudes[location_index])
+    n = 15
+    cell_size = .1
+    spatial_coordinates = populate_spatial_coordinates(window_center, cell_size, n)
+    window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
+    return window_matrix
+
+def return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
+
+    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_maxima_one_tenth_15_by_15.npy"))
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    monthly_window = np.zeros((n,n,31,12))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            monthly_window[i,j,:,:] = monthly_matrix[idx,:,:]
+            mask[i,j] = window_matrix[i,j,3]
+    return monthly_window, mask
+
+def return_nontransformed_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
+
+    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/15_by_15/images/monthly_maxima_residuals1_one_tenth.npy")
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    monthly_window = np.zeros((n,n,31,12))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            monthly_window[i,j,:,:] = monthly_matrix[idx,:,:]
+            mask[i,j] = window_matrix[i,j,3]
+    return monthly_window, mask
+
+def return_all_nonunique_centers():
+    
+    rounding_digits = 2
+    cell_size = .1
+    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
+    allcoords = return_nonunique_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
+    clong = allcoords[:,0].tolist()
+    clat = allcoords[:,1].tolist()
+    return clong, clat
 
 
