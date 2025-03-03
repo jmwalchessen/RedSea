@@ -8,9 +8,8 @@ import matplotlib.pyplot as plt
 from scipy.stats.qmc import LatinHypercube as LHS
 
 
-def generate_brown_resnick_process(n, cell_size, number_of_reps,
-                                   image_file_name, number_of_masks, parameters_file,
-                                   number_of_parameters):
+def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_parameters,
+                                   image_file_name, number_of_masks, parameters_file):
 
     subprocess.run(["Rscript", "approximate_brown_resnick_data_generation.R", str(n), str(cell_size),
                     str(number_of_reps), str(image_file_name), str(number_of_masks), str(parameters_file)],

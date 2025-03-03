@@ -12,7 +12,7 @@ number_of_reps = 10
 number_of_evaluation_reps = 1
 n = 15
 number_of_masks = 50
-number_of_parameters = 10000
+number_of_parameters = 6000
 number_of_evaluation_parameters = 10
 batch_size = 50
 eval_batch_size = 50
@@ -25,11 +25,11 @@ beta2 = .999
 epsilon = 1e-8
 weight_decay = 0
 num_epochs = 10
-data_draws = 10
+data_draws = 5
 epochs_per_drawn_data = 10
 parameter_dim = 2
-classifier_path = "models/one_tenth/15_by_15/model7/classifier_masked_not_boundary_log_lr_0005_param_10000_masks_50_nrep_10_range_6_epochs_10_draws_10.pth"
-loss_path = "models/one_tenth/15_by_15/model7/loss.pth"
+classifier_path = "models/one_tenth/15_by_15/model7/classifier_masked_not_boundary_log_lr_0005_param_6000_masks_50_nrep_10_range_6_epochs_10_draws_5.pth"
+loss_path = "models/one_tenth/15_by_15/model7/loss.png"
 optimizer = torch.optim.Adam(classifier.parameters(), lr=initial_learning_rate)
 state = dict(optimizer=optimizer, loss_function = torch.nn.functional.binary_cross_entropy,
              classifier = classifier, step=0)
@@ -44,7 +44,7 @@ for data_draw in range(0, data_draws):
                                                                          cell_size, number_of_masks,
                                                                          number_of_evaluation_reps,
                                                                          number_of_evaluation_parameters,
-                                                                         batch_size, eval_batch_size, parameter_dim)   
+                                                                         batch_size, eval_batch_size)   
         
         
     for epoch in range(0, epochs_per_drawn_data):
