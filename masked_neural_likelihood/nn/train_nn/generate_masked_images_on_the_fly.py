@@ -29,7 +29,7 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_param
 def visualize_image(image, n):
 
     fig, ax = plt.subplots()
-    ax.imshow(image.reshape((n,n)))
+    ax.imshow(image.reshape((n,n)), vmin = -2, vmax = 6)
     plt.savefig("image.png")
 
 

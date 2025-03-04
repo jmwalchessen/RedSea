@@ -6,13 +6,13 @@ from generate_masked_images_on_the_fly import *
 from train_fucntions import *
 
 
-range_scalar = 6
+range_scalar = 2
 smooth_scalar = 2
 number_of_reps = 10
 number_of_evaluation_reps = 1
 n = 15
 number_of_masks = 50
-number_of_parameters = 6000
+number_of_parameters = 3000
 number_of_evaluation_parameters = 10
 batch_size = 50
 eval_batch_size = 50
@@ -28,7 +28,7 @@ num_epochs = 10
 data_draws = 5
 epochs_per_drawn_data = 10
 parameter_dim = 2
-classifier_path = "models/one_tenth/15_by_15/model8/classifier_rebalanced_masked_not_boundary_log_lr_0005_param_6000_masks_50_nrep_10_range_6_epochs_10_draws_5.pth"
+classifier_path = "models/one_tenth/15_by_15/model8/classifier_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5.pth"
 loss_path = "models/one_tenth/15_by_15/model8/loss.png"
 optimizer = torch.optim.Adam(classifier.parameters(), lr=initial_learning_rate)
 state = dict(optimizer=optimizer, loss_function = torch.nn.functional.binary_cross_entropy,
