@@ -8,6 +8,7 @@ from append_directories import *
 eval_folder = append_directory(2)
 sys.path.append(eval_folder)
 from process_red_sea_data import *
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 def generate_brown_resnick_process(number_of_reps, range_value, smooth_value):
 
@@ -79,22 +80,26 @@ def visualize_log_frechet_monthly_maxima(location_index, cell_size, n, year_inde
 
 def visualize_monthly_maxima(location_index, cell_size, n, year_index, month_index, figname):
 
-    centers = return_all_nonunique_centers()
+    centers = return_all_centers()
     center_longitudes = centers[0]
     center_latitudes = centers[1]
-    maximamask = return_nontransformed_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    maximamask = return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     monthly_window = maximamask[0]
+    print(monthly_window)
     mask = maximamask[1]
-    print(np.sum(monthly_window <0))
     #shape = n n 31 12
     fig, ax = plt.subplots()
-    ax.imshow(monthly_window[:,:,year_index,month_index].reshape((n,n), order = 'F'))
+    im = ax.imshow(monthly_window[:,:,year_index,month_index].reshape((n,n), order = 'F'), vmin = -2, vmax = 6)
+    divider = make_axes_locatable(ax)
+    cax = divider.append_axes('right', size='5%', pad=0.05)
+    fig.colorbar(im, cax=cax, orientation='vertical')
     plt.savefig(figname)
+    plt.clf()
 
-cell_size = .1
-n = 15
-location_index = 1000
-year_index = 0
-month_index = 0
-figname = "nonfrechet_month.png"
-visualize_monthly_maxima(location_index, cell_size, n, year_index, month_index, figname)
+for location_index in range(100, 4000,100):
+    for month_index in range(0,12,3):
+        for year_index in range(0,30,10):
+            cell_size = .1
+            n = 15
+            figname = ("visualizations/gumbel_transformations/frechet_month_location_" + str(location_index) + "_" + str(month_index) + "_" + str(year_index) + ".png")
+            visualize_monthly_maxima(location_index, cell_size, n, year_index, month_index, figname)

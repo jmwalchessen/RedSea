@@ -20,10 +20,13 @@ def nn_architecture(image_size, parameter_dimension):
         conv = models.Sequential()
         conv.add(layers.Conv2D(128, (3, 3), activation = 'relu', input_shape = (image_size, image_size, 2)))
         conv.add(layers.MaxPooling2D((2, 2), padding = "same"))
+        conv.add(layers.Dropout(0.25))
         conv.add(layers.Conv2D(128, (3, 3), activation = 'relu'))
         conv.add(layers.MaxPooling2D((2,2), padding = "same"))
+        conv.add(layers.Dropout(0.25))
         conv.add(layers.Conv2D(16, (3, 3), activation = 'relu'))
         conv.add(layers.MaxPooling2D((2,2), padding = "same"))
+        conv.add(layers.Dropout(0.5))
         conv.add(layers.Flatten())
 
         #Concatenate the parameters (2-d vector) to the flatten vector (64-d vector) produced from the convolutional part of the nn.

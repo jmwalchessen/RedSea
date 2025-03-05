@@ -78,3 +78,14 @@ def generate_full_evaluation_data_without_masks(n, cell_size, number_of_reps, ra
     images = generate_brown_resnick_process_without_masks(n, cell_size, number_of_reps, number_of_parameters)
     return images, parameters
 
+
+n = 15
+cell_size = .1
+number_of_reps = 10
+range_grid_size = 10
+smooth_grid_size = 10
+increment = .2
+parameters_file = "eval_parameters"
+ip = generate_full_evaluation_data_without_masks(n, cell_size, number_of_reps, range_grid_size,
+                                                smooth_grid_size, increment, parameters_file)
+np.save("data/one_tenth/15_by_15/images/eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy", ip[0])

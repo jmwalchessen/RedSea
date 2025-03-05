@@ -717,8 +717,6 @@ def return_window_indices(location_index, center_longitudes, center_latitudes, w
 
 def match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n):
 
-    print(center_longitudes[1000:1100])
-    print(center_latitudes[1000:1100])
     window_matrix = np.zeros((n,n,4))
     for i in range(n):
         for j in range(n):
@@ -730,9 +728,6 @@ def match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_
             window_matrix[i,j,1] = lat
             value_sum = np.sum(np.logical_and(long_tf,lat_tf))
             values = np.arange(len(center_longitudes))[np.logical_and(long_tf,lat_tf)]
-            print(np.array(center_longitudes)[np.logical_and(long_tf, lat_tf)])
-            print(np.array(center_latitudes)[np.logical_and(long_tf, lat_tf)])
-            print(values)
             if(value_sum != 0):
                 window_matrix[i,j,2] = int(values)
                 window_matrix[i,j,3] = 1.
@@ -748,9 +743,34 @@ def return_window_matrix(location_index, center_longitudes, center_latitudes, ce
     window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
     return window_matrix
 
+def return_unique_monthly_maxima():
+
+    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/15_by_15/images/monthly_maxima_residuals1_one_tenth.npy")
+    centers = return_all_nonunique_centers()
+    ncenters = len(centers[0])
+    centers = np.concatenate([(np.array(centers[0])).reshape(ncenters,1),
+                              (np.array(centers[1])).reshape((ncenters,1))], axis = 1)
+    unique_centers_and_indices = np.unique(centers, return_index = True, return_counts = True, axis = 0)
+    unique_indices = unique_centers_and_indices[1]
+    unique_monthly_maxima = monthly_matrix[unique_indices,:,:]
+    return unique_monthly_maxima
+
+def return_unique_frechet_monthly_maxima():
+
+    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_maxima_one_tenth_15_by_15.npy")
+    centers = return_all_nonunique_centers()
+    ncenters = len(centers[0])
+    centers = np.concatenate([(np.array(centers[0])).reshape(ncenters,1),
+                              (np.array(centers[1])).reshape((ncenters,1))], axis = 1)
+    unique_centers_and_indices = np.unique(centers, return_index = True, return_counts = True, axis = 0)
+    unique_indices = unique_centers_and_indices[1]
+    unique_monthly_maxima = monthly_matrix[unique_indices,:,:]
+    return unique_monthly_maxima
+
+
 def return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
 
-    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_maxima_one_tenth_15_by_15.npy"))
+    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_unique_monthly_maxima_one_tenth_15_by_15.npy"))
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     monthly_window = np.zeros((n,n,31,12))
     mask = np.zeros((n,n))
@@ -783,5 +803,4 @@ def return_all_nonunique_centers():
     clong = allcoords[:,0].tolist()
     clat = allcoords[:,1].tolist()
     return clong, clat
-
 

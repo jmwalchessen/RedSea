@@ -215,7 +215,7 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
     possible_ranges = [round(i*.05,2) for i in range(1,(range_number + 1))]
     possible_smooths = [round(i*.05,2) for i in range(1,41)]
     unmask = torch.ones((1,1,n,n)).float()
-    for iparam in range(100,number_of_parameters,5):
+    for iparam in range(0,number_of_parameters,5):
         range_value = eval_parameters[iparam,0]
         smooth_value = eval_parameters[iparam,1]
         for imask in range(number_of_masks):
@@ -281,14 +281,14 @@ def evaluate_real_images_per_location_with_variables(location_index):
 
 location_index = 1324
 n = 15
-image_file_name = "eval_full_images_range_6_smooth_2_.2_increment_nrep_10.npy"
-parameter_file_name = "eval_parameters_range_6_smooth_2_.2_increment.npy"
+image_file_name = "eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy"
+parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment.npy"
 number_of_masks = 10
-number_of_parameters = 300
-version_type = "model7"
-range_extent = 6
-range_number = 120
-classifier_name = "classifier_masked_not_boundary_log_lr_0005_param_6000_masks_50_nrep_10_range_6_epochs_10_draws_5"
+number_of_parameters = 100
+version_type = "model8"
+range_extent = 2
+range_number = 40
+classifier_name = "classifier_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
 evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_name, number_of_masks,
                                         number_of_parameters, version_type, classifier_name, range_extent,
                                         range_number)
