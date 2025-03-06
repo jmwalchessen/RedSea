@@ -285,10 +285,10 @@ image_file_name = "eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy"
 parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment.npy"
 number_of_masks = 10
 number_of_parameters = 100
-version_type = "model8"
+version_type = "model9"
 range_extent = 2
 range_number = 40
-classifier_name = "classifier_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
+classifier_name = "classifier_dropout_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
 evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_name, number_of_masks,
                                         number_of_parameters, version_type, classifier_name, range_extent,
                                         range_number)

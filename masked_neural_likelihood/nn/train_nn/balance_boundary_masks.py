@@ -23,6 +23,7 @@ def rebalance_masks(observed_number, total_number):
     masks = np.concatenate([masks1,masks2], axis = 0)
     return masks
 
+
 observed_number = 125
 total_number = 4000
 masks = rebalance_masks(observed_number, total_number)

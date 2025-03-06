@@ -67,9 +67,13 @@ def generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_o
                                            cell_size, number_of_masks, parameters_npfile):
 
     lhs_sampler = scipy.stats.qmc.LatinHypercube(d = 2)
-    parameter_matrix = lhs_sampler.random(n = number_of_parameters)
-    parameter_matrix[:,0] = range_scalar*parameter_matrix[:,0]
-    parameter_matrix[:,1] = smooth_scalar*parameter_matrix[:,1]
+    parameter_matrix1 = lhs_sampler.random(n = int(number_of_parameters/4))
+    parameter_matrix1[:,0] = range_scalar*parameter_matrix1[:,0]
+    parameter_matrix2 = lhs_sampler.random(n = int(3*number_of_parameters/4))
+    parameter_matrix2[:,0] = range_scalar*parameter_matrix2[:,0]
+    parameter_matrix2[:,1] = parameter_matrix2[:,1]  + np.ones((int(3*number_of_parameters/4)))
+    parameter_matrix = np.concatenate([parameter_matrix1,parameter_matrix2], axis = 0)
+    print(parameter_matrix)
     np.save(parameters_npfile, parameter_matrix)
     images = np.zeros((0,number_of_masks,number_of_reps,n,n))
     image_file_name = "temporary_br_images"
@@ -188,6 +192,19 @@ def generate_parameters_in_python(range_scalar, smooth_scalar, number_of_paramet
     parameters[:,1] = smooth_scalar*parameters[:,1]
     np.save(parameters_file, parameters)
     return parameters
+
+def generate_rebalanced_parameters_in_python(range_scalar, smooth_scalar, number_of_parameters, parameters_file, parameter_dim):
+
+    LHS(d = parameter_dim)
+    parameters1 = LHS.random(n = int(number_of_parameters/3))
+    parameters1[:,0] = range_scalar*parameters1[:,0]
+    parameters2 = LHS.random(n = int(2*number_of_parameters/3))
+    parameters2[:,0] = range_scalar*parameters2[:,0]
+    parameters2[:,1] = parameters2[:,1] + np.ones((int(2*number_of_parameters/3)))
+    parameters = np.concatenate([parameters1,parameters2], axis = 0)
+    np.save(parameters_file, parameters)
+    return parameters
+
 
 def transpose_across_axis(images):
 
