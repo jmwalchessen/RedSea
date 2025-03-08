@@ -78,14 +78,29 @@ def generate_full_evaluation_data_without_masks(n, cell_size, number_of_reps, ra
     images = generate_brown_resnick_process_without_masks(n, cell_size, number_of_reps, number_of_parameters)
     return images, parameters
 
+def generate_multi_full_evaluation_data_without_masks(n, cell_size, number_of_reps, range_grid_size,
+                                                      smooth_grid_size, increment, parameters_file,
+                                                      number_of_masks):
+    parameters = generate_evaluation_parameters(range_grid_size, smooth_grid_size, increment)
+    np.save(("data/one_tenth/15_by_15/parameters/" + parameters_file + ".npy"), parameters)
+    number_of_parameters = range_grid_size*smooth_grid_size
+    images = generate_brown_resnick_process_without_masks(n, cell_size, number_of_reps*number_of_masks, number_of_parameters)
+    images = images.reshape((number_of_parameters,number_of_masks,number_of_reps,1,n,n))
+    return images, parameters
 
-n = 15
-cell_size = .1
-number_of_reps = 10
-range_grid_size = 10
-smooth_grid_size = 10
-increment = .2
-parameters_file = "eval_parameters"
-ip = generate_full_evaluation_data_without_masks(n, cell_size, number_of_reps, range_grid_size,
-                                                smooth_grid_size, increment, parameters_file)
-np.save("data/one_tenth/15_by_15/images/eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy", ip[0])
+def generate_multi_full_evaluation_data_without_masks_with_variables():
+    
+    n = 15
+    cell_size = .1
+    number_of_reps = 31*12
+    number_of_masks = 10
+    range_grid_size = 10
+    smooth_grid_size = 10
+    increment = .2
+    parameters_file = "eval_parameters_range_2_smooth_2_.2_increment"
+    imageparam = generate_multi_full_evaluation_data_without_masks(n, cell_size, number_of_reps, range_grid_size,
+                                                    smooth_grid_size, increment, parameters_file,
+                                                    number_of_masks)
+    images = imageparam[0]
+    np.save(("data/one_tenth/15_by_15/images/eval_full_images_range_2_smooth_2_.2_increment_nmask_" + str(number_of_masks) + "_nrep_" + str(number_of_reps) + ".npy"),
+            images)
