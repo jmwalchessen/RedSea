@@ -7,6 +7,18 @@ from torch.utils.data import Dataset, DataLoader
 import matplotlib.pyplot as plt
 from scipy.stats.qmc import LatinHypercube as LHS
 
+def generate_brown_resnick_process_per_parameter(n, cell_size, number_of_reps, range_value, smooth_value, parameter_index,
+                                                 image_file_name, number_of_masks):
+
+    subprocess.run(["Rscript", "approximate_brown_resnick_data_generation_per_parameter.R", str(n), str(cell_size),
+                    str(number_of_reps), str(image_file_name), str(number_of_masks), str(range_value), str(smooth),
+                    str(parameter_index)],
+                    check = True, capture_output = True, text = False)
+    image_file =("data/one_tenth/15_by_15/images/" + image_file_name + "_"
+                 + str(parameter_index+1) + ".npy")
+    images = np.load(image_file)
+    os.remove(image_file)
+    return images
 
 def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_parameters,
                                    image_file_name, number_of_masks, parameters_file):
@@ -16,15 +28,21 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_param
                     check = True, capture_output = True, text = False)
     images = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
     for parameter_index in range(number_of_parameters):
-        print(parameter_index)
         current_image_file =("data/one_tenth/15_by_15/images/" + image_file_name + "_"
                                   + str(parameter_index+1) + ".npy")
+        if(os.path.exists(current_image_file) == False):
+            
+           subprocess.run(["Rscript", "approximate_brown_resnick_data_generation_per_parameter.R", str(n), str(cell_size),
+                    str(number_of_reps), str(image_file_name), str(number_of_masks), str(parameters_file),
+                    str(parameter_index+1)],
+                    check = True, capture_output = True, text = False) 
         current_images = np.load(current_image_file)
         current_images = current_images.reshape((1,number_of_masks,number_of_reps,1,n,n))
         images = np.concatenate([images, current_images], axis = 0)
         os.remove(current_image_file)
     os.remove(parameters_file)
     return images
+
 
 def visualize_image(image, n):
 
@@ -73,8 +91,9 @@ def generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_o
     parameter_matrix2[:,0] = range_scalar*parameter_matrix2[:,0]
     parameter_matrix2[:,1] = parameter_matrix2[:,1]  + np.ones((int(3*number_of_parameters/4)))
     parameter_matrix = np.concatenate([parameter_matrix1,parameter_matrix2], axis = 0)
-    print(parameter_matrix)
+    print(parameter_matrix.shape)
     np.save(parameters_npfile, parameter_matrix)
+    print(parameters_npfile)
     images = np.zeros((0,number_of_masks,number_of_reps,n,n))
     image_file_name = "temporary_br_images"
     images = generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_parameters, image_file_name,
