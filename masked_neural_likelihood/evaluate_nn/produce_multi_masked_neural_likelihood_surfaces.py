@@ -14,7 +14,10 @@ import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 from process_red_sea_data import *
 
-
+#This is the transformation of the classifier into psi (which is proportional to the likelihood)
+#function parameters:
+    #images: numpy matrix of spatial field
+    #parameters: numpy matrix of parameters
 def multi_psi(images_and_masks, parameters_grid, parameter_classifier):
 
     classifier_outputs = parameter_classifier.forward(images_and_masks, parameters_grid)
@@ -34,11 +37,10 @@ def multi_psi(images_and_masks, parameters_grid, parameter_classifier):
     #possible_smooths: smooth values on the parameter grid
     #image: spatial field (numpy matrix)
     #n: the square root of the number of spatial observations
-def produce_psi_field(possible_ranges, possible_smooths, images, masks, n, parameter_classifier):
+def produce_psi_field(possible_ranges, possible_smooths, image, mask, n, parameter_classifier):
 
     number_of_parameter_pairs = len(possible_ranges)*len(possible_smooths)
-    image_and_mask = np.concatenate([images,masks], axis = 1)
-    image_and_mask = image_and_mask.reshape((1,image_and_mask[0],2,n,n))
+    image_and_mask = np.concatenate([image,mask], axis = 1)
     image_and_mask_matrix = (torch.from_numpy(np.repeat(image_and_mask, number_of_parameter_pairs, axis  = 0))).float()
     ranges = (np.repeat(np.asarray(possible_ranges), 
                                len(possible_smooths), axis = 0)).reshape((number_of_parameter_pairs, 1))
@@ -49,6 +51,18 @@ def produce_psi_field(possible_ranges, possible_smooths, images, masks, n, param
     psi_field = (multi_psi(image_and_mask_matrix, parameter_matrix, parameter_classifier)).reshape((len(possible_ranges), len(possible_smooths)))
 
     return psi_field
+
+def produce_multiple_psi_fields(possible_ranges, possible_smooths, images, mask, n, parameter_classifier):
+
+    number_of_reps = images.shape[0]
+    psi_fields = np.zeros((number_of_reps,))
+    for idx in range(number_of_reps):
+       current_image = images[idx,:,:,:]
+       psi_field = produce_psi_field(possible_ranges, possible_smooths, image, mask, n, parameter_classifier)
+
+
+    return psi_fields
+
 
 def process_images(images):
 
@@ -121,7 +135,7 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
                                            version_type + "/" + classifier_name + ".pth")))
     possible_ranges = [round(i*.05,2) for i in range(1,(range_number + 1))]
     possible_smooths = [round(i*.05,2) for i in range(1,41)]
-    unmasks = torch.ones((number_of_reps,1,n,n)).float()
+    unmask = torch.ones((1,1,n,n)).float()
 
     for iparam in range(0,number_of_parameters,3):
         range_value = eval_parameters[iparam,0]
@@ -130,12 +144,14 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
             current_full_images = torch.from_numpy((process_images(eval_full_images[iparam,imask,:,:,:,:])).reshape((number_of_reps,1,n,n))).float()
             current_images = torch.from_numpy(eval_images[iparam,imask,:,:,:,:]).reshape((number_of_reps,1,n,n)).float()
             print(torch.sum(current_images<0))
-            current_masks = (np.transpose(torch.from_numpy((eval_masks[imask,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()).repeat(number_of_reps)
-            field = produce_psi_field(possible_ranges, possible_smooths, current_images, current_masks, n, classifier)
-            unmasked_field = produce_psi_field(possible_ranges, possible_smooths, current_full_images, unmasks, n, classifier)
+            current_mask = np.transpose(torch.from_numpy((eval_masks[imask,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()
+            fields = produce_multi_psi_fields(possible_ranges, possible_smooths, current_images, current_masks, n, classifier)
+            unmasked_fields = produce_multi_psi_fields(possible_ranges, possible_smooths, current_full_images, unmask, n, classifier)
             file_name = ("visualizations/" + str(version_type) + "/multi/masked_vs_unmasked/nl_surface_nrep_" + str(number_of_reps) + "_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
             print(file_name)
-            visualize_image_and_unmasked_masked_nl_field(np.log(field), np.log(unmasked_field), current_full_images[0,:,:,:], current_images[0,:,:,:],
+            unmasked_field = np.sum(np.log(unmasked_fields), axis = 0)
+            field = np.sum(np.log(fields), axis = 0)
+            visualize_image_and_unmasked_masked_nl_field(field, unmasked_field, current_full_images[0,:,:,:], current_images[0,:,:,:],
                                                          eval_masks[imask,:,:,:].reshape((n,n)), file_name,
                                                          range_value, smooth_value, n, range_extent, range_number)
             

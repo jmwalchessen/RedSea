@@ -96,7 +96,7 @@ def visualize_monthly_maxima(location_index, cell_size, n, year_index, month_ind
     plt.savefig(figname)
     plt.clf()
 
-for location_index in range(100, 4000,100):
+for location_index in range(500, 4000,100):
     for month_index in range(0,12,3):
         for year_index in range(0,30,10):
             cell_size = .1
