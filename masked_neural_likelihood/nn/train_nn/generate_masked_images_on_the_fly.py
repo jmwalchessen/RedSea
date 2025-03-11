@@ -114,7 +114,7 @@ def generate_masks_on_the_fly(number_of_masks, number_of_reps, number_of_paramet
 def generate_rebalanced_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n):
 
     sampled_masks = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
-    boundary_masks = np.load("data/one_tenth/15_by_15/masks/rebalanced_boundary_masks_2000_less_than_125_2000_ow.npy")
+    boundary_masks = np.load("data/one_tenth/20_by_20/masks/rebalanced_boundary_masks_2000_less_than_200_2000_ow.npy")
     tnmasks = boundary_masks.shape[0]
     for iparam in range(number_of_parameters):
         sampled_indices = np.random.randint(0, tnmasks, number_of_masks)

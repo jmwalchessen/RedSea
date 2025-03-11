@@ -96,10 +96,10 @@ def visualize_monthly_maxima(location_index, cell_size, n, year_index, month_ind
     plt.savefig(figname)
     plt.clf()
 
-for location_index in range(100, 4000,100):
+for location_index in range(500, 4000,100):
     for month_index in range(0,12,3):
         for year_index in range(0,30,10):
             cell_size = .1
-            n = 15
-            figname = ("visualizations/gumbel_transformations/frechet_month_location_" + str(location_index) + "_" + str(month_index) + "_" + str(year_index) + ".png")
+            n = 20
+            figname = ("visualizations/gumbel_transformations/20_by_20/frechet_month_location_" + str(location_index) + "_" + str(month_index) + "_" + str(year_index) + ".png")
             visualize_monthly_maxima(location_index, cell_size, n, year_index, month_index, figname)

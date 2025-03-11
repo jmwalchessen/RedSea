@@ -439,9 +439,14 @@ def return_spatial_window_coordinates_matrix(regular_gdf, all_longitudes, all_la
 def populate_spatial_coordinates(window_center, cell_size, n):
 
     window_matrix = np.zeros((n,n,2))
-    begin_int = -1*(int(n/2))
-    end_int = (int(n/2)+1)
+    if((n % 2) == 1):
+        begin_int = -1*(int(n/2))
+        end_int = (int(n/2)+1)
+    else:
+        begin_int = -1*(int(n/2))
+        end_int = int(n/2)
     window_lats = [round((window_center[1] + round(cell_size*i,1)),2) for i in range(begin_int,end_int)]
+    print(len(window_lats))
     window_longs = [round((window_center[0] + round(cell_size*i,1)),2) for i in range(begin_int,end_int)]
     window_matrix[:,:,0] = (np.tile(window_longs,n)).reshape((n,n))
     window_matrix[:,:,1] = (np.repeat(window_lats, n)).reshape((n,n))
@@ -578,6 +583,7 @@ def visualize_window_monthly_nonsquare_matrix_via_matplot_imshow(month_matrix, m
     n = month_matrix.shape[2]
     fig, ax = plt.subplots()
     mvalues = (month_matrix[(year_index-1985),(month_index-1),:,:]).reshape((n,n))
+    print(mvalues)
     im = ax.imshow(mvalues, alpha = mask.astype('float'), vmin = np.min(mvalues), vmax = np.max(mvalues))
     plt.colorbar(im)
     plt.savefig(figname)
@@ -600,6 +606,7 @@ def visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder
         cla = sparse_clat[i]
         current_folder = (folder_name + "/longitude_" + str(clo) + "_latitude_" + str(cla))
         window_matrix = return_spatial_window_coordinates_nonsquare_matrix(regular_gdf, (clo, cla), longitude_window, latitude_window, rounding_digits, n, cell_size)
+        print(window_matrix[:,:,0:2])
         if(type(window_matrix) == type(np.zeros((1,1)))):
             if(os.path.exists(current_folder) == False):
                 os.makedirs(current_folder)
@@ -633,8 +640,8 @@ gdf = create_geopandas_dataframe("residuals1")
 regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
 #sides are 38.98 by .1 and 17.82 by .1
 #centers are 39.03 by .1 and 17.87 by .1
-longitude_window = .7
-latitude_window = .7
+longitude_window = .9
+latitude_window = .9
 rounding_digits = 2
 allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
 allptcoords = return_polygon_points_gdf(regular_gdf, rounding_digits)
@@ -642,9 +649,9 @@ clong = allcoords[:,0].tolist()
 clat = allcoords[:,1].tolist()
 ptlong = allptcoords[:,0].tolist()
 ptlat = allptcoords[:,1].tolist()
-n = 15
+n = 20
 idx = 2700
-folder_name = "visualizations/residuals1/one_tenth/15_by_15"
+folder_name = "visualizations/residuals1/one_tenth/20_by_20"
 #window_coordinates = return_spatial_window_coordinates_via_all_points(ptlong, ptlat, (clong[idx], clat[idx]), longitude_window, latitude_window)
 #folder_name = "visualizations/residuals1/one_tenth/15_by_15"
 visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder_name, longitude_window, latitude_window, cell_size, rounding_digits, n)

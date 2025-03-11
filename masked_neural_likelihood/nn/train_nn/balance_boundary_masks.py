@@ -24,7 +24,7 @@ def rebalance_masks(observed_number, total_number):
     return masks
 
 
-observed_number = 125
+observed_number = 200
 total_number = 4000
 masks = rebalance_masks(observed_number, total_number)
-np.save("data/one_tenth/15_by_15/masks/rebalanced_boundary_masks_2000_less_than_125_2000_ow.npy", masks)
+np.save("data/one_tenth/20_by_20/masks/rebalanced_boundary_masks_2000_less_than_200_2000_ow.npy", masks)

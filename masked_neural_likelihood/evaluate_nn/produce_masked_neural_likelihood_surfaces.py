@@ -79,9 +79,7 @@ def visualize_nl_field(log_nl_field, figname, range_value, smooth_value, range_e
     x = np.linspace(.05, 2, 40)
     y = np.linspace(.05, range_extent, range_number)
     X, Y = np.meshgrid(x, y)
-    print(X.shape)
     Z = log_nl_field
-    print(Z.shape)
     Z[np.isinf(Z)] = np.min(Z[Z != -1*np.inf])
     ax.contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 14000)
     ax.set_title((str(range_value)) + " " + str(smooth_value))
@@ -222,12 +220,10 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
         for imask in range(number_of_masks):
             current_full_image = torch.from_numpy((process_images(eval_full_images[iparam,imask,:,:,:])).reshape((1,1,n,n))).float()
             current_image = torch.from_numpy(eval_images[iparam,imask,:,:,:]).reshape((1,1,n,n)).float()
-            print(torch.sum(current_image<0))
             current_mask = np.transpose(torch.from_numpy((eval_masks[imask,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()
             field = produce_psi_field(possible_ranges, possible_smooths, current_image, current_mask, n, classifier)
             unmasked_field = produce_psi_field(possible_ranges, possible_smooths, current_full_image, unmask, n, classifier)
             file_name = ("visualizations/" + str(version_type) + "/masked_vs_unmasked/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
-            print(file_name)
             visualize_image_and_unmasked_masked_nl_field(np.log(field), np.log(unmasked_field), current_full_image, current_image,
                                                          eval_masks[imask,:,:,:].reshape((n,n)), file_name,
                                                          range_value, smooth_value, n, range_extent, range_number)
@@ -238,31 +234,24 @@ def evaluate_real_images_per_location(version_type, increment, range_number, smo
 
     #shape = years,months,15,15
     n = 15
-    print("a")
     cell_size = .1
     classifier = torch_nn_architecture.Net()
     classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
                                            version_type + "/" + classifier_name + ".pth")))
     total_years = 31
     total_months = 12
-    print("b")
     possible_ranges = [round(i*increment,2) for i in range(1,(range_number+1))]
     possible_smooths = [round(i*increment,2) for i in range(1,(smooth_number+1))]
     nl_surfaces = np.zeros((total_years,total_months,range_number,smooth_number))
-    print("l")
-    print("c")
     mmaxima_and_mask = return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     monthly_maxima = mmaxima_and_mask[0]
     mask = mmaxima_and_mask[1]
-    print("d")
     mask = (torch.from_numpy(mask.reshape((1,1,n,n)))).float()
     for year_index in range(0,total_years):
         for month_index in range(0,total_months):
-            print("e")
             image = (torch.from_numpy(monthly_maxima[:,:,year_index,month_index]).reshape((1,1,n,n))).float()
             nl_surfaces[year_index,month_index,:,:] = produce_psi_field(possible_ranges, possible_smooths, image,
                                                                         mask, n, classifier)
-            print(nl_surfaces[year_index,month_index,:,:])
             range_extent = 2.
             if(visualize == True):
                 filename = "visualizations/" + str(version_type) + "/RedSea/log_nl_surface_monthly_maxima_month_" + str(location_index) + "_" + str(month_index) + "_" + str(year_index) + ".png"
@@ -307,7 +296,7 @@ def evaluate_real_images_across_locations_with_variables():
 
     visualize = False
     centers = return_all_centers()
-    location_indices = [i for i in range(100,len(centers[0]))]
+    location_indices = [i for i in range(1245,1500)]
     for location_index in location_indices:
         nl_surfaces = evaluate_real_images_per_location_with_variables(location_index, visualize)
         np.save("data/one_tenth/15_by_15/model10/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)

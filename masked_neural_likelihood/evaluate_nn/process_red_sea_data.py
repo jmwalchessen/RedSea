@@ -2,8 +2,6 @@ import numpy as np
 import pyreadr
 import matplotlib.pyplot as plt
 import datetime
-import xarray as xr
-import xesmf as xe
 import shapely
 import pandas as pd
 import geopandas as gpd
@@ -123,7 +121,6 @@ def return_dates(gdf):
     return gdf.columns[:-1]
 
 def create_geopandas_dataframe(data_type):
-
     if(data_type == "raw"):
         data = RSdata["data"]
     elif(data_type == "residuals1"):
@@ -447,8 +444,12 @@ def return_spatial_window_coordinates_matrix(regular_gdf, all_longitudes, all_la
 def populate_spatial_coordinates(window_center, cell_size, n):
 
     window_matrix = np.zeros((n,n,2))
-    begin_int = -1*(int(n/2))
-    end_int = (int(n/2)+1)
+    if((n%2)==1):
+        begin_int = -1*(int(n/2))
+        end_int = (int(n/2)+1)
+    else:
+       begin_int = -1*(int(n/2))
+       end_int = int(n/2) 
     window_lats = [round((window_center[1] + round(cell_size*i,1)),2) for i in range(begin_int,end_int)]
     window_longs = [round((window_center[0] + round(cell_size*i,1)),2) for i in range(begin_int,end_int)]
     window_matrix[:,:,0] = (np.tile(window_longs,n)).reshape((n,n))
@@ -621,6 +622,7 @@ def visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder
 def collect_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size):
 
     boundary_masks = np.zeros((0,n,n))
+    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
     for i, clo in enumerate(clong):
         print(i)
         cla = clat[i]
@@ -737,8 +739,6 @@ def match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_
 def return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
 
     window_center = (center_longitudes[location_index],center_latitudes[location_index])
-    n = 15
-    cell_size = .1
     spatial_coordinates = populate_spatial_coordinates(window_center, cell_size, n)
     window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
     return window_matrix
@@ -757,7 +757,7 @@ def return_unique_monthly_maxima():
 
 def return_unique_frechet_monthly_maxima():
 
-    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_maxima_one_tenth_15_by_15.npy")
+    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_maxima_one_tenth.npy")
     centers = return_all_nonunique_centers()
     ncenters = len(centers[0])
     centers = np.concatenate([(np.array(centers[0])).reshape(ncenters,1),
@@ -770,7 +770,7 @@ def return_unique_frechet_monthly_maxima():
 
 def return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
 
-    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_unique_monthly_maxima_one_tenth_15_by_15.npy"))
+    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_unique_monthly_maxima_one_tenth.npy"))
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     monthly_window = np.zeros((n,n,31,12))
     mask = np.zeros((n,n))
@@ -803,4 +803,7 @@ def return_all_nonunique_centers():
     clong = allcoords[:,0].tolist()
     clat = allcoords[:,1].tolist()
     return clong, clat
+
+
+
 
