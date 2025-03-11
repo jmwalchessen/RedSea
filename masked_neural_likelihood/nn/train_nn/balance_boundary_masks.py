@@ -1,7 +1,7 @@
 import numpy as np
 
-def return_masks_by_total_observed(observed_number):
-    boundary_masks = np.load("data/one_tenth/15_by_15/masks/boundary_masks.npy")
+def return_masks_by_total_observed(observed_number, n):
+    boundary_masks = np.load("data/one_tenth/" + str(n) + "_by_" + str(n) + "/masks/boundary_masks.npy")
     number_of_masks = boundary_masks.shape[0]
     n = boundary_masks.shape[1]
     part1_masks = np.zeros((0,n,n))
@@ -13,9 +13,9 @@ def return_masks_by_total_observed(observed_number):
             part2_masks = np.concatenate([part2_masks, (boundary_masks[i,:,:]).reshape((1,n,n))], axis = 0)
     return part1_masks,part2_masks
 
-def rebalance_masks(observed_number, total_number):
+def rebalance_masks(observed_number, total_number, n):
 
-    partmasks = return_masks_by_total_observed(observed_number)
+    partmasks = return_masks_by_total_observed(observed_number, n)
     resampled_indices1 = np.random.randint(low = 0, high = partmasks[0].shape[0], size = int(total_number/2))
     resampled_indices2 = np.random.randint(low = 0, high = partmasks[1].shape[0], size = int(total_number/2))
     masks1 = (partmasks[0])[resampled_indices1,:,:]
@@ -26,5 +26,6 @@ def rebalance_masks(observed_number, total_number):
 
 observed_number = 200
 total_number = 4000
-masks = rebalance_masks(observed_number, total_number)
+n = 20
+masks = rebalance_masks(observed_number, total_number, n)
 np.save("data/one_tenth/20_by_20/masks/rebalanced_boundary_masks_2000_less_than_200_2000_ow.npy", masks)
