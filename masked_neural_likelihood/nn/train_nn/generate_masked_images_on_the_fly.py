@@ -14,8 +14,9 @@ def generate_brown_resnick_process_per_parameter(n, cell_size, number_of_reps, r
                     str(number_of_reps), str(image_file_name), str(number_of_masks), str(range_value), str(smooth),
                     str(parameter_index)],
                     check = True, capture_output = True, text = False)
-    image_file =("data/one_tenth/15_by_15/images/" + image_file_name + "_"
+    image_file =("data/one_tenth/" + str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
                  + str(parameter_index+1) + ".npy")
+    print(image_file)
     images = np.load(image_file)
     os.remove(image_file)
     return images
@@ -28,8 +29,9 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_param
                     check = True, capture_output = True, text = False)
     images = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
     for parameter_index in range(number_of_parameters):
-        current_image_file =("data/one_tenth/15_by_15/images/" + image_file_name + "_"
+        current_image_file =("data/one_tenth/"+ str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
                                   + str(parameter_index+1) + ".npy")
+        print(current_image_file)
         if(os.path.exists(current_image_file) == False):
             
            subprocess.run(["Rscript", "approximate_brown_resnick_data_generation_per_parameter.R", str(n), str(cell_size),
@@ -60,7 +62,7 @@ def generate_exact_brown_resnick_process(n, cell_size, number_of_reps, number_of
     images = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
     for parameter_index in range(number_of_parameters):
         print(parameter_index)
-        current_image_file =("data/one_tenth/15_by_15/images/" + image_file_name + "_"
+        current_image_file =("data/one_tenth/" + str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
                                   + str(parameter_index+1) + ".npy")
         current_images = np.load(current_image_file)
         current_images = current_images.reshape((1,number_of_masks,number_of_reps,1,n,n))
@@ -103,7 +105,7 @@ def generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_o
 def generate_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n):
 
     sampled_masks = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
-    boundary_masks = np.load("data/one_tenth/15_by_15/masks/boundary_masks.npy")
+    boundary_masks = np.load("data/one_tenth/" + str(n) + "_by_"+ str(n) + "/masks/boundary_masks.npy")
     tnmasks = boundary_masks.shape[0]
     for iparam in range(number_of_parameters):
         sampled_indices = np.random.randint(0, tnmasks, number_of_masks)
@@ -114,7 +116,7 @@ def generate_masks_on_the_fly(number_of_masks, number_of_reps, number_of_paramet
 def generate_rebalanced_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n):
 
     sampled_masks = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
-    boundary_masks = np.load("data/one_tenth/20_by_20/masks/rebalanced_boundary_masks_2000_less_than_200_2000_ow.npy")
+    boundary_masks = np.load("data/one_tenth/" + str(n) + "_by_" + str(n) + "/masks/rebalanced_boundary_masks_2000_less_than_200_2000_ow.npy")
     tnmasks = boundary_masks.shape[0]
     for iparam in range(number_of_parameters):
         sampled_indices = np.random.randint(0, tnmasks, number_of_masks)
@@ -328,8 +330,9 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
                                      number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters,
                                      batch_size, eval_batch_size):
 
-    masks_file = "data/one_tenth/15_by_15/masks/boundary_masks.npy"
-    parameters_npfile = "data/one_tenth/15_by_15/parameters/temporary_parameters.npy"
+    matrix_type = str(n) + "_by_" + str(n)
+    masks_file = "data/one_tenth/" + matrix_type + "/masks/boundary_masks.npy"
+    parameters_npfile = "data/one_tenth/" + matrix_type + "/parameters/temporary_parameters.npy"
     train_images, train_parameters = generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_of_reps, n, number_of_parameters,
                                                           cell_size, number_of_masks, parameters_npfile)
     eval_images, eval_parameters = generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_of_evaluation_reps,
@@ -352,5 +355,21 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
 
 
 
+range_scalar = 2
+smooth_scalar = 2
+number_of_reps = 10
+number_of_evaluation_reps = 1
+n = 20
+number_of_masks = 5
+number_of_parameters = 300
+number_of_evaluation_parameters = 40
+batch_size = 50
+eval_batch_size = 50
+cell_size = .1
 
-
+train_dataloader, eval_dataloader = get_training_and_evaluation_data(range_scalar, smooth_scalar,
+                                                                         number_of_reps, n, number_of_parameters,
+                                                                         cell_size, number_of_masks,
+                                                                         number_of_evaluation_reps,
+                                                                         number_of_evaluation_parameters,
+                                                                         batch_size, eval_batch_size)  
