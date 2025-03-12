@@ -104,3 +104,4 @@ def generate_multi_full_evaluation_data_without_masks_with_variables():
     images = imageparam[0]
     np.save(("data/one_tenth/15_by_15/images/eval_full_images_range_2_smooth_2_.2_increment_nmask_" + str(number_of_masks) + "_nrep_" + str(number_of_reps) + ".npy"),
             images)
+    

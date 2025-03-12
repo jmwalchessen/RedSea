@@ -10,14 +10,14 @@ image_file_name <- args[4]
 number_of_masks <- as.numeric(args[5])
 parameter_file <- args[6]
 parameter_index <- as.numeric(args[7])
-print("a")
 np <- import("numpy")
 parameters <- np$load(parameter_file)
 number_of_parameter <- dim(parameters)[1]
 parameter_dim <- dim(parameters)[2]
 np <- import("numpy")
 print("b")
-image_file_name <- paste("data/one_tenth/15_by_15/images", image_file_name, sep = "/")
+matrix_folder <- paste(paste(as.character(n), "by", sep = "_"), as.character(n), sep = "_")
+image_file_name <- -paste(paste(paste("data/one_tenth", matrix_folder, sep = "/"), "images", sep = "/"), image_file_name, sep = "/")
 
 produce_coordinates <- function(n, cell_size)
 {
@@ -42,4 +42,4 @@ approximate_simulation <- function(coord, range, smooth, parameter_index, nrep, 
 coords <- produce_coordinates(n, cell_size)
 range <- parameters[parameter_index,1]
 smooth <- parameters[parameter_index,2]
-approximate_simulation <- function(coords, range, smooth, parameter_index, number_of_reps, number_of_masks, image_file_name)
+approximate_simulation(coords, range, smooth, parameter_index, number_of_reps, number_of_masks, image_file_name)

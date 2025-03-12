@@ -351,25 +351,3 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
     train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True)
     eval_dataloader = DataLoader(eval_dataset, batch_size = eval_batch_size, shuffle = True)
     return train_dataloader, eval_dataloader
-
-
-
-
-range_scalar = 2
-smooth_scalar = 2
-number_of_reps = 10
-number_of_evaluation_reps = 1
-n = 20
-number_of_masks = 5
-number_of_parameters = 300
-number_of_evaluation_parameters = 40
-batch_size = 50
-eval_batch_size = 50
-cell_size = .1
-
-train_dataloader, eval_dataloader = get_training_and_evaluation_data(range_scalar, smooth_scalar,
-                                                                         number_of_reps, n, number_of_parameters,
-                                                                         cell_size, number_of_masks,
-                                                                         number_of_evaluation_reps,
-                                                                         number_of_evaluation_parameters,
-                                                                         batch_size, eval_batch_size)  

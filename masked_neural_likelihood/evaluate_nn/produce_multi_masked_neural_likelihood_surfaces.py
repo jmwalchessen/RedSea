@@ -55,11 +55,11 @@ def produce_psi_field(possible_ranges, possible_smooths, image, mask, n, paramet
 def produce_multiple_psi_fields(possible_ranges, possible_smooths, images, mask, n, parameter_classifier):
 
     number_of_reps = images.shape[0]
-    psi_fields = np.zeros((number_of_reps,))
+    m = images.shape[1]
+    psi_fields = np.zeros((number_of_reps,m,m))
     for idx in range(number_of_reps):
        current_image = images[idx,:,:,:]
-       psi_field = produce_psi_field(possible_ranges, possible_smooths, image, mask, n, parameter_classifier)
-
+       psi_fields[idx,:,:] = produce_psi_field(possible_ranges, possible_smooths, current_image, mask, n, parameter_classifier)
 
     return psi_fields
 
@@ -84,7 +84,7 @@ def elementwise_multiplication_image_mask(images, masks, n, number_of_masks, num
     for iparam in range(number_of_parameters):
         for imask in range(number_of_masks):
             for irep in range(number_of_reps):
-                masked_images[iparam,imask,irep,:,:,:] = np.multiply(images[iparam,imask,:,:,:], masks[imask,:,:,:])
+                masked_images[iparam,imask,irep,:,:,:] = np.multiply(images[iparam,imask,irep,:,:], masks[imask,:,:,:])
     return masked_images
 
 def visualize_image_and_unmasked_masked_nl_field(log_nl_field, unmasked_log_nl_field, image, partial_image, mask, filename,
@@ -128,7 +128,8 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
     local_folder = "data/one_tenth/15_by_15/"
     eval_full_images = np.load((local_folder + "images/" + image_file_name))
     eval_parameters = np.load((local_folder + "parameters/" + parameter_file_name))
-    eval_masks = sample_masks(number_of_masks, n)
+    eval_masks = (sample_masks(number_of_masks, n)).reshape(number_of_masks,1,1,n,n)
+    #eval_nrep_masks = np.repeat(eval_masks, repeats = number_of_reps, axis = 1)
     eval_images = elementwise_multiplication_image_mask(process_images(eval_full_images), eval_masks, n, number_of_masks, number_of_reps, number_of_parameters)
     classifier = torch_nn_architecture.Net()
     classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
@@ -145,13 +146,35 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
             current_images = torch.from_numpy(eval_images[iparam,imask,:,:,:,:]).reshape((number_of_reps,1,n,n)).float()
             print(torch.sum(current_images<0))
             current_mask = np.transpose(torch.from_numpy((eval_masks[imask,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()
-            fields = produce_multi_psi_fields(possible_ranges, possible_smooths, current_images, current_masks, n, classifier)
-            unmasked_fields = produce_multi_psi_fields(possible_ranges, possible_smooths, current_full_images, unmask, n, classifier)
+            fields = produce_multiple_psi_fields(possible_ranges, possible_smooths, current_images, current_mask, n, classifier)
+            unmasked_fields = produce_multiple_psi_fields(possible_ranges, possible_smooths, current_full_images, unmask, n, classifier)
             file_name = ("visualizations/" + str(version_type) + "/multi/masked_vs_unmasked/nl_surface_nrep_" + str(number_of_reps) + "_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
-            print(file_name)
             unmasked_field = np.sum(np.log(unmasked_fields), axis = 0)
             field = np.sum(np.log(fields), axis = 0)
             visualize_image_and_unmasked_masked_nl_field(field, unmasked_field, current_full_images[0,:,:,:], current_images[0,:,:,:],
                                                          eval_masks[imask,:,:,:].reshape((n,n)), file_name,
                                                          range_value, smooth_value, n, range_extent, range_number)
             
+
+
+def evaluate_true_images_masked_vs_unmasked_with_variables():
+
+    n = 15
+    number_of_masks = 10
+    number_of_reps = 5
+    number_of_parameters = 100
+    version_type = "model10"
+    classifier = torch_nn_architecture.Net()
+    classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
+                                           version_type + "/" + classifier_name + ".pth")))
+    image_file_name = "eval_full_images_range_2_smooth_2_.2_increment_nmask_" + str(number_of_masks) + "_nrep_" + str(number_of_reps) + ".npy"
+    parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment.npy"
+    range_extent = 2
+    range_number = 40
+    evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_name, number_of_masks, number_of_reps,
+                                            number_of_parameters, version_type, classifier_name, range_extent,
+                                            range_number)
+        
+
+evaluate_true_images_masked_vs_unmasked_with_variables()

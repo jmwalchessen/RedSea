@@ -13,7 +13,9 @@ np <- import("numpy")
 parameters <- np$load(parameter_file)
 number_of_parameter <- dim(parameters)[1]
 parameter_dim <- dim(parameters)[2]
-image_file_name <- paste("data/one_tenth/15_by_15/images", image_file_name, sep = "/")
+matrix_folder <- paste(paste(as.character(n), "by", sep = "_"), as.character(n), sep = "_")
+image_folder <- paste(paste("data/one_tenth", matrix_folder, sep = "/"), "images", sep = "/")
+image_file_name <- paste(image_folder, image_file_name, sep = "/")
 
 produce_coordinates <- function(n, cell_size)
 {
