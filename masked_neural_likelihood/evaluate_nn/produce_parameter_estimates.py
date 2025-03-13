@@ -26,8 +26,10 @@ def produce_nl_parameter_estimate_per_field(nl_field, increment):
 
 def produce_nl_parameter_estimates_per_multiple_fields(nl_fields, increment):
 
-    log_nl_field = np.sum(np.log(nl_fields), axis = 0)
-    m = log_nl_field.shape[0]
+    total_months = 12
+    total_years = 31
+    m = nl_fields.shape[2]
+    log_nl_field = np.sum(np.log(nl_fields.reshape((total_years*total_months,m,m))), axis = 0)
     max_idx = int(np.argmax(log_nl_field))
     max_index = np.array([int(max_idx/m), int(max_idx%m)])
     possible_values = [round(i*increment,2) for i in range(1,(m+1))]
@@ -53,15 +55,16 @@ def produce_nl_parameter_estimates_across_locations_with_variables():
 def produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables():
 
     version_type = "model10"
-    nl_surfaces = np.load("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_nl_surfaces.npy")
     total_year = 30
     total_month = 12
     centers = return_all_centers()
     number_of_locations = len(centers[0])
-    parameter_estimates = np.zeros((number_of_locations,total_year,total_month,2))
+    parameter_estimates = np.zeros((number_of_locations,2))
     increment = .05
     for location_index in range(len(centers[0])):
-        parameter_estimates[location_index,:,:,:] = produce_nl_parameter_estimates_per_multiple_fields(nl_surfaces, increment)
+        nl_surfaces = np.load("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy")
+        parameter_estimates[location_index,:] = produce_nl_parameter_estimates_per_multiple_fields(nl_surfaces, increment)
+        print(parameter_estimates[location_index,:])
     
     np.save("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_multiple_nl_parameter_estimates.npy", parameter_estimates)
 

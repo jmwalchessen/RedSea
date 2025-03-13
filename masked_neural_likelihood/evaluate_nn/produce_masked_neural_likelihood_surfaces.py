@@ -296,7 +296,7 @@ def evaluate_real_images_across_locations_with_variables():
 
     visualize = False
     centers = return_all_centers()
-    location_indices = [i for i in range(1245,1500)]
+    location_indices = [i for i in range(1474,2000)]
     for location_index in location_indices:
         nl_surfaces = evaluate_real_images_per_location_with_variables(location_index, visualize)
         np.save("data/one_tenth/15_by_15/model10/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)

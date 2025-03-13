@@ -55,10 +55,10 @@ def produce_psi_field(possible_ranges, possible_smooths, image, mask, n, paramet
 def produce_multiple_psi_fields(possible_ranges, possible_smooths, images, mask, n, parameter_classifier):
 
     number_of_reps = images.shape[0]
-    m = images.shape[1]
+    m = len(possible_ranges)
     psi_fields = np.zeros((number_of_reps,m,m))
     for idx in range(number_of_reps):
-       current_image = images[idx,:,:,:]
+       current_image = images[idx:(idx+1),:,:,:]
        psi_fields[idx,:,:] = produce_psi_field(possible_ranges, possible_smooths, current_image, mask, n, parameter_classifier)
 
     return psi_fields
@@ -177,4 +177,3 @@ def evaluate_true_images_masked_vs_unmasked_with_variables():
                                             range_number)
         
 
-evaluate_true_images_masked_vs_unmasked_with_variables()

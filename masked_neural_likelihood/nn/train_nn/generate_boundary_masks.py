@@ -60,12 +60,17 @@ def produce_spatial_window(regular_gdf, center_longitude, center_latitude, longi
 def populate_spatial_coordinates(window_center, cell_size, n):
 
     window_matrix = np.zeros((n,n,2))
-    begin_int = -1*(int(n/2))
-    end_int = (int(n/2)+1)
+    if((n%2) == 0):
+        begin_int = -1*(int(n/2))
+        end_int = int(n/2)
+    else:
+        begin_int = -1*(int(n/2))
+        end_int = int(n/2+1)
     window_lats = [round((window_center[1] + round(cell_size*i,1)),2) for i in range(begin_int,end_int)]
     window_longs = [round((window_center[0] + round(cell_size*i,1)),2) for i in range(begin_int,end_int)]
     window_matrix[:,:,0] = (np.tile(window_longs,n)).reshape((n,n))
     window_matrix[:,:,1] = (np.repeat(window_lats, n)).reshape((n,n))
+
     return window_matrix
 
 def return_center_coords(spatial_polygon, rounding_digits):
@@ -107,9 +112,9 @@ def return_only_spatial_window_coordinates_nonsquare_matrix(regular_gdf, window_
 def collect_boundary_masks(regular_gdf, clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size):
 
     boundary_masks = np.zeros((0,n,n))
-    for i, clo in enumerate(clong):
-        print(i)
+    for i in range(len(clat)):
         cla = clat[i]
+        clo = clong[i]
         window_matrix = return_only_spatial_window_coordinates_nonsquare_matrix(regular_gdf, (clo, cla), longitude_window,
                                                                            latitude_window, rounding_digits, n, cell_size)
         mask = (window_matrix[:,:,2:3]).reshape((1,n,n))
@@ -172,22 +177,17 @@ def create_geopandas_dataframe(data_type):
     name_columns_geopandas_dataframe(gdf)
     return gdf
 
-def save_boundary_masks():
-    dates = convert_time()
+def save_boundary_masks(n, longitude_window, latitude_window):
     cell_size = .1
-    gdf = create_geopandas_dataframe("residuals1")
     regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
     #sides are 38.98 by .1 and 17.82 by .1
     #centers are 39.03 by .1 and 17.87 by .1
-    longitude_window = .7
-    latitude_window = .7
     rounding_digits = 2
     allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
     clong = allcoords[:,0].tolist()
     clat = allcoords[:,1].tolist()
-    n = 15
     boundary_masks = collect_boundary_masks(regular_gdf, clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size)
-    folder_name = "data/one_tenth/15_by_15"
+    folder_name = "data/one_tenth/" + str(n) + "_by_" + str(n)
     np.save((folder_name + "/masks/boundary_masks.npy"), boundary_masks)
 
 def convert_np_array_to_csv(masks):
@@ -197,4 +197,7 @@ def convert_np_array_to_csv(masks):
     df.to_csv("data/one_tenth/15_by_15/masks/flattened_boundary_masks.csv")
     
 
-save_boundary_masks()
+n = 20
+longitude_window = 1.
+latitude_window = 1.
+save_boundary_masks(n, longitude_window, latitude_window)
