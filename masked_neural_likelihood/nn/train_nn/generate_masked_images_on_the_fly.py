@@ -16,7 +16,6 @@ def generate_brown_resnick_process_per_parameter(n, cell_size, number_of_reps, r
                     check = True, capture_output = True, text = False)
     image_file =("data/one_tenth/" + str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
                  + str(parameter_index+1) + ".npy")
-    print(image_file)
     images = np.load(image_file)
     os.remove(image_file)
     return images
@@ -31,7 +30,6 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_param
     for parameter_index in range(number_of_parameters):
         current_image_file =("data/one_tenth/"+ str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
                                   + str(parameter_index+1) + ".npy")
-        print(current_image_file)
         if(os.path.exists(current_image_file) == False):
             
            subprocess.run(["Rscript", "approximate_brown_resnick_data_generation_per_parameter.R", str(n), str(cell_size),
@@ -93,9 +91,7 @@ def generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_o
     parameter_matrix2[:,0] = range_scalar*parameter_matrix2[:,0]
     parameter_matrix2[:,1] = parameter_matrix2[:,1]  + np.ones((int(3*number_of_parameters/4)))
     parameter_matrix = np.concatenate([parameter_matrix1,parameter_matrix2], axis = 0)
-    print(parameter_matrix.shape)
     np.save(parameters_npfile, parameter_matrix)
-    print(parameters_npfile)
     images = np.zeros((0,number_of_masks,number_of_reps,n,n))
     image_file_name = "temporary_br_images"
     images = generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_parameters, image_file_name,
