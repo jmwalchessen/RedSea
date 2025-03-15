@@ -198,7 +198,20 @@ def create_regular_grid_gdf(cell_size, data_type):
     regular_gdf = gpd.sjoin(regular_grid, gdf, how = 'inner')
     return regular_gdf
 
+def create_irregular_regular_grid_gdf_nearest(cell_size, data_type):
+    gdf = create_geopandas_dataframe(data_type)
+    regular_grid = create_regular_grid(gdf, cell_size)
+    regular_gdf = gpd.sjoin_nearest(regular_grid, gdf, how = 'inner')
+    return gdf, regular_gdf
 
+
+
+def create_irregular_regular_grid_gdf(cell_size, data_type):
+
+    gdf = create_geopandas_dataframe(data_type)
+    regular_grid = create_regular_grid(gdf, cell_size)
+    regular_gdf = gpd.sjoin(regular_grid, gdf, how = 'inner')
+    return gdf, regular_gdf
 
 
 def produce_spatial_window(regular_gdf, center_longitude, center_latitude, longitude_window, latitude_window):
@@ -803,6 +816,8 @@ def return_all_nonunique_centers():
     clong = allcoords[:,0].tolist()
     clat = allcoords[:,1].tolist()
     return clong, clat
+
+
 
 
 

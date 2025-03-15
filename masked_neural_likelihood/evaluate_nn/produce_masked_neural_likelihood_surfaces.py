@@ -59,16 +59,16 @@ def process_images(images):
     images[inf_tf_array] = 0
     return images
 
-def visualize_image(image, mask):
+def visualize_image(image, mask, n):
 
     fig, ax = plt.subplots()
-    plt.imshow(image.reshape((15,15)))
+    plt.imshow(image.reshape((n,n)))
     plt.savefig("image.png")
 
-def visualize_mask(mask):
+def visualize_mask(mask, n):
 
     fig, ax = plt.subplots()
-    plt.imshow(mask.reshape((15,15)))
+    plt.imshow(mask.reshape((n,n)))
     plt.savefig("mask.png")
 
 
@@ -165,12 +165,13 @@ def visualize_image_and_unmasked_masked_nl_field(log_nl_field, unmasked_log_nl_f
 def evaluate_true_images(n, cell_size, number_of_reps, image_file_name, mask_file_name, parameter_file_name,
                          number_of_masks, number_of_parameters, version_type, classifier_name, range_extent, range_number):
 
-    local_folder = "data/one_tenth/15_by_15/"
+    image_name = str(n) + "_by_" + str(n)
+    local_folder = "data/one_tenth/" + image_name
     eval_images = np.load((local_folder + "images/" + image_file_name))
     eval_parameters = np.load((local_folder + "parameters/" + parameter_file_name))
     eval_masks = np.load((local_folder + "masks/" + mask_file_name))
     classifier = torch_nn_architecture.Net()
-    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/" + image_name +
                                            version_type + "/" + classifier_name + ".pth")))
     possible_ranges = [round(i*.05,2) for i in range(1,(range_number + 1))]
     possible_smooths = [round(i*.05,2) for i in range(1,41)]
@@ -185,8 +186,8 @@ def evaluate_true_images(n, cell_size, number_of_reps, image_file_name, mask_fil
             visualize_image_and_nl_field(np.log(field), current_image, file_name, range_value, smooth_value, n, range_extent, range_number)
 
 def sample_masks(number_of_masks, n):
-
-    masks = np.load("data/one_tenth/15_by_15/masks/flattened_boundary_masks.npy")
+    image_name = str(n) + "_by_" + str(n)
+    masks = np.load("data/one_tenth/" + image_name + "/masks/flattened_boundary_masks.npy")
     sampled_indices = (np.random.randint(0, masks.shape[0], number_of_masks)).tolist()
     sampled_masks = (masks[sampled_indices,:]).reshape((number_of_masks,1,n,n))
     return sampled_masks
@@ -203,16 +204,17 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
                                             number_of_parameters, version_type, classifier_name, range_extent,
                                             range_number):
     
-    local_folder = "data/one_tenth/15_by_15/"
+    local_folder = "data/one_tenth/" + str(n) + "_by_" + str(n) + "/"
     eval_full_images = np.load((local_folder + "images/" + image_file_name))
     eval_parameters = np.load((local_folder + "parameters/" + parameter_file_name))
     eval_masks = sample_masks(number_of_masks, n)
     eval_images = elementwise_multiplication_image_mask(process_images(eval_full_images), eval_masks, n, number_of_masks, number_of_parameters)
     classifier = torch_nn_architecture.Net()
-    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/" + str(n) + "_by_" + str(n) + "/" +
                                            version_type + "/" + classifier_name + ".pth")))
     possible_ranges = [round(i*.05,2) for i in range(1,(range_number + 1))]
     possible_smooths = [round(i*.05,2) for i in range(1,41)]
+    image_folder = str(n) + "_by_" + str(n)
     unmask = torch.ones((1,1,n,n)).float()
     for iparam in range(0,number_of_parameters,3):
         range_value = eval_parameters[iparam,0]
@@ -223,7 +225,7 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
             current_mask = np.transpose(torch.from_numpy((eval_masks[imask,:,:,:])).reshape((n,n))).reshape((1,1,n,n)).float()
             field = produce_psi_field(possible_ranges, possible_smooths, current_image, current_mask, n, classifier)
             unmasked_field = produce_psi_field(possible_ranges, possible_smooths, current_full_image, unmask, n, classifier)
-            file_name = ("visualizations/" + str(version_type) + "/masked_vs_unmasked/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
+            file_name = ("visualizations/" + image_folder + "/" + str(version_type) + "/masked_vs_unmasked/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
             visualize_image_and_unmasked_masked_nl_field(np.log(field), np.log(unmasked_field), current_full_image, current_image,
                                                          eval_masks[imask,:,:,:].reshape((n,n)), file_name,
                                                          range_value, smooth_value, n, range_extent, range_number)
@@ -233,10 +235,11 @@ def evaluate_real_images_per_location(version_type, increment, range_number, smo
                                       location_index, classifier_name, center_longitudes, center_latitudes, visualize):
 
     #shape = years,months,15,15
-    n = 15
+    n = 20
     cell_size = .1
+    image_folder = str(n) + "_by_" + str(n)
     classifier = torch_nn_architecture.Net()
-    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/15_by_15/" +
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/" + image_folder + "/" +
                                            version_type + "/" + classifier_name + ".pth")))
     total_years = 31
     total_months = 12
@@ -252,17 +255,17 @@ def evaluate_real_images_per_location(version_type, increment, range_number, smo
             image = (torch.from_numpy(monthly_maxima[:,:,year_index,month_index]).reshape((1,1,n,n))).float()
             nl_surfaces[year_index,month_index,:,:] = produce_psi_field(possible_ranges, possible_smooths, image,
                                                                         mask, n, classifier)
-            range_extent = 2.
-            if(visualize == True):
-                filename = "visualizations/" + str(version_type) + "/RedSea/log_nl_surface_monthly_maxima_month_" + str(location_index) + "_" + str(month_index) + "_" + str(year_index) + ".png"
-                visualize_real_image_and_nl_field(np.log(nl_surfaces[year_index,month_index,:,:]), image,
+    range_extent = 2.
+    if(visualize == True):
+        filename = "visualizations/"+ image_folder + "/" + str(version_type) + "/RedSea/log_nl_surface_monthly_maxima_month_" + str(location_index) + "_" + str(month_index) + "_" + str(year_index) + ".png"
+        visualize_real_image_and_nl_field(np.log(nl_surfaces[year_index,month_index,:,:]), image,
                                          filename, n, range_extent, range_number)
     
     return nl_surfaces
 
 def evaluate_real_images_per_location_with_variables(location_index, visualize):
 
-    version_type = "model10"
+    version_type = "model1"
     increment = .05
     range_number = 40
     smooth_number = 40
@@ -278,12 +281,12 @@ def evaluate_real_images_per_location_with_variables(location_index, visualize):
 
 def evaluate_true_images_masked_vs_unmasked_with_variables():
 
-    n = 15
+    n = 20
     image_file_name = "eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy"
-    parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment.npy"
+    parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment_nrep_10.npy"
     number_of_masks = 10
     number_of_parameters = 100
-    version_type = "model10"
+    version_type = "model1"
     classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
     range_number = 40
     range_extent = 2.
@@ -294,12 +297,15 @@ def evaluate_true_images_masked_vs_unmasked_with_variables():
 
 def evaluate_real_images_across_locations_with_variables():
 
-    visualize = False
+    visualize = True
+    n = 20
+    model_version = "model1"
     centers = return_all_centers()
-    location_indices = [i for i in range(1474,2000)]
+    location_indices = [i for i in range(1000,2000)]
     for location_index in location_indices:
         nl_surfaces = evaluate_real_images_per_location_with_variables(location_index, visualize)
-        np.save("data/one_tenth/15_by_15/model10/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)
+        np.save("data/one_tenth/" + str(n) + "_by_" + str(n) + "/" + model_version + "/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)
+
 
 
 evaluate_real_images_across_locations_with_variables()

@@ -6,10 +6,12 @@ args = commandArgs(trailingOnly=TRUE)
 n <- as.numeric(args[1])
 cell_size <- as.numeric(args[2])
 number_of_reps <- as.numeric(args[3])
+parameter_file <- args[4]
 cov.type <- "brown"
-local_folder <- "data/one_tenth/15_by_15"
-parameters_npfile <- "data/one_tenth/15_by_15/parameters/eval_parameters.npy"
-image_file_name <- paste("data/one_tenth/15_by_15/images/eval_images", sep = "/")
+image_folder <- paste(paste(as.numeric(n), "by", sep = "_"), as.numeric(n), sep = "_")
+local_folder <- paste("data/one_tenth", image_folder, sep = "/")
+parameters_npfile <- paste(paste(local_folder, "parameters", sep = "/"), parameter_file, sep = "/")
+image_file_name <- paste(local_folder, "images/eval_images", sep = "/")
 np <- import("numpy")
 
 
@@ -20,7 +22,6 @@ produce_coordinates <- function(n, cell_size)
     coord <- expand.grid(window_longs, window_lats)
     return(coord)
 }
-
 
 
 simulate_images_per_parameter_across_masks <- function(range, smooth, parameter_index,
