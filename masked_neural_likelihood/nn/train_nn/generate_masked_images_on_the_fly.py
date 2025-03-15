@@ -28,6 +28,7 @@ def generate_brown_resnick_process(n, cell_size, number_of_reps, number_of_param
                     check = True, capture_output = True, text = False)
     images = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
     for parameter_index in range(number_of_parameters):
+        print(parameter_index)
         current_image_file =("data/one_tenth/"+ str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
                                   + str(parameter_index+1) + ".npy")
         if(os.path.exists(current_image_file) == False):
@@ -298,9 +299,10 @@ def visualize_nl_field(log_nl_field, figname, param):
     y = np.linspace(.05, 2, 40)
     X, Y = np.meshgrid(x, y)
     Z = log_nl_field
-    ax.contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 4000)
-    ax.set_title((str(float(param[0])) + " " + str(float(param[1]))))
-    plt.savefig(figname)
+    if((np.amax(Z)-np.amin(Z))>5):
+        ax.contourf(X, Y, Z, vmin = (np.amax(Z) - C), vmax = np.amax(Z), levels = 500)
+        ax.set_title((str(float(param[0])) + " " + str(float(param[1]))))
+        plt.savefig(figname)
 
 def evaluate_nl_surface_with_eval_data(eval_batch, state, n):
 
@@ -315,9 +317,9 @@ def evaluate_nl_surface_with_eval_data(eval_batch, state, n):
         psi_field = produce_psi_field(possible_ranges, possible_smooths, batch_images[0:1,:,:,:], batch_masks[0:1,:,:,:],
                                   classifier)
         log_psi_field = np.log(psi_field)
-        visualize_nl_field(log_psi_field, "nl_field.png", batch_params[0,:])
         visualize_image(batch_images[0,:,:,:], n)
         visualize_mask(batch_masks[0,:,:,:], n)
+        visualize_nl_field(log_psi_field, "nl_field.png", batch_params[0,:])
 
 
 
