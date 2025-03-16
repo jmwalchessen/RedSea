@@ -1,7 +1,6 @@
 import numpy as np
 import sys
 from numpy import linalg
-from block_mask_generation import *
 import torch
 from torch.utils.data import Dataset, DataLoader
 import subprocess
@@ -15,7 +14,7 @@ def log_transformation(images):
 
     return images
 
-def generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, n):
+def generate_brown_resnick_process(range_value, smooth_value, number_of_replicates, seed_value, n):
 
     subprocess.run(["Rscript", "brown_resnick_data_generation.R", str(round(range_value, 2)),
                     str(smooth_value), str(number_of_replicates), str(seed_value), str(n**2)],
@@ -128,6 +127,7 @@ def produce_parameters_via_lhs(number_of_parameters, range_boundary_start, range
     parameter_matrix = lhs_sampler.random(n = number_of_parameters)
     parameter_matrix[:,0] = (range_boundary_end-range_boundary_start)*parameter_matrix[:,0] + range_boundary_start
     parameter_matrix[:,1] = (smooth_boundary_end-range_boundary_start)*parameter_matrix[:,0] + smooth_boundary_start
+    parameter_matrix = np.round(parameter_matrix, decimals = 2)
     return parameter_matrix
 
 
@@ -142,7 +142,7 @@ def get_training_and_evaluation_data_per_percentages_and_parameters(number_of_ra
                                                                     number_of_evaluation_parameters, range_boundary_start,
                                                                     range_boundary_end, smooth_boundary_start, smooth_boundary_end):
     
-    n = 32
+    n = 20
     train_images = np.zeros((0,1,n,n))
     eval_images = np.zeros((0,1,n,n))
     train_parameters = np.zeros((0,2))
@@ -157,6 +157,7 @@ def get_training_and_evaluation_data_per_percentages_and_parameters(number_of_ra
         for tparam in range(number_of_parameters):
             range_value = train_params[tparam,0]
             smooth_value = train_params[tparam,1]
+            print(number_of_random_replicates)
             timages = generate_brown_resnick_process(range_value, smooth_value, seed_values[0],
                                                      number_of_random_replicates, n)
             train_images = np.concatenate([train_images, np.repeat(timages, number_of_masks_per_image, axis = 0)])
@@ -206,6 +207,32 @@ def get_training_and_evaluation_data(number_of_percentages, range_boundary_start
                                                                                                         range_boundary_end, smooth_boundary_start,
                                                                                                         smooth_boundary_end)
     return train_dataloader, eval_dataloader
+
+
+number_of_percentages = 50
+range_boundary_start = 0.01
+range_boundary_end = 2.0
+smooth_boundary_start = 1.5
+smooth_boundary_end = 1.99
+number_of_random_replicates = 32
+number_of_evaluation_random_replicates = 32
+number_of_random_replicates = 32
+number_of_masks_per_image = 5
+number_of_evaluation_masks_per_image = 1
+number_of_parameters = 10
+number_of_evaluation_parameters = 5
+batch_size = 10
+eval_batch_size = 5
+data_draws = 10
+percentage_start = .005
+percentage_end = .525
+seed_values_list = [[(int(np.random.randint(0, 100000)), int(np.random.randint(0, 100000))) for j in range(0, number_of_percentages)] for i in range(0, data_draws)]
+td, ed = get_training_and_evaluation_data(number_of_percentages, range_boundary_start, range_boundary_end,
+                                    smooth_boundary_start, smooth_boundary_end, number_of_random_replicates, 
+                                    number_of_evaluation_random_replicates, number_of_masks_per_image,
+                                    number_of_evaluation_masks_per_image, number_of_parameters,
+                                    number_of_evaluation_parameters, batch_size, eval_batch_size,
+                                    seed_values_list[0], percentage_start, percentage_end)
 
 
    
