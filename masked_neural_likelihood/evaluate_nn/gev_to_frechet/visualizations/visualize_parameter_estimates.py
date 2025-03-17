@@ -10,20 +10,27 @@ import pandas as pd
 import geopandas as gpd
 
 
-def load_parameter_estimates():
+def load_parameter_estimates(type):
 
-    gev_parameter_estimates = np.load((gev_frechet_folder + "/parameter_estimates/monthly_maxima_gev_parameter_estimates_one_tenth.npy"))
+    if(type == "month"):
+        gev_parameter_estimates = np.load((gev_frechet_folder + "/parameter_estimates/monthly_maxima_gev_parameter_estimates_one_tenth.npy"))
+    else:
+        gev_parameter_estimates = np.load((gev_frechet_folder + "/parameter_estimates/yearly_maxima_gev_parameter_estimates_one_tenth.npy"))
     return gev_parameter_estimates
 
-def load_neighborly_estimates():
+def load_neighborly_estimates(type):
 
-    gev_parameter_estimates = np.load((gev_frechet_folder + "/parameter_estimates/neighbor_monthly_maxima_gev_parameter_estimates_one_tenth.npy"))
+    if(type == "month"):
+        gev_parameter_estimates = np.load((gev_frechet_folder + "/parameter_estimates/neighbor_monthly_maxima_gev_parameter_estimates_one_tenth.npy"))
+    else:
+        gev_parameter_estimates = np.load((gev_frechet_folder + "/parameter_estimates/neighbor_yearly_maxima_gev_parameter_estimates_one_tenth.npy"))
     return gev_parameter_estimates
 
 
-def map_parameter_estimate():
+def map_parameter_estimate(type):
 
-    gev_params = load_parameter_estimates()
+    gev_params = load_parameter_estimates(type)
+    print(gev_params)
     number_of_locations = gev_params.shape[0]
     centers = return_all_nonunique_centers()
     df = pd.DataFrame(data = gev_params)
@@ -35,19 +42,18 @@ def map_parameter_estimate():
         #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
         #plt.autoscale(False)
         #ax.axis("off")
-        print(type(gdf[gdf.columns[i]]))
         cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
         sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=np.min(gdf[gdf.columns[i]]),
                                                                       vmax=np.max(gdf[gdf.columns[i]])))
         # fake up the array of the scalar mappable. Urgh...
         sm._A = []
         fig.colorbar(sm, cax=cax)
-        plt.savefig("gev_" + gdf.columns[i] + "_parameter_estimate_monthly_maxima_one_tenth_across_red_sea.png")
+        plt.savefig("gev_" + gdf.columns[i] + "_parameter_estimate_" + type + "_maxima_one_tenth_across_red_sea.png")
         plt.clf()
 
-def map_neighborly_parameter_estimate():
+def map_neighborly_parameter_estimate(type):
 
-    gev_params = load_neighborly_estimates()
+    gev_params = load_neighborly_estimates(type)
     number_of_locations = gev_params.shape[0]
     centers = return_all_nonunique_centers()
     df = pd.DataFrame(data = gev_params)
@@ -59,6 +65,7 @@ def map_neighborly_parameter_estimate():
         #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
         #plt.autoscale(False)
         #ax.axis("off")
+        print(gdf.columns[i])
         print(type(gdf[gdf.columns[i]]))
         cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
         sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=np.min(gdf[gdf.columns[i]]),
@@ -66,8 +73,8 @@ def map_neighborly_parameter_estimate():
         # fake up the array of the scalar mappable. Urgh...
         sm._A = []
         fig.colorbar(sm, cax=cax)
-        plt.savefig("neighborly_gev_" + gdf.columns[i] + "_parameter_estimate_monthly_maxima_one_tenth_across_red_sea.png")
+        plt.savefig("neighborly_gev_" + gdf.columns[i] + "_parameter_estimate_" + type + "_maxima_one_tenth_across_red_sea.png")
         plt.clf()
 
 
-map_neighborly_parameter_estimate()
+map_parameter_estimate("year")

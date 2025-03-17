@@ -7,6 +7,7 @@ import subprocess
 import os
 import scipy
 from scipy.stats.qmc import LatinHypercube as LHS
+import matplotlib.pyplot as plt
 
 def log_transformation(images):
 
@@ -24,6 +25,24 @@ def generate_brown_resnick_process(range_value, smooth_value, number_of_replicat
     images = images.reshape((number_of_replicates,1,n,n))
     return images
 
+
+
+def generate_brown_resnick_process_multiple_parameters(cell_size, number_of_replicates, n, image_file_name, parameter_file_name,
+                                                       number_of_parameters):
+
+    subprocess.run(["Rscript", "brown_resnick_data_generation_multiple_parameters.R", str(n), str(cell_size), 
+                    str(number_of_replicates), str(image_file_name), str(parameter_file_name)],
+                    check = True, capture_output = True, text = False)
+    
+    images = np.zeros((0,n**2))
+    for parameter_index in range(number_of_parameters):
+        current_image_file =("data/one_tenth/" + str(n) + "_by_" + str(n) + "/images/" + image_file_name + "_"
+                                  + str(parameter_index+1) + ".npy")
+        current_images = np.load(current_image_file)
+        images = np.concatenate([images, current_images], axis = 0)
+        os.remove(current_image_file)
+    images = images.reshape((images.shape[0],1,n,n))
+    return images
 
 
 def load_boundary_masks(n):
@@ -117,6 +136,7 @@ def produce_percentages_via_uniform(number_of_percentages, boundary_start, bound
 
     uniform_generator = scipy.stats.uniform()
     percentages = ((boundary_end - boundary_start)*uniform_generator.rvs(number_of_percentages)) + boundary_start
+    percentages = np.round(percentages,2)
     return percentages
 
 
@@ -126,9 +146,22 @@ def produce_parameters_via_lhs(number_of_parameters, range_boundary_start, range
     lhs_sampler = scipy.stats.qmc.LatinHypercube(d = 2)
     parameter_matrix = lhs_sampler.random(n = number_of_parameters)
     parameter_matrix[:,0] = (range_boundary_end-range_boundary_start)*parameter_matrix[:,0] + range_boundary_start
-    parameter_matrix[:,1] = (smooth_boundary_end-range_boundary_start)*parameter_matrix[:,0] + smooth_boundary_start
+    parameter_matrix[:,1] = (smooth_boundary_end-smooth_boundary_start)*parameter_matrix[:,1] + smooth_boundary_start
     parameter_matrix = np.round(parameter_matrix, decimals = 2)
     return parameter_matrix
+
+def visualize_image(image, parameter, n, figname):
+
+    fig, ax = plt.subplots()
+    ax.imshow(image.reshape((n,n)), vmin = -2, vmax = 6)
+    ax.set_title(str(parameter[0]) + " " + str(parameter[1]))
+    plt.savefig(figname)
+
+def visualize_mask(mask, n, figname):
+
+    fig, ax = plt.subplots()
+    ax.imshow(mask.reshape((n,n)))
+    plt.savefig(figname)
 
 
 #seeds values list is a list of lists of tuples of length equal to number of missing percentages
@@ -143,38 +176,59 @@ def get_training_and_evaluation_data_per_percentages_and_parameters(number_of_ra
                                                                     range_boundary_end, smooth_boundary_start, smooth_boundary_end):
     
     n = 20
+    cell_size = .1
     train_images = np.zeros((0,1,n,n))
     eval_images = np.zeros((0,1,n,n))
     train_parameters = np.zeros((0,2))
     eval_parameters = np.zeros((0,2))
+    image_file_name = "temporary_images"
     for i, p in enumerate(random_missingness_percentages):
-        print(p)
         seed_values = seed_values_list[i]
         train_params = produce_parameters_via_lhs(number_of_parameters,range_boundary_start, range_boundary_end,
                                                       smooth_boundary_start, smooth_boundary_end)
+        param_folder = "data/one_tenth/" + str(n) + "_by_" + str(n) + "/parameters"
+        np.save((param_folder + "/temporary_parameters.npy"), train_params)
+        parameter_file_name = "temporary_parameters.npy"
+        timages = generate_brown_resnick_process_multiple_parameters(cell_size, number_of_random_replicates, n, image_file_name,
+                                                           parameter_file_name, number_of_parameters)
+        train_images = np.concatenate([train_images, timages], axis = 0)
+        os.remove((param_folder + "/temporary_parameters.npy"))
+        train_parameters = np.concatenate([train_parameters, np.repeat(train_params, repeats = number_of_random_replicates, axis = 0)], axis = 0)
         eval_params = produce_parameters_via_lhs(number_of_evaluation_parameters,range_boundary_start, range_boundary_end,
                                                       smooth_boundary_start, smooth_boundary_end)
-        for tparam in range(number_of_parameters):
-            range_value = train_params[tparam,0]
-            smooth_value = train_params[tparam,1]
-            print(number_of_random_replicates)
-            timages = generate_brown_resnick_process(range_value, smooth_value, seed_values[0],
-                                                     number_of_random_replicates, n)
-            train_images = np.concatenate([train_images, np.repeat(timages, number_of_masks_per_image, axis = 0)])
-            train_parameters = np.concatenate([train_parameters, np.repeat((np.array([range_value, smooth_value])).reshape((1,2)), number_of_masks_per_image, axis = 0)], axis = 0)
+        param_folder = "data/one_tenth/" + str(n) + "_by_" + str(n) + "/parameters"
+        parameter_file_name = "temporary_parameters.npy"
+        np.save((param_folder + "/" + parameter_file_name), eval_params)
+        eimages = generate_brown_resnick_process_multiple_parameters(cell_size, number_of_evaluation_random_replicates, n, image_file_name,
+                                                           parameter_file_name, number_of_evaluation_parameters)
+        eval_images = np.concatenate([eval_images, eimages], axis = 0)
+        eval_parameters = np.concatenate([eval_parameters, np.repeat(eval_params, repeats = number_of_evaluation_random_replicates, axis = 0)], axis = 0)
+        os.remove((param_folder + "/" + parameter_file_name))
+        
 
-        for eparam in range(number_of_evaluation_parameters):
-            range_value = eval_params[eparam,0]
-            smooth_value = eval_params[eparam,1]
-            eimages = generate_brown_resnick_process(range_value, smooth_value, seed_values[1],
-                                                     number_of_evaluation_random_replicates, n)
-
-            eval_images = np.concatenate([eval_images, np.repeat(eimages, number_of_evaluation_masks_per_image, axis = 0)])
-            eval_parameters = np.concatenate([eval_parameters, np.repeat((np.array([range_value,smooth_value])).reshape((1,2)), number_of_evaluation_masks_per_image)], axis = 0)
-
+    train_images = np.tile(train_images, (number_of_masks_per_image,1,1,1))
+    eval_images = np.tile(eval_images, (number_of_evaluation_masks_per_image,1,1,1))
+    train_parameters = np.tile(train_parameters, (number_of_masks_per_image,1))
+    eval_parameters = np.tile(eval_parameters, (number_of_evaluation_masks_per_image,1))
     train_images = np.log(train_images)
     eval_images = np.log(eval_images)
     train_masks = generate_random_boundary_masks_on_the_fly(n, train_images.shape[0], random_missingness_percentages)
+    visualize_image(train_images[19,:,:,:], train_parameters[19,:], n, "image1.png")
+    visualize_mask(train_masks[19,:,:,:], n, "mask1.png")
+    visualize_image(train_images[20,:,:,:], train_parameters[20,:], n, "image2.png")
+    visualize_mask(train_masks[20,:,:,:], n, "mask2.png")
+    visualize_image(train_images[17,:,:,:], train_parameters[17,:], n, "image3.png")
+    visualize_mask(train_masks[17,:,:,:], n, "mask3.png")
+    visualize_image(train_images[21,:,:,:], train_parameters[21,:], n, "image4.png")
+    visualize_mask(train_masks[21,:,:,:], n, "maask4.png")
+    visualize_image(train_images[19,:,:,:], train_parameters[19,:], n, "image5.png")
+    visualize_mask(train_masks[19,:,:,:], n, "mask5.png")
+    visualize_image(train_images[50,:,:,:], train_parameters[50,:], n, "image6.png")
+    visualize_mask(train_masks[50,:,:,:], n, "mask6.png")
+    visualize_image(train_images[150,:,:,:], train_parameters[150,:], n, "image7.png")
+    visualize_mask(train_masks[150,:,:,:], n, "mask7.png")
+    visualize_image(train_images[98,:,:,:], train_parameters[98,:], n, "image8.png")
+    visualize_mask(train_masks[98,:,:,:], n, "maask8.png")
     eval_masks = generate_random_boundary_masks_on_the_fly(n, eval_images.shape[0], random_missingness_percentages)
     train_dataset = CustomSpatialImageMaskandParameterDataset(train_images, train_masks, train_parameters)
     eval_dataset = CustomSpatialImageMaskandParameterDataset(eval_images, eval_masks, eval_parameters)
@@ -209,30 +263,6 @@ def get_training_and_evaluation_data(number_of_percentages, range_boundary_start
     return train_dataloader, eval_dataloader
 
 
-number_of_percentages = 50
-range_boundary_start = 0.01
-range_boundary_end = 2.0
-smooth_boundary_start = 1.5
-smooth_boundary_end = 1.99
-number_of_random_replicates = 32
-number_of_evaluation_random_replicates = 32
-number_of_random_replicates = 32
-number_of_masks_per_image = 5
-number_of_evaluation_masks_per_image = 1
-number_of_parameters = 10
-number_of_evaluation_parameters = 5
-batch_size = 10
-eval_batch_size = 5
-data_draws = 10
-percentage_start = .005
-percentage_end = .525
-seed_values_list = [[(int(np.random.randint(0, 100000)), int(np.random.randint(0, 100000))) for j in range(0, number_of_percentages)] for i in range(0, data_draws)]
-td, ed = get_training_and_evaluation_data(number_of_percentages, range_boundary_start, range_boundary_end,
-                                    smooth_boundary_start, smooth_boundary_end, number_of_random_replicates, 
-                                    number_of_evaluation_random_replicates, number_of_masks_per_image,
-                                    number_of_evaluation_masks_per_image, number_of_parameters,
-                                    number_of_evaluation_parameters, batch_size, eval_batch_size,
-                                    seed_values_list[0], percentage_start, percentage_end)
 
 
    

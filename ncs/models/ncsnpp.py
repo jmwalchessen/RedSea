@@ -435,4 +435,5 @@ class NCSNpp(nn.Module):
 
 
 
-  
+conf = get_config()
+NCSNpp(conf)
