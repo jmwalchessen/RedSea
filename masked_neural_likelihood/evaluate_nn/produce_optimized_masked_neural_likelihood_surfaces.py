@@ -31,6 +31,15 @@ def multi_psi(images_and_masks, parameters_grid, parameter_classifier):
 
     return psi_values
 
+def reshape_yearly_maxima(images):
+    #shape n,n, total_years
+    n = images.shape[0]
+    total_years = images.shape[2]
+    reshaped_data = np.zeros((total_years,1,n,n))
+    for year in range(total_years):
+        reshaped_data[year,:,:,:] = images[:,:,year].reshape((1,n,n))
+    return reshaped_data
+
 #Produce the neural likelihood surface for the parameter grid over the parameter space
 #function parameters:
     #possible_ranges: range values on the parameter grid
@@ -287,6 +296,7 @@ def evaluate_yearly_real_images_per_location_optimized_all_years(version_type, i
     classifier = (torch_nn_architecture.Net()).to(device)
     classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/" + image_folder + "/" +
                                            version_type + "/" + classifier_name + ".pth")))
+    classifier = torch.nn.DataParallel(classifier, device_ids = [0,1,2,3])
     total_years = 31
     possible_ranges = [round(i*increment,2) for i in range(1,(range_number+1))]
     possible_smooths = [round(i*increment,2) for i in range(1,(smooth_number+1))]
@@ -294,15 +304,21 @@ def evaluate_yearly_real_images_per_location_optimized_all_years(version_type, i
     ymaxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes, cell_size, n,
                                                                                       residuals_type)
     yearly_maxima = ymaxima_and_mask[0]
+    yearly_maxima[yearly_maxima != np.nan] = np.log(yearly_maxima[yearly_maxima != np.nan])
+    yearly_maxima[np.isnan(yearly_maxima)] = -50
     masks = np.tile((ymaxima_and_mask[1]).reshape((1,n,n)), reps = total_years)
     masks = ((torch.from_numpy(masks.reshape((total_years,1,n,n)))).float())
-    images = ((torch.from_numpy(yearly_maxima).reshape((total_years,1,n,n))).float())
+    images = (torch.from_numpy(reshape_yearly_maxima(yearly_maxima))).float()
+    image = images[0,:,:]
+    image[image == -50] = -2
+    visualize_image(image, masks[0,:,:,:],n)
     nl_surfaces = produce_multiple_psi_fields(possible_ranges, possible_smooths, images,
                                                                         masks, n, classifier)
     range_extent = 2.
     if(visualize == True):
         filename = "visualizations/"+ image_folder + "/" + str(version_type) + "/RedSea/log_nl_surface_yearly_maxima_" + str(location_index) + "_0" + ".png"
-        visualize_real_image_and_nl_field(np.log(nl_surfaces[0,:,:]), images[0,:,:],
+        images[images == -50] = -2
+        visualize_real_image_and_nl_field(np.log(nl_surfaces[0,:,:]), images[0,0,:,:],
                                          filename, n, range_extent, range_number)
     
     return nl_surfaces
@@ -316,6 +332,7 @@ def evaluate_yearly_real_images_per_location_with_variables(location_index, visu
     centers = return_all_centers()
     center_longitudes = centers[0]
     center_latitudes = centers[1]
+    print(location_index)
     classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
     nl_surfaces = evaluate_yearly_real_images_per_location_optimized_all_years(version_type, increment, range_number, 
                                                     smooth_number, location_index, classifier_name,
@@ -330,8 +347,9 @@ def evaluate_yearly_real_images_across_locations_with_variables():
     model_version = "model1"
     centers = return_all_centers()
     residuals_type = "residuals2"
-    location_indices = [i for i in range(0,2000)]
+    location_indices = [i for i in range(1000,2000)]
     for location_index in location_indices:
+        print(location_index)
         nl_surfaces = evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type)
         np.save("data/one_tenth/" + str(n) + "_by_" + str(n) + "/" + model_version + "/gumbel_transformed_yearly_maxima_" + str(residuals_type) + "_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)
 
