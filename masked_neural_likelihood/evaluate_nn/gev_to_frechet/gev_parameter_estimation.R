@@ -6,8 +6,9 @@ library(evd)
 library(SpatialExtremes)
 
 np <- import("numpy")
-monthly_maxima <- np$load(paste(eval_directory, "data/one_tenth/15_by_15/images/monthly_maxima_residuals1_one_tenth.npy", sep = "/"))
-yearly_maxima <- np$load(paste(eval_directory, "data/one_tenth/15_by_15/images/yearly_maxima_residuals1_one_tenth.npy", sep = "/"))
+monthly_maxima <- np$load(paste(eval_directory, "data/one_tenth/maxima/monthly_maxima_residuals2_one_tenth.npy", sep = "/"))
+yearly_maxima <- np$load(paste(eval_directory, "data/one_tenth/maxima/yearly_maxima_residuals2_one_tenth.npy", sep = "/"))
+print(dim(yearly_maxima))
 locations <- np$load(paste(eval_directory, "gev_to_frechet/parameter_estimates/locations_cell_size_one_tenth.npy", sep = "/"))
 
 gev_parameter_estimation_per_location <- function(values_per_location)
@@ -107,5 +108,5 @@ gev_parameter_estimation_with_neighbors <- function(aggregated_maxima, window_si
 window_size <- .1
 mparams <- gev_parameter_estimation_with_neighbors(monthly_maxima, window_size)
 yparams <- gev_parameter_estimation_with_neighbors(yearly_maxima, window_size)
-np$save(paste(eval_directory,"gev_to_frechet/parameter_estimates/neighbor_monthly_maxima_gev_parameter_estimates_one_tenth.npy", sep = "/"), mparams)
-np$save(paste(eval_directory,"gev_to_frechet/parameter_estimates/neighbor_yearly_maxima_gev_parameter_estimates_one_tenth.npy", sep = "/"), yparams)
+np$save(paste(eval_directory,"gev_to_frechet/parameter_estimates/neighborly_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", sep = "/"), mparams)
+np$save(paste(eval_directory,"gev_to_frechet/parameter_estimates/neighbor_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", sep = "/"), yparams)

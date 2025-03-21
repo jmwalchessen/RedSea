@@ -9,6 +9,8 @@ import pickle
 import os
 from sklearn.neighbors import KDTree
 from append_directories import *
+import subprocess 
+
 home_folder = ((append_directory(2)).split("masked_neural_likelihood"))[0]
 
 def load_RSdata():
@@ -698,21 +700,50 @@ def aggregate_values_per_location(values_per_location, aggregation_type, dates):
             year_indices = return_year_indices(dates, year_index)
             year_matrix[(year_index-1985)] = np.max(values_per_location[year_indices])
         return year_matrix
+    
+def return_all_nonunique_centers():
+    
+    rounding_digits = 2
+    cell_size = .1
+    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
+    allcoords = return_nonunique_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
+    clong = allcoords[:,0].tolist()
+    clat = allcoords[:,1].tolist()
+    return clong, clat
 
+
+def return_unique_indices():
+
+    nonunique_centers = return_all_nonunique_centers()
+    unique_centers = return_all_centers()
+    indices = []
+    coord_set = set()
+    for idx in range(len(nonunique_centers[0])):
+        center_longitude = (nonunique_centers[0])[idx]
+        center_latitude = (nonunique_centers[1])[idx]
+        center_pt = (center_longitude,center_latitude)
+        if (center_pt in coord_set):
+            pass
+        else:
+            indices.append(idx)
+            coord_set.add(center_pt)
+    return indices
 
 def return_monthly_yearly_data_across_redsea_without_window(data_type, cell_size):
 
     regular_gdf = create_regular_grid_gdf(cell_size, data_type)
     dates = convert_time()
-    #allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
-    #allptcoords = return_polygon_points_gdf(regular_gdf, rounding_digits)
-    #clong = allcoords[:,0].tolist()
-    #clat = allcoords[:,1].tolist()
+    centers = return_all_centers()
     monthly_maxima = np.zeros((0,31,12))
     yearly_maxima = np.zeros((0,31))
-    counter = 0
-    for index,row in regular_gdf.iterrows():
-        values_per_location = return_values_per_spatial_polygon(row)
+    rounding_digits = 2
+    center_longitudes = centers[0]
+    center_latitudes = centers[1]
+    buffer = .01
+    location_indices = return_unique_indices()
+    for idx in location_indices:
+        spatial_polygon = regular_gdf.iloc[idx]
+        values_per_location = return_values_per_spatial_polygon(spatial_polygon)
         monthly_maxima_per_location = aggregate_values_per_location(values_per_location, "month", dates)
         yearly_maxima_per_location = aggregate_values_per_location(values_per_location, "year", dates)
         monthly_maxima = np.concatenate([monthly_maxima, monthly_maxima_per_location.reshape((1,31,12))], axis = 0)
@@ -732,7 +763,7 @@ def return_window_indices(location_index, center_longitudes, center_latitudes, w
 
 def match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n):
 
-    window_matrix = np.zeros((n,n,4))
+    window_matrix = -1*np.ones((n,n,4))
     for i in range(n):
         for j in range(n):
             long = spatial_coordinates[i,j,0]
@@ -758,7 +789,7 @@ def return_window_matrix(location_index, center_longitudes, center_latitudes, ce
 
 def return_unique_monthly_maxima():
 
-    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/15_by_15/images/monthly_maxima_residuals1_one_tenth.npy")
+    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/monthly_maxima_residuals1_one_tenth.npy")
     centers = return_all_nonunique_centers()
     ncenters = len(centers[0])
     centers = np.concatenate([(np.array(centers[0])).reshape(ncenters,1),
@@ -768,35 +799,79 @@ def return_unique_monthly_maxima():
     unique_monthly_maxima = monthly_matrix[unique_indices,:,:]
     return unique_monthly_maxima
 
-def return_unique_frechet_monthly_maxima():
+def return_unique_frechet_maxima(time_type, data_type):
 
-    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_maxima_one_tenth.npy")
+    time_matrix = np.load(home_folder +
+                          "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_"
+                          + str(time_type) + "_" + str(data_type) + "_maxima_one_tenth.npy")
     centers = return_all_nonunique_centers()
     ncenters = len(centers[0])
     centers = np.concatenate([(np.array(centers[0])).reshape(ncenters,1),
                               (np.array(centers[1])).reshape((ncenters,1))], axis = 1)
     unique_centers_and_indices = np.unique(centers, return_index = True, return_counts = True, axis = 0)
     unique_indices = unique_centers_and_indices[1]
-    unique_monthly_maxima = monthly_matrix[unique_indices,:,:]
+    unique_monthly_maxima = time_matrix[unique_indices,:,:]
     return unique_monthly_maxima
 
 
-def return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
 
-    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_unique_monthly_maxima_one_tenth.npy"))
+def return_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n, residual_type):
+
+    monthly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_monthly_" + residual_type + "_maxima_one_tenth.npy"))
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     monthly_window = np.zeros((n,n,31,12))
     mask = np.zeros((n,n))
     for i in range(n):
         for j in range(n):
             idx = int(window_matrix[i,j,2])
-            monthly_window[i,j,:,:] = monthly_matrix[idx,:,:]
-            mask[i,j] = window_matrix[i,j,3]
+            #not observed
+            if(idx == -1):
+                monthly_window[i,j,:,:] = np.nan
+            else:
+                monthly_window[i,j,:,:] = monthly_matrix[idx,:,:]
+                mask[i,j] = window_matrix[i,j,3]
     return monthly_window, mask
+
+
+def return_yearly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
+    yearly_matrix = np.log(np.load(home_folder + "masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy"))
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    yearly_window = np.zeros((n,n,31))
+    print(window_matrix[9:11,9:11,2])
+    print(yearly_matrix[1999,0])
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            if(idx == -1):
+                yearly_window[i,j,:] = np.nan
+            else:
+                yearly_window[i,j,:] = yearly_matrix[idx,:]
+                mask[i,j] = window_matrix[i,j,3]
+    return yearly_window, mask
+
+def return_yearly_maxima_window_matrix_without_frechet(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
+    yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/yearly_maxima_" + residuals_type + "_one_tenth.npy")
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    print(window_matrix[9:11,9:11,2])
+    print(yearly_matrix[1999,0])
+    yearly_window = np.zeros((n,n,31))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            if(idx == -1):
+                yearly_window[i,j,:] = np.nan
+            else:
+                yearly_window[i,j,:] = yearly_matrix[idx,:]
+                mask[i,j] = window_matrix[i,j,3]
+    return yearly_window, mask
+
+
 
 def return_nontransformed_monthly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n):
 
-    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/15_by_15/images/monthly_maxima_residuals1_one_tenth.npy")
+    monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/monthly_maxima_residuals1_one_tenth.npy")
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     monthly_window = np.zeros((n,n,31,12))
     mask = np.zeros((n,n))
@@ -807,18 +882,64 @@ def return_nontransformed_monthly_maxima_window_matrix(location_index, center_lo
             mask[i,j] = window_matrix[i,j,3]
     return monthly_window, mask
 
-def return_all_nonunique_centers():
-    
-    rounding_digits = 2
-    cell_size = .1
-    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
-    allcoords = return_nonunique_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
-    clong = allcoords[:,0].tolist()
-    clat = allcoords[:,1].tolist()
-    return clong, clat
+def frechet_transformation_via_rscript(idx, unique_index, residual_type, year_index):
+     
+     subprocess.run(["Rscript", "gev_to_frechet_per_year.R", str(idx+1), str(unique_index+1), str(residual_type),
+                     str(year_index+1)],
+                    check = True, capture_output = True, text = False)
+     frechet_x = np.load((home_folder + "/masked_neural_likelihood/evaluate_nn/temp_frech.npy"))
+     return frechet_x
 
+def frechet_transformation(idx, unique_index, residual_type, year_index):
+     
+     frechet_values = frechet_transformation_via_rscript(idx, unique_index, residual_type, year_index)
+     return frechet_values
+     
+def return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
+                                                                   cell_size, n, residuals_type):
 
+    yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy")
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    yearly_window = np.zeros((n,n,31))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            if(idx == -1):
+                yearly_window[i,j,:] = np.nan
+            else:
+                yearly_window[i,j,:] = yearly_matrix[idx,:]
+                mask[i,j] = window_matrix[i,j,3]
+    return yearly_window, mask
 
+def return_yearly_maxima_window_matrix_with_frechet_transformation_per_year(location_index, center_longitudes, center_latitudes,
+                                                                   cell_size, n, residuals_type, year_index):
 
+    unique_indices = return_unique_indices()
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    yearly_window = np.zeros((n,n))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            if(idx == -1):
+                yearly_window[i,j] = np.nan
+            else:
+                print(i)
+                yearly_window[i,j] = frechet_transformation(idx, unique_indices[idx], residuals_type, year_index)
+                print(yearly_window[i,j])
+                mask[i,j] = window_matrix[i,j,3]
+    return yearly_window, mask
 
+def return_unique_gev_estimates():
 
+    unique_indices = return_unique_indices()
+    yearly_residuals1_gev_estimates = np.load("gev_to_frechet/parameter_estimates/yearly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy")
+    yearly_residuals2_gev_estimates = np.load("gev_to_frechet/parameter_estimates/yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy")
+    monthly_residuals1_gev_estimates = np.load("gev_to_frechet/parameter_estimates/monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy")
+    monthly_residuals2_gev_estimates = np.load("gev_to_frechet/parameter_estimates/monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy")
+
+    np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals1_gev_estimates[unique_indices,:])
+    np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
+    np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
+    np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])

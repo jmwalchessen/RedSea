@@ -182,7 +182,7 @@ def elementwise_multiplication_image_mask(images, masks, n, number_of_masks, num
     return masked_images
 
 
-def evaluate_real_images_per_location(version_type, increment, range_number, smooth_number,
+def evaluate_monthly_real_images_per_location(version_type, increment, range_number, smooth_number,
                                       location_index, classifier_name, center_longitudes, center_latitudes, visualize):
 
     #shape = years,months,15,15
@@ -215,7 +215,7 @@ def evaluate_real_images_per_location(version_type, increment, range_number, smo
     return nl_surfaces
 
 
-def evaluate_real_images_per_location_optimized_all_month_years(version_type, increment, range_number, smooth_number,
+def evaluate_monthly_real_images_per_location_optimized_all_month_years(version_type, increment, range_number, smooth_number,
                                       location_index, classifier_name, center_longitudes, center_latitudes, visualize):
 
     #shape = years,months,15,15
@@ -246,7 +246,7 @@ def evaluate_real_images_per_location_optimized_all_month_years(version_type, in
     
     return nl_surfaces
 
-def evaluate_real_images_per_location_with_variables(location_index, visualize):
+def evaluate_monthly_real_images_per_location_with_variables(location_index, visualize):
 
     version_type = "model1"
     increment = .05
@@ -256,13 +256,13 @@ def evaluate_real_images_per_location_with_variables(location_index, visualize):
     center_longitudes = centers[0]
     center_latitudes = centers[1]
     classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
-    nl_surfaces = evaluate_real_images_per_location(version_type, increment, range_number, 
+    nl_surfaces = evaluate_monthly_real_images_per_location(version_type, increment, range_number, 
                                                     smooth_number, location_index, classifier_name,
                                                     center_longitudes, center_latitudes, visualize)
     return nl_surfaces
 
 
-def evaluate_real_images_across_locations_with_variables():
+def evaluate_monthly_real_images_across_locations_with_variables():
 
     visualize = True
     n = 20
@@ -270,9 +270,70 @@ def evaluate_real_images_across_locations_with_variables():
     centers = return_all_centers()
     location_indices = [i for i in range(2000,3000)]
     for location_index in location_indices:
-        nl_surfaces = evaluate_real_images_per_location_with_variables(location_index, visualize)
+        nl_surfaces = evaluate_monthly_real_images_per_location_with_variables(location_index, visualize)
         np.save("data/one_tenth/" + str(n) + "_by_" + str(n) + "/" + model_version + "/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)
 
 
 
-evaluate_real_images_across_locations_with_variables()
+def evaluate_yearly_real_images_per_location_optimized_all_years(version_type, increment, range_number, smooth_number,
+                                      location_index, classifier_name, center_longitudes, center_latitudes, visualize,
+                                      residuals_type):
+
+    #shape = years,months,15,15
+    n = 20
+    cell_size = .1
+    image_folder = str(n) + "_by_" + str(n)
+    device = "cuda:0"
+    classifier = (torch_nn_architecture.Net()).to(device)
+    classifier.load_state_dict(torch.load((train_nn_folder + "/models/one_tenth/" + image_folder + "/" +
+                                           version_type + "/" + classifier_name + ".pth")))
+    total_years = 31
+    possible_ranges = [round(i*increment,2) for i in range(1,(range_number+1))]
+    possible_smooths = [round(i*increment,2) for i in range(1,(smooth_number+1))]
+    nl_surfaces = np.zeros((total_years,range_number,smooth_number))
+    ymaxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes, cell_size, n,
+                                                                                      residuals_type)
+    yearly_maxima = ymaxima_and_mask[0]
+    masks = np.tile((ymaxima_and_mask[1]).reshape((1,n,n)), reps = total_years)
+    masks = ((torch.from_numpy(masks.reshape((total_years,1,n,n)))).float())
+    images = ((torch.from_numpy(yearly_maxima).reshape((total_years,1,n,n))).float())
+    nl_surfaces = produce_multiple_psi_fields(possible_ranges, possible_smooths, images,
+                                                                        masks, n, classifier)
+    range_extent = 2.
+    if(visualize == True):
+        filename = "visualizations/"+ image_folder + "/" + str(version_type) + "/RedSea/log_nl_surface_yearly_maxima_" + str(location_index) + "_0" + ".png"
+        visualize_real_image_and_nl_field(np.log(nl_surfaces[0,:,:]), images[0,:,:],
+                                         filename, n, range_extent, range_number)
+    
+    return nl_surfaces
+
+def evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type):
+
+    version_type = "model1"
+    increment = .05
+    range_number = 40
+    smooth_number = 40
+    centers = return_all_centers()
+    center_longitudes = centers[0]
+    center_latitudes = centers[1]
+    classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
+    nl_surfaces = evaluate_yearly_real_images_per_location_optimized_all_years(version_type, increment, range_number, 
+                                                    smooth_number, location_index, classifier_name,
+                                                    center_longitudes, center_latitudes, visualize, residuals_type)
+    return nl_surfaces
+
+
+def evaluate_yearly_real_images_across_locations_with_variables():
+
+    visualize = True
+    n = 20
+    model_version = "model1"
+    centers = return_all_centers()
+    residuals_type = "residuals2"
+    location_indices = [i for i in range(0,2000)]
+    for location_index in location_indices:
+        nl_surfaces = evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type)
+        np.save("data/one_tenth/" + str(n) + "_by_" + str(n) + "/" + model_version + "/gumbel_transformed_yearly_maxima_" + str(residuals_type) + "_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)
+
+
+evaluate_yearly_real_images_across_locations_with_variables()
