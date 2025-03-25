@@ -326,7 +326,8 @@ def train_per_multiple_random_masks_observed_number_based_data_generation(config
     epochs_and_draws = [i for i in range(0, len(train_losses))]
     visualize_loss(epochs_and_draws, train_losses, eval_losses, loss_path)
 
-
+#for range start and range end .2 .85
+#for smooth start and end 1.55 2.
 
 vp_ncsnpp_configuration = vp_ncsnpp_config.get_config()
 vpconfig = vp_ncsnpp_configuration

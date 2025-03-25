@@ -25,11 +25,11 @@ beta2 = .999
 epsilon = 1e-8
 weight_decay = 0
 num_epochs = 10
-data_draws = 5
+data_draws = 1
 epochs_per_drawn_data = 10
 parameter_dim = 2
-classifier_path = "models/one_tenth/20_by_20/model1/classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5.pth"
-loss_path = "models/one_tenth/20_by_20/model1/loss.png"
+classifier_path = "models/one_tenth/31_by_31/model1/classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_1.pth"
+loss_path = "models/one_tenth/31_by_31/model1/loss.png"
 optimizer = torch.optim.Adam(classifier.parameters(), lr=initial_learning_rate)
 state = dict(optimizer=optimizer, loss_function = torch.nn.functional.binary_cross_entropy,
              classifier = classifier, step=0)

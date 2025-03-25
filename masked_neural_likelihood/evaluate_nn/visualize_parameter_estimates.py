@@ -1,13 +1,17 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import pandas as pd
+import geopandas as gpd
+from process_red_sea_data import *
 
-def visualize_parameters_per_location(parameter_estimates, figname):
+def visualize_parameters_per_location(parameter_estimates, multi_parameter_estimate, figname):
 
     number_of_reps = parameter_estimates.shape[0]
     jittered_parameter_estimates = parameter_estimates + np.random.normal(0, .02, (number_of_reps, 2))
     fig, ax = plt.subplots()
     ax.scatter(jittered_parameter_estimates[:,1], jittered_parameter_estimates[:,0],
-            s = 1.5, marker = 'o', c = 'lime')
+            s = 2.5, marker = 'o', c = 'lime')
+    ax.plot(multi_parameter_estimate[1], multi_parameter_estimate[0], "g*", markersize = 25)
     ax.set_xlim(0,2)
     ax.set_ylim(0,2)
     ax.set_xlabel("smooth")
@@ -17,13 +21,74 @@ def visualize_parameters_per_location(parameter_estimates, figname):
 
 def visualize_parameters_across_locations():
 
-    model_version = "model10"
-    all_parameter_estimates = np.load("data/one_tenth/15_by_15/" + model_version + "/gumbel_transformed_monthly_maxima_nl_parameter_estimates_1_1000.npy")
+    model_version = "model1"
+    date_type = "yearly"
+    residual_type = "residuals2"
+    n = 20
+    image_name = str(n) + "_by_" + str(n)
+    all_parameter_estimates = np.load("data/one_tenth/" + image_name + "/" + model_version + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_nl_parameter_estimates.npy")
     total_month = 12
     total_year = 31
+    multi_parameter_estimates = np.load("data/one_tenth/" + image_name + "/" + model_version + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_multiple_nl_parameter_estimates.npy")
     for location_index in range(all_parameter_estimates.shape[0]):
-        figname = "visualizations/" + model_version + "/RedSea/parameter_estimates/nl_parameter_estimates_per_location_" + str(location_index) + ".png"
-        visualize_parameters_per_location(all_parameter_estimates[location_index,:,:,:].reshape((total_month*total_year,2)), figname)
+        figname = "visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/" + date_type + "_" + residual_type + "_multiple_nl_parameter_estimates_per_location_" + str(location_index) + ".png"
+        if(date_type == "monthly"):
+            visualize_parameters_per_location(all_parameter_estimates[location_index,:,:,:].reshape((total_month*total_year,2)), multi_parameter_estimates[location_index,:], figname)
+        else:
+            visualize_parameters_per_location(all_parameter_estimates[location_index,:,:].reshape((total_year,2)), multi_parameter_estimates[location_index,:], figname)
 
 
-visualize_parameters_across_locations()
+def visualize_parameters_red_sea_map():
+
+    model_version = "model1"
+    n = 20
+    year_indices = [i for i in range(0,31)]
+    image_name = str(n) + "_by_" + str(n)
+    residual_type = "residuals2"
+    date_type = "yearly"
+    all_parameter_estimates = np.load("data/one_tenth/" + image_name + "/" + model_version + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_nl_parameter_estimates.npy")
+    multi_parameter_estimates = np.load("data/one_tenth/" + image_name + "/" + model_version + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_multiple_nl_parameter_estimates.npy")
+    number_of_locations = multi_parameter_estimates.shape[0]
+    centers = return_all_centers()
+    df = pd.DataFrame(data = multi_parameter_estimates)
+    mins = [0.,1.5]
+    maxs = [.6,2.]
+    gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
+    gdf.columns = ["range", "smooth", "geometry"]
+    for i in range(0,2):
+        ax = gdf.plot(column = gdf.columns[i], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = mins[i], vmax = maxs[i])
+        fig = ax.get_figure()
+        #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
+        #plt.autoscale(False)
+        #ax.axis("off")
+        cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
+        sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=mins[i],
+                                                                      vmax=maxs[i]))
+        # fake up the array of the scalar mappable. Urgh...
+        sm._A = []
+        fig.colorbar(sm, cax=cax)
+        plt.savefig("visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/" + gdf.columns[i] + "_parameter_estimate_" + date_type + "_maxima_" + residual_type + "_one_tenth_across_red_sea.png")
+        plt.clf()
+
+    for year_index in year_indices:
+        df = pd.DataFrame(data = (all_parameter_estimates[:,year_index,:]).reshape((len(centers[0]),2)))
+        mins = [0.,1.]
+        maxs = [2.,2.]
+        gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
+        gdf.columns = ["range", "smooth", "geometry"]
+        for i in range(0,2):
+            ax = gdf.plot(column = gdf.columns[i], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = mins[i], vmax = maxs[i])
+            fig = ax.get_figure()
+            #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
+            #plt.autoscale(False)
+            #ax.axis("off")
+            cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
+            sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=mins[i],
+                                                                        vmax=maxs[i]))
+            # fake up the array of the scalar mappable. Urgh...
+            sm._A = []
+            fig.colorbar(sm, cax=cax)
+            plt.savefig("visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/year_" + str(year_index) + "_" + gdf.columns[i] + "_parameter_estimate_" + date_type + "_maxima_" + residual_type + "_one_tenth_across_red_sea.png")
+            plt.clf()
+
+visualize_parameters_red_sea_map()

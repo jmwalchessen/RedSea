@@ -3,16 +3,23 @@ from process_red_sea_data import *
 
 
 
-def produce_nl_parameter_estimates(nl_surfaces):
+def produce_nl_parameter_estimates(nl_surfaces, date_type, increment):
 
     #assume shape = (31,12,m,m)
-    total_year = 31
-    total_month = 12
-    parameter_estimates = np.zeros((total_year, total_month,2))
-    for year_index in total_year:
-        for month_index in total_month:
-            parameter_estimates[year_index,month_index,:] = produce_nl_parameter_estimate_per_field(nl_surfaces[year_index,month_index,:,:])
-    return parameter_estimates
+    if(date_type == "monthly"):
+        total_year = 31
+        total_month = 12
+        parameter_estimates = np.zeros((total_year, total_month,2))
+        for year_index in range(total_year):
+            for month_index in range(total_month):
+                parameter_estimates[year_index,month_index,:] = produce_nl_parameter_estimate_per_field(nl_surfaces[year_index,month_index,:,:], increment)
+        return parameter_estimates
+    else:
+        total_year = 31
+        parameter_estimates = np.zeros((total_year, 2))
+        for year_index in range(total_year):
+            parameter_estimates[year_index,:] = produce_nl_parameter_estimate_per_field(nl_surfaces[year_index,:,:], increment)
+        return parameter_estimates
 
 
 def produce_nl_parameter_estimate_per_field(nl_field, increment):
@@ -24,12 +31,15 @@ def produce_nl_parameter_estimate_per_field(nl_field, increment):
     parameter_estimate = (np.array([possible_values[max_index[0]], possible_values[max_index[1]]])).reshape((2))
     return parameter_estimate
 
-def produce_nl_parameter_estimates_per_multiple_fields(nl_fields, increment):
+def produce_nl_parameter_estimates_per_multiple_fields(nl_fields, date_type, increment):
 
     total_months = 12
     total_years = 31
     m = nl_fields.shape[2]
-    log_nl_field = np.sum(np.log(nl_fields.reshape((total_years*total_months,m,m))), axis = 0)
+    if(date_type == "monthly"):
+        log_nl_field = np.sum(np.log(nl_fields.reshape((total_years*total_months,m,m))), axis = 0)
+    else:
+        log_nl_field = np.sum(np.log(nl_fields.reshape((total_years,m,m))), axis = 0)
     max_idx = int(np.argmax(log_nl_field))
     max_index = np.array([int(max_idx/m), int(max_idx%m)])
     possible_values = [round(i*increment,2) for i in range(1,(m+1))]
@@ -39,34 +49,49 @@ def produce_nl_parameter_estimates_per_multiple_fields(nl_fields, increment):
 
 def produce_nl_parameter_estimates_across_locations_with_variables():
 
-    version_type = "model10"
-    nl_surfaces = np.load("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_nl_surfaces.npy")
-    total_year = 30
+    version_type = "model1"
+    n = 20
+    increment = .05
+    date_type = "yearly"
+    residual_type = "residuals2"
+    image_name = str(n) + "_by_" + str(n)
+    total_year = 31
     total_month = 12
     centers = return_all_centers()
     number_of_locations = len(centers[0])
-    parameter_estimates = np.zeros((number_of_locations,total_year,total_month,2))
-    for location_index in range(len(centers[0])):
-        parameter_estimates[location_index,:,:,:] = produce_nl_parameter_estimates(nl_surfaces[location_index,:,:,:,:])
+    if(date_type == "monthly"):
+        parameter_estimates = np.zeros((number_of_locations,total_year,total_month,2))
+        for location_index in range(len(centers[0])):
+            nl_surfaces = np.load("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "__maxima_" + residual_type + "_nl_surfaces_location_" + str(location_index) + ".npy")
+            parameter_estimates[location_index,:,:,:] = produce_nl_parameter_estimates(nl_surfaces, date_type, increment)
+    else:
+        parameter_estimates = np.zeros((number_of_locations,total_year,2))
+        for location_index in range(len(centers[0])):
+            nl_surfaces = np.load("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_nl_surfaces_location_" + str(location_index) + ".npy")
+            parameter_estimates[location_index,:,:] = produce_nl_parameter_estimates(nl_surfaces, date_type, increment)
     
-    np.save("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_nl_parameter_estimates.npy", parameter_estimates)
+    np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_" + residual_type +"_maxima_nl_parameter_estimates.npy", parameter_estimates)
 
 
 def produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables():
 
-    version_type = "model10"
+    version_type = "model1"
+    date_type = "yearly"
+    residual_type = "residuals2"
     total_year = 30
     total_month = 12
+    n = 20
+    image_name = str(n) + "_by_" + str(n)
     centers = return_all_centers()
     number_of_locations = len(centers[0])
     parameter_estimates = np.zeros((number_of_locations,2))
     increment = .05
     for location_index in range(len(centers[0])):
-        nl_surfaces = np.load("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy")
-        parameter_estimates[location_index,:] = produce_nl_parameter_estimates_per_multiple_fields(nl_surfaces, increment)
+        nl_surfaces = np.load("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_nl_surfaces_location_" + str(location_index) + ".npy")
+        parameter_estimates[location_index,:] = produce_nl_parameter_estimates_per_multiple_fields(nl_surfaces, date_type, increment)
         print(parameter_estimates[location_index,:])
     
-    np.save("data/one_tenth/15_by_15/" + version_type + "/gumbel_transformed_monthly_maxima_multiple_nl_parameter_estimates.npy", parameter_estimates)
+    np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_multiple_nl_parameter_estimates.npy", parameter_estimates)
 
 
 produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables()
