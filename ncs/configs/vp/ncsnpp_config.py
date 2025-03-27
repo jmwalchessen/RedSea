@@ -50,7 +50,7 @@ def get_config():
   #this is a channel multiplier per number of residual blocks
   model.ch_mult = (1, 2, 2, 2)
   model.num_res_blocks = 2
-  model.attn_resolutions = (4,)
+  model.attn_resolutions = (2,)
   model.resamp_with_conv = True
   model.conditional = True
   model.fir = True

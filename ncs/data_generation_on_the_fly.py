@@ -246,7 +246,93 @@ def get_training_and_evaluation_data(number_of_percentages, range_boundary_start
                                                                                                         smooth_boundary_end)
     return train_dataloader, eval_dataloader
 
+def pad_masks(masks, padded_n, n):
+
+    pad_size = int((padded_n-n)/2)
+    padded_masks = np.pad(masks, ((0,0),(0,0),(pad_size,pad_size),(pad_size,pad_size)))
+    return padded_masks
 
 
-
+def get_training_and_evaluation_data_per_percentages_and_parameters_with_padding(number_of_random_replicates,
+                                                                    random_missingness_percentages, 
+                                                                    number_of_evaluation_random_replicates,
+                                                                    number_of_masks_per_image,
+                                                                    number_of_evaluation_masks_per_image,
+                                                                    batch_size, eval_batch_size,
+                                                                    seed_values_list, number_of_parameters,
+                                                                    number_of_evaluation_parameters, range_boundary_start,
+                                                                    range_boundary_end, smooth_boundary_start, smooth_boundary_end):
    
+    n = 20
+    padded_n = 24
+    cell_size = .1
+    train_images = np.zeros((0,1,padded_n,padded_n))
+    eval_images = np.zeros((0,1,padded_n,padded_n))
+    train_parameters = np.zeros((0,2))
+    eval_parameters = np.zeros((0,2))
+    image_file_name = "temporary_images"
+    for i, p in enumerate(random_missingness_percentages):
+        seed_values = seed_values_list[i]
+        train_params = produce_parameters_via_lhs(number_of_parameters,range_boundary_start, range_boundary_end,
+                                                      smooth_boundary_start, smooth_boundary_end)
+        param_folder = "data/one_tenth/" + str(padded_n) + "_by_" + str(padded_n) + "/parameters"
+        np.save((param_folder + "/temporary_parameters.npy"), train_params)
+        parameter_file_name = "temporary_parameters.npy"
+        timages = generate_brown_resnick_process_multiple_parameters(cell_size, number_of_random_replicates, padded_n, image_file_name,
+                                                           parameter_file_name, number_of_parameters)
+        train_images = np.concatenate([train_images, timages], axis = 0)
+        os.remove((param_folder + "/temporary_parameters.npy"))
+        train_parameters = np.concatenate([train_parameters, np.repeat(train_params, repeats = number_of_random_replicates, axis = 0)], axis = 0)
+        eval_params = produce_parameters_via_lhs(number_of_evaluation_parameters,range_boundary_start, range_boundary_end,
+                                                      smooth_boundary_start, smooth_boundary_end)
+        param_folder = "data/one_tenth/" + str(padded_n) + "_by_" + str(padded_n) + "/parameters"
+        parameter_file_name = "temporary_parameters.npy"
+        np.save((param_folder + "/" + parameter_file_name), eval_params)
+        eimages = generate_brown_resnick_process_multiple_parameters(cell_size, number_of_evaluation_random_replicates, padded_n, image_file_name,
+                                                           parameter_file_name, number_of_evaluation_parameters)
+        eval_images = np.concatenate([eval_images, eimages], axis = 0)
+        eval_parameters = np.concatenate([eval_parameters, np.repeat(eval_params, repeats = number_of_evaluation_random_replicates, axis = 0)], axis = 0)
+        os.remove((param_folder + "/" + parameter_file_name))
+        
+
+    train_images = np.tile(train_images, (number_of_masks_per_image,1,1,1))
+    eval_images = np.tile(eval_images, (number_of_evaluation_masks_per_image,1,1,1))
+    train_parameters = np.tile(train_parameters, (number_of_masks_per_image,1))
+    eval_parameters = np.tile(eval_parameters, (number_of_evaluation_masks_per_image,1))
+    train_images = np.log(train_images)
+    eval_images = np.log(eval_images)
+    train_masks = generate_random_boundary_masks_on_the_fly(n, train_images.shape[0], random_missingness_percentages)
+    eval_masks = generate_random_boundary_masks_on_the_fly(n, eval_images.shape[0], random_missingness_percentages)
+    train_masks = pad_masks(train_masks,padded_n,n)
+    eval_masks = pad_masks(eval_masks,padded_n,n)
+    train_dataset = CustomSpatialImageMaskandParameterDataset(train_images, train_masks, train_parameters)
+    eval_dataset = CustomSpatialImageMaskandParameterDataset(eval_images, eval_masks, eval_parameters)
+    train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True)
+    eval_dataloader = DataLoader(eval_dataset, batch_size = eval_batch_size, shuffle = True)
+    return train_dataloader, eval_dataloader
+
+
+def get_training_and_evaluation_data_with_padding(number_of_percentages, range_boundary_start, range_boundary_end,
+                                    smooth_boundary_start, smooth_boundary_end, number_of_random_replicates, 
+                                    number_of_evaluation_random_replicates, number_of_masks_per_image,
+                                    number_of_evaluation_masks_per_image, number_of_parameters,
+                                    number_of_evaluation_parameters, batch_size, eval_batch_size,
+                                    seed_values_list, percentage_start, percentage_end):
+    
+    if(percentage_start != percentage_end):
+        random_missingness_percentages = produce_percentages_via_uniform(number_of_percentages, percentage_start, percentage_end)
+    else:
+        random_missingness_percentages = [percentage_start]
+
+    train_dataloader, eval_dataloader = get_training_and_evaluation_data_per_percentages_and_parameters_with_padding(number_of_random_replicates,
+                                                                                                        random_missingness_percentages, 
+                                                                                                        number_of_evaluation_random_replicates,
+                                                                                                        number_of_masks_per_image,
+                                                                                                        number_of_evaluation_masks_per_image,
+                                                                                                        batch_size, eval_batch_size,
+                                                                                                        seed_values_list, number_of_parameters,
+                                                                                                        number_of_evaluation_parameters,
+                                                                                                        range_boundary_start,
+                                                                                                        range_boundary_end, smooth_boundary_start,
+                                                                                                        smooth_boundary_end)
+    return train_dataloader, eval_dataloader

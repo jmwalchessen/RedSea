@@ -184,17 +184,12 @@ def get_masked_score_ddpm_loss_fn(vpsde, train, reduce_mean = True):
   def loss_fn(model, batch):
 
     model_fn = mutils.get_model_fn(model, train=train)
-    labels = torch.randint(0, vpsde.N, (batch.shape[0],), device=batch[0].device)
-    sqrt_alphas_cumprod = vpsde.sqrt_alphas_cumprod.to(batch.device)
+    labels = torch.randint(0, vpsde.N, (batch[0].shape[0],), device=batch[0].device)
+    sqrt_alphas_cumprod = vpsde.sqrt_alphas_cumprod.to(batch[0].device)
     #this is sigma_t i.e. std
-    sqrt_1m_alphas_cumprod = vpsde.sqrt_1m_alphas_cumprod.to(batch.device)
-    batch_images = batch[:,0:1,:,:]
-    batch_masks = batch[:,1:2,:,:]
-    print("type batch")
-    print(batch_images.dtype)
-    print(batch_masks.dtype)
-    print(batch_images.shape)
-    print(batch_masks.shape)
+    sqrt_1m_alphas_cumprod = vpsde.sqrt_1m_alphas_cumprod.to(batch[0].device)
+    batch_images = (batch[0])[:,0:1,:,:]
+    batch_masks = (batch[0])[:,1:2,:,:]
     noise = torch.randn_like(batch_images)
     perturbed_image = sqrt_alphas_cumprod[labels, None, None, None] * batch_images + \
                      sqrt_1m_alphas_cumprod[labels, None, None, None] * noise

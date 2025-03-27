@@ -429,11 +429,3 @@ class NCSNpp(nn.Module):
       h = h / used_sigmas
 
     return h
-
-
-
-
-
-
-conf = get_config()
-NCSNpp(conf)
