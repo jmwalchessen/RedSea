@@ -161,7 +161,6 @@ def resize_images_masks_parameters(images, masks, parameters, n):
     number_of_masks = images.shape[1]
     number_of_reps = images.shape[2]
     parameters = np.tile(parameters.reshape(number_of_parameters,1,1,2), reps = (1,number_of_masks,number_of_reps,1))
-    #masks = np.tile(masks.reshape((number_of_parameters,number_of_masks,1,1,n,n)), reps = (1,1,number_of_reps,1,1,1))
     return masks,parameters
 
 def permute_parameters(parameters, permutations, number_of_parameters, number_of_masks, number_of_reps):
