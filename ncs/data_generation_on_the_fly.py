@@ -259,7 +259,7 @@ def get_training_and_evaluation_data_per_percentages_and_parameters_with_padding
                                                                     number_of_masks_per_image,
                                                                     number_of_evaluation_masks_per_image,
                                                                     batch_size, eval_batch_size,
-                                                                    seed_values_list, number_of_parameters,
+                                                                    number_of_parameters,
                                                                     number_of_evaluation_parameters, range_boundary_start,
                                                                     range_boundary_end, smooth_boundary_start, smooth_boundary_end):
    
@@ -272,7 +272,6 @@ def get_training_and_evaluation_data_per_percentages_and_parameters_with_padding
     eval_parameters = np.zeros((0,2))
     image_file_name = "temporary_images"
     for i, p in enumerate(random_missingness_percentages):
-        seed_values = seed_values_list[i]
         train_params = produce_parameters_via_lhs(number_of_parameters,range_boundary_start, range_boundary_end,
                                                       smooth_boundary_start, smooth_boundary_end)
         param_folder = "data/one_tenth/" + str(padded_n) + "_by_" + str(padded_n) + "/parameters"
@@ -317,7 +316,7 @@ def get_training_and_evaluation_data_with_padding(number_of_percentages, range_b
                                     number_of_evaluation_random_replicates, number_of_masks_per_image,
                                     number_of_evaluation_masks_per_image, number_of_parameters,
                                     number_of_evaluation_parameters, batch_size, eval_batch_size,
-                                    seed_values_list, percentage_start, percentage_end):
+                                    percentage_start, percentage_end):
     
     if(percentage_start != percentage_end):
         random_missingness_percentages = produce_percentages_via_uniform(number_of_percentages, percentage_start, percentage_end)
@@ -330,7 +329,7 @@ def get_training_and_evaluation_data_with_padding(number_of_percentages, range_b
                                                                                                         number_of_masks_per_image,
                                                                                                         number_of_evaluation_masks_per_image,
                                                                                                         batch_size, eval_batch_size,
-                                                                                                        seed_values_list, number_of_parameters,
+                                                                                                        number_of_parameters,
                                                                                                         number_of_evaluation_parameters,
                                                                                                         range_boundary_start,
                                                                                                         range_boundary_end, smooth_boundary_start,

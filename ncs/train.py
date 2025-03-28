@@ -86,7 +86,7 @@ def train(config, data_draws, epochs_per_drawn_data,
                              number_of_evaluation_random_replicates, number_of_masks_per_image,
                              number_of_evaluation_masks_per_image, number_of_parameters,
                              number_of_evaluation_parameters, 
-                             seed_values_list, batch_size, percentage_start, percentage_end,
+                             batch_size, percentage_start, percentage_end,
                              eval_batch_size, score_model_path, loss_path, spatial_process_type, folder_name, eval_p,
                              eval_range_value, eval_smooth_value):    
     # Initialize model.
@@ -132,7 +132,7 @@ def train(config, data_draws, epochs_per_drawn_data,
                                                                                           number_of_evaluation_random_replicates, number_of_masks_per_image,
                                                                                           number_of_evaluation_masks_per_image, number_of_parameters,
                                                                                           number_of_evaluation_parameters, batch_size, eval_batch_size,
-                                                                                          seed_values_list, percentage_start, percentage_end)     
+                                                                                          percentage_start, percentage_end)     
         
         
         for epoch in range(0, epochs_per_drawn_data):
@@ -182,32 +182,31 @@ vp_ncsnpp_configuration = vp_ncsnpp_config.get_config()
 vpconfig = vp_ncsnpp_configuration
 
 
-data_draws = 20
+data_draws = 5
 epochs_per_data_draws = 10
-number_of_random_replicates = 64
+number_of_random_replicates = 32
 number_of_evaluation_random_replicates = 32
 number_of_masks_per_image = 200
 number_of_evaluation_masks_per_image = 1
 #smaller p means less ones which means more observed values
 number_of_percentages = 5
-eval_p = .075
-percentage_start = .05
+eval_p = .05
+percentage_start = .01
 percentage_end = .1
 batch_size = 512
 eval_batch_size = 10
 smooth_boundary_start = 1.5
 smooth_boundary_end = 1.99
-range_boundary_start = .5
-range_boundary_end = 1.
-eval_range_value = .75
+range_boundary_start = 1.5
+range_boundary_end = 2.
+eval_range_value = 1.75
 eval_smooth_value = 1.75
-number_of_parameters = 200
+number_of_parameters = 100
 number_of_evaluation_parameters = 5
 spatial_process_type = "brown"
-seed_values_list = [[(int(np.random.randint(0, 100000)), int(np.random.randint(0, 100000))) for j in range(0, number_of_percentages)] for i in range(0, data_draws)]
-score_model_path = "trained_score_models/vpsde/model1/model1_wo_l2_beta_min_max_01_20_05_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
-loss_path = "trained_score_models/vpsde/model1/model1_wo_l2_beta_min_max_01_20_05_10_smooth_1.5_2_range_.5_1_channel_mask_loss.png"
-folder_name = "trained_score_models/vpsde/model1"
+score_model_path = "trained_score_models/vpsde/model4/model4_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1.5_2_channel_mask.pth"
+loss_path = "trained_score_models/vpsde/model4/model4_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1.5_2_channel_mask_loss.png"
+folder_name = "trained_score_models/vpsde/model4"
 torch.cuda.empty_cache()
 train(vpconfig, data_draws, epochs_per_data_draws,
                              number_of_percentages, range_boundary_start, range_boundary_end,
@@ -215,6 +214,6 @@ train(vpconfig, data_draws, epochs_per_data_draws,
                              number_of_evaluation_random_replicates, number_of_masks_per_image,
                              number_of_evaluation_masks_per_image, number_of_parameters,
                              number_of_evaluation_parameters, 
-                             seed_values_list, batch_size, percentage_start, percentage_end,
+                             batch_size, percentage_start, percentage_end,
                              eval_batch_size, score_model_path, loss_path, spatial_process_type, folder_name, eval_p,
                              eval_range_value, eval_smooth_value)
