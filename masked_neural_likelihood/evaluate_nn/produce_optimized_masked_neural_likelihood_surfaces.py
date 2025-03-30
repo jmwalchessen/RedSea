@@ -324,7 +324,7 @@ def evaluate_yearly_real_images_per_location_optimized_all_years(version_type, i
 
 def evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type):
 
-    version_type = "model1"
+    version_type = "model2"
     increment = .05
     range_number = 40
     smooth_number = 40
@@ -332,7 +332,7 @@ def evaluate_yearly_real_images_per_location_with_variables(location_index, visu
     center_longitudes = centers[0]
     center_latitudes = centers[1]
     print(location_index)
-    classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
+    classifier_name = "classifier_dropout_rotated_masks_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_1"
     nl_surfaces = evaluate_yearly_real_images_per_location_optimized_all_years(version_type, increment, range_number, 
                                                     smooth_number, location_index, classifier_name,
                                                     center_longitudes, center_latitudes, visualize, residuals_type)
@@ -343,10 +343,10 @@ def evaluate_yearly_real_images_across_locations_with_variables():
 
     visualize = True
     n = 20
-    model_version = "model1"
+    model_version = "model2"
     centers = return_all_centers()
     residuals_type = "residuals2"
-    location_indices = [i for i in range(3375,3400)]
+    location_indices = [i for i in range(len(centers[0]))]
     for location_index in location_indices:
         print(location_index)
         nl_surfaces = evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type)
