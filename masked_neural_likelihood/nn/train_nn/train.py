@@ -5,14 +5,14 @@ import sys
 from generate_masked_images_on_the_fly import *
 from train_fucntions import *
 
-#original 3000, 50, 10
+#original 1000, 50, 10
 range_scalar = 2
 smooth_scalar = 2
-number_of_reps = 1
+number_of_reps = 10
 number_of_evaluation_reps = 1
 n = 20
-number_of_masks = 10
-number_of_parameters = 40
+number_of_masks = 50
+number_of_parameters = 1000
 number_of_evaluation_parameters = 40
 batch_size = 50
 eval_batch_size = 50
