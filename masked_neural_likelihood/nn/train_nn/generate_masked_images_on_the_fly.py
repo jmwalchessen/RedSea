@@ -243,8 +243,8 @@ def process_images(images, masks):
     images = mask_images(images, masks)
     inf_tf_array = np.isinf(images)
     nan_tf_array = np.isnan(images)
-    images[inf_tf_array] = 0
-    images[nan_tf_array] = 0
+    images[inf_tf_array] = -50
+    images[nan_tf_array] = -50
     return images
 
 def rotate_images_and_masks(images, masks, n):
