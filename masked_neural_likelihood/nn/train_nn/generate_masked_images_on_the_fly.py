@@ -247,23 +247,46 @@ def process_images(images, masks):
     images[nan_tf_array] = 0
     return images
 
+def rotate_images_and_masks(images, masks, n):
+
+    for i in range(images.shape[0]):
+        if((i % 5) == 0):
+            images[i,:,:,:] = (np.rot90(images[i,:,:,:].reshape((n,n)), k = 1, axes = (0,1))).reshape((1,n,n))
+            masks[i,:,:,:] = (np.rot90(masks[i,:,:,:].reshape((n,n)), k = 1, axes = (0,1))).reshape((1,n,n))
+        elif((i % 5) == 1):
+            images[i,:,:,:] = (np.rot90(images[i,:,:,:].reshape((n,n)), k = 1, axes = (1,0))).reshape((1,n,n))
+            masks[i,:,:,:] = (np.rot90(masks[i,:,:,:].reshape((n,n)), k = 1, axes = (1,0))).reshape((1,n,n))
+        elif((i % 5) == 2):
+            images[i,:,:,:] = (np.rot90(images[i,:,:,:].reshape((n,n)), k = 2, axes = (0,1))).reshape((1,n,n))
+            masks[i,:,:,:] = (np.rot90(masks[i,:,:,:].reshape((n,n)), k = 2, axes = (0,1))).reshape((1,n,n))
+        elif((i % 5) == 3):
+            images[i,:,:,:] = (np.rot90(images[i,:,:,:].reshape((n,n)), k = 2, axes = (1,0))).reshape((1,n,n))
+            masks[i,:,:,:] = (np.rot90(masks[i,:,:,:].reshape((n,n)), k = 2, axes = (1,0))).reshape((1,n,n))
+        else:
+            images[i,:,:,:] = images[i,:,:,:]
+            masks[i,:,:,:] = masks[i,:,:,:]
+
+    return images, masks
+
 def visualize_mask(mask, n):
 
     fig, ax = plt.subplots()
     ax.imshow(mask.reshape((n,n)))
     plt.savefig("mask.png")
 
-def visualize_masked_image(mask,image, irep):
+def visualize_masked_image(mask,image, irep, figname):
 
     fig, ax = plt.subplots()
-    ax.imshow(image, alpha = mask)
-    plt.savefig("masked_image_" + str(irep) + ".png")
+    print(image)
+    ax.imshow(image, alpha = mask, vmin = -2, vmax = 6)
+    plt.savefig(figname + str(irep) + ".png")
     plt.clf()
 
-def visualize_masked_images(masks,images):
+def visualize_masked_images(masks,images, fig):
 
+    n = masks.shape[2]
     for irep in range(masks.shape[0]):
-        visualize_masked_image(masks[irep,:,:],images[irep,:,:], irep)
+        visualize_masked_image(masks[irep,:,:].reshape((n,n)),images[irep,:,:].reshape((n,n)), irep, fig)
 
 
 
@@ -356,6 +379,15 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
     eval_images, eval_parameters, eval_masks, eval_classes = resize_permute_and_label(eval_images, eval_masks, eval_parameters, n, eval_permutations)
     train_images = process_images(train_images, train_masks)
     eval_images = process_images(eval_images, eval_masks)
+    indices = np.random.randint(0,400,20)
+    visualize_masked_images(train_masks[indices,:,:],train_images[indices,:,:], "imagemask")
+    rotation_list = rotate_images_and_masks(train_images, train_masks, n)
+    train_images = rotation_list[0]
+    train_masks = rotation_list[1]
+    rotation_list = rotate_images_and_masks(eval_images, eval_masks, n)
+    eval_images = rotation_list[0]
+    eval_masks = rotation_list[1]
+    visualize_masked_images(train_masks[indices,:,:],train_images[indices,:,:], "rotateimagemask")
     train_dataset = CustomSpatialImageMaskParameterandClassDataset(train_images, train_masks, train_parameters, train_classes)
     eval_dataset = CustomSpatialImageMaskParameterandClassDataset(eval_images, eval_masks, eval_parameters, eval_classes)
     train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True)

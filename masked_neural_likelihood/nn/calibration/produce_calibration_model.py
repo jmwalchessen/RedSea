@@ -12,10 +12,10 @@ def produce_calibration_data_with_variables():
     smooth_scalar = 1.99
     number_of_reps = 10
     n = 20
-    number_of_parameters = 1000
+    number_of_parameters = 500
     number_of_masks = 50
     cell_size = .1
-    number_of_evaluation_reps = 5
+    number_of_evaluation_reps = 1
     number_of_evaluation_parameters = 500
     classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
     device = "cuda:0"
@@ -58,8 +58,6 @@ def logistic_regression_model(train_and_eval_data, n, version_type):
     eval_calibrated_classes = logistic_regression_model.predict(eval_logits)
     logistic_regression_filename = ("models/one_tenth/" + image_name + "/"
                                 + version_type + "/logistic_regression_model_wtih_logit_transformation.pkl")
-    print(eval_calibrated_probabilities)
-    print(eval_calibrated_classes)
     with open(logistic_regression_filename, "wb") as file:
         pickle.dump(logistic_regression_model, file)
 

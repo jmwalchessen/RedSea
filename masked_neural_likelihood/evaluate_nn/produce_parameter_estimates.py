@@ -94,4 +94,25 @@ def produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_var
     np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_multiple_nl_parameter_estimates.npy", parameter_estimates)
 
 
-produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables()
+def produce_calibrated_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables():
+
+    version_type = "model1"
+    date_type = "yearly"
+    residual_type = "residuals2"
+    total_year = 30
+    total_month = 12
+    n = 20
+    image_name = str(n) + "_by_" + str(n)
+    centers = return_all_centers()
+    number_of_locations = len(centers[0])
+    parameter_estimates = np.zeros((number_of_locations,2))
+    increment = .05
+    for location_index in range(len(centers[0])):
+        calibrated_nl_surfaces = np.load("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_calibrated_nl_surfaces_location_" + str(location_index) + ".npy")
+        parameter_estimates[location_index,:] = produce_nl_parameter_estimates_per_multiple_fields(calibrated_nl_surfaces, date_type, increment)
+        print(parameter_estimates[location_index,:])
+    
+    np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_multiple_calibrated_nl_parameter_estimates.npy", parameter_estimates)
+
+
+produce_calibrated_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables()

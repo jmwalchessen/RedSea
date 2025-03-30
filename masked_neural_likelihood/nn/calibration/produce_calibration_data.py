@@ -180,6 +180,7 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
     eval_images, eval_parameters = generate_parameters_and_brown_resnick_images(range_scalar, smooth_scalar, number_of_evaluation_reps,
                                                          n, number_of_evaluation_parameters,
                                                          cell_size, number_of_masks, parameters_npfile)
+    
     train_masks = generate_masks(number_of_masks, number_of_reps, number_of_parameters, n)
     eval_masks = generate_masks(number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters, n)
     train_permutations = generate_permutations(number_of_reps, number_of_masks, number_of_parameters)
@@ -190,6 +191,24 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
     eval_images = process_images(eval_images, eval_masks)
 
     return train_images, train_parameters, train_masks, train_classes, eval_images, eval_parameters, eval_masks, eval_classes
+
+
+def get_evaluation_data(range_scalar, smooth_scalar, n, cell_size,
+                        number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters):
+
+    matrix_type = str(n) + "_by_" + str(n)
+    masks_file = "data/one_tenth/" + matrix_type + "/masks/boundary_masks.npy"
+    parameters_npfile = "data/one_tenth/" + matrix_type + "/parameters/temporary_parameters.npy"
+    eval_images, eval_parameters = generate_parameters_and_brown_resnick_images(range_scalar, smooth_scalar, number_of_evaluation_reps,
+                                                         n, number_of_evaluation_parameters,
+                                                         cell_size, number_of_masks, parameters_npfile)
+    eval_masks = generate_masks(number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters, n)
+    eval_permutations = generate_permutations(number_of_evaluation_reps, number_of_masks, number_of_evaluation_parameters)
+    eval_images, eval_parameters, eval_masks, eval_classes = resize_permute_and_label(eval_images, eval_masks, eval_parameters, n, eval_permutations)
+    eval_images = process_images(eval_images, eval_masks)
+
+    return eval_images, eval_parameters, eval_masks, eval_classes
+    
     
 def produce_classes(probabilities):
 
@@ -220,15 +239,32 @@ def get_calibration_training_and_evaluation_data(range_scalar, smooth_scalar, nu
     train_parameters = train_and_eval_data[1]
     train_masks = train_and_eval_data[2]
     train_classes = train_and_eval_data[3]
-    eval_images = train_and_eval_data[0]
-    eval_parameters = train_and_eval_data[1]
-    eval_masks = train_and_eval_data[2]
-    eval_classes = train_and_eval_data[3]
+    eval_images = train_and_eval_data[4]
+    eval_parameters = train_and_eval_data[5]
+    eval_masks = train_and_eval_data[6]
+    eval_classes = train_and_eval_data[7]
+    print("train images")
+    print(train_images.shape)
+    print("train masks")
+    print(train_masks.shape)
+    print("train parameters")
+    print(train_parameters.shape)
+    print("train classes")
+    print(train_classes.shape)
 
+    print("eval images")
+    print(eval_images.shape)
+    print("eval masks")
+    print(eval_masks.shape)
+    print("eval parameters")
+    print(eval_parameters.shape)
+    print("eval classes")
+    print(eval_classes.shape)
     train_predicted_probabilities_and_classes = classify_calibration_data(train_images, train_parameters, train_masks,
                                                         classifier_name, device, image_folder, version_type)
     train_predicted_probabilities = train_predicted_probabilities_and_classes[0]
     train_predicted_classes = train_predicted_probabilities_and_classes[1]
+
     eval_predicted_probabilities_and_classes = classify_calibration_data(eval_images, eval_parameters, eval_masks,
                                                         classifier_name, device, image_folder, version_type)
     eval_predicted_probabilities = eval_predicted_probabilities_and_classes[0]
@@ -239,4 +275,3 @@ def get_calibration_training_and_evaluation_data(range_scalar, smooth_scalar, nu
     eval_predicted_probabilities = eval_predicted_probabilities.detach().cpu().numpy()
     
     return train_classes, train_predicted_probabilities, train_predicted_classes, eval_classes, eval_predicted_probabilities, eval_predicted_classes
-

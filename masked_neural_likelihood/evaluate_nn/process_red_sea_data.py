@@ -837,8 +837,6 @@ def return_yearly_maxima_window_matrix(location_index, center_longitudes, center
     yearly_matrix = np.log(np.load(home_folder + "masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy"))
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     yearly_window = np.zeros((n,n,31))
-    print(window_matrix[9:11,9:11,2])
-    print(yearly_matrix[1999,0])
     mask = np.zeros((n,n))
     for i in range(n):
         for j in range(n):
@@ -853,8 +851,6 @@ def return_yearly_maxima_window_matrix(location_index, center_longitudes, center
 def return_yearly_maxima_window_matrix_without_frechet(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
     yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/yearly_maxima_" + residuals_type + "_one_tenth.npy")
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
-    print(window_matrix[9:11,9:11,2])
-    print(yearly_matrix[1999,0])
     yearly_window = np.zeros((n,n,31))
     mask = np.zeros((n,n))
     for i in range(n):
