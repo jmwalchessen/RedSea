@@ -253,6 +253,19 @@ def visualize_mask(mask, n):
     ax.imshow(mask.reshape((n,n)))
     plt.savefig("mask.png")
 
+def visualize_masked_image(mask,image, irep):
+
+    fig, ax = plt.subplots()
+    ax.imshow(image, alpha = mask)
+    plt.savefig("masked_image_" + str(irep) + ".png")
+    plt.clf()
+
+def visualize_masked_images(masks,images):
+
+    for irep in range(masks.shape[0]):
+        visualize_masked_image(masks[irep,:,:],images[irep,:,:], irep)
+
+
 
 
 def multi_psi(images_and_masks, parameters_grid, parameter_classifier):

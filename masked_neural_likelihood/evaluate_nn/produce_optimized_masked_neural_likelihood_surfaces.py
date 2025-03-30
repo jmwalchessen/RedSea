@@ -305,12 +305,11 @@ def evaluate_yearly_real_images_per_location_optimized_all_years(version_type, i
                                                                                       residuals_type)
     yearly_maxima = ymaxima_and_mask[0]
     yearly_maxima[yearly_maxima != np.nan] = np.log(yearly_maxima[yearly_maxima != np.nan])
-    yearly_maxima[np.isnan(yearly_maxima)] = -50
+    yearly_maxima[np.isnan(yearly_maxima)] = 0
     masks = np.tile((ymaxima_and_mask[1]).reshape((1,n,n)), reps = total_years)
     masks = ((torch.from_numpy(masks.reshape((total_years,1,n,n)))).float())
     images = (torch.from_numpy(reshape_yearly_maxima(yearly_maxima))).float()
     image = images[0,:,:]
-    image[image == -50] = -2
     visualize_image(image, masks[0,:,:,:],n)
     nl_surfaces = produce_multiple_psi_fields(possible_ranges, possible_smooths, images,
                                                                         masks, n, classifier)
