@@ -49,7 +49,7 @@ def produce_nl_parameter_estimates_per_multiple_fields(nl_fields, date_type, inc
 
 def produce_nl_parameter_estimates_across_locations_with_variables():
 
-    version_type = "model1"
+    version_type = "model2"
     n = 20
     increment = .05
     date_type = "yearly"
@@ -70,15 +70,15 @@ def produce_nl_parameter_estimates_across_locations_with_variables():
             nl_surfaces = np.load("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_nl_surfaces_location_" + str(location_index) + ".npy")
             parameter_estimates[location_index,:,:] = produce_nl_parameter_estimates(nl_surfaces, date_type, increment)
     
-    np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_" + residual_type +"_maxima_nl_parameter_estimates.npy", parameter_estimates)
+    np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type +"_maxima_nl_parameter_estimates.npy", parameter_estimates)
 
 
 def produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables():
 
-    version_type = "model1"
+    version_type = "model2"
     date_type = "yearly"
     residual_type = "residuals2"
-    total_year = 30
+    total_year = 31
     total_month = 12
     n = 20
     image_name = str(n) + "_by_" + str(n)
@@ -115,4 +115,39 @@ def produce_calibrated_nl_parameter_estimates_per_multiple_fields_across_locatio
     np.save("data/one_tenth/" + image_name + "/" + version_type + "/gumbel_transformed_" + date_type + "_maxima_" + residual_type + "_multiple_calibrated_nl_parameter_estimates.npy", parameter_estimates)
 
 
-produce_calibrated_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables()
+def produce_parameter_estimates_per_fixed_value(fixed_smooth):
+
+
+    n = 20
+    increment = .05
+    m = 40
+    number_of_locations = 4379
+    model_version = "model1"
+
+    image_folder = str(n) + "_by_" + str(n)
+    data_folder = "data/one_tenth/" + image_folder + "/" + model_version
+    possible_smooths = np.array([round(increment*i,2) for i in range(m)])
+    possible_ranges = np.array([round(increment*i,2) for i in range(m)])
+    total_years = 31
+
+    ranges_per_fixed_smooth = np.zeros((number_of_locations,total_years))
+    nl_difference_per_fixed_smooth = np.zeros((number_of_locations,total_years))
+    for location_index in range(number_of_locations):
+
+        #number of locations,years,40,40
+        calibrated_nl_surfaces = np.load((data_folder + "/gumbel_transformed_yearly_maxima_residuals2_calibrated_nl_surfaces_location_" + str(location_index) + ".npy"))
+        mx_index = np.argwhere(possible_smooths == fixed_smooth)
+        for year_index in range(total_years):
+            calibrated_nl_per_smooth = (calibrated_nl_surfaces[year_index,:,mx_index]).reshape((m))
+            mx_range_index = np.argmax(calibrated_nl_per_smooth)
+            range_value_per_fixed_smooth = possible_ranges[mx_range_index]
+            nl_per_fixed_smooth = np.subtract(np.max(calibrated_nl_surfaces[year_index,:,:]),calibrated_nl_per_smooth[mx_range_index])
+            ranges_per_fixed_smooth[location_index,year_index] = range_value_per_fixed_smooth
+            nl_difference_per_fixed_smooth[location_index,year_index] = nl_per_fixed_smooth
+
+    np.save((data_folder + "/parameter_estimates/calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + ".npy"), nl_difference_per_fixed_smooth)
+    np.save((data_folder + "/parameter_estimates/calibrated_nl_ranges_fixed_smooth_" + str(fixed_smooth) + ".npy"), ranges_per_fixed_smooth)
+
+
+produce_nl_parameter_estimates_across_locations_with_variables()
+produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables()

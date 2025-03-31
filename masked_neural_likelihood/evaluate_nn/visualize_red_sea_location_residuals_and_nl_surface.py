@@ -61,10 +61,10 @@ def plot_multiple_locations_yearly_maxima_and_nl_surfaces_with_variables():
     longitude_window = .9
     n = 20
     image_folder = str(n) + "_by_" + str(n)
-    model_version = "model1"
+    model_version = "model2"
     regular_gdf = create_regular_grid_gdf(cell_size, residuals_type)
 
-    for location_index in range(2200,2400):
+    for location_index in range(2770,2850):
 
         date = "1990-01-01"
         figname = ("visualizations/" + image_folder + "/" + model_version + "/RedSea/location/location_" + 

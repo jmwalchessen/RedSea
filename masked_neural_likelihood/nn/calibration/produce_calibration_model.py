@@ -17,10 +17,10 @@ def produce_calibration_data_with_variables():
     cell_size = .1
     number_of_evaluation_reps = 1
     number_of_evaluation_parameters = 500
-    classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
+    classifier_name = "classifier_dropout_rotated_masks_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_1"
     device = "cuda:0"
     image_folder = str(n) + "_by_" + str(n)
-    version_type = "model1"
+    version_type = "model2"
     train_and_eval_data = get_calibration_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps, n, number_of_parameters, cell_size,
                                                  number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters,
                                                  classifier_name, device, image_folder, version_type)
