@@ -5,26 +5,21 @@ import os
 from append_directories import *
 sys.path.append(append_directory(2))
 
+
 #get trained score model
 def load_score_model(process_type, model_name, mode):
 
-    home_folder = append_directory(5)
-    if "sde_diffusion" in home_folder:
-        sde_folder = home_folder + "/masked/unparameterized_masked_score"
-    else:
-        sde_folder = home_folder + "/sde_diffusion/masked/unparameterized_masked_score"
-    sde_configs_vp_folder = sde_folder + "/configs/vp"
-    sys.path.append(sde_configs_vp_folder)
-    import ncsnpp_config
-    sys.path.append(sde_folder)
+    home_folder = append_directory(3)
+    sys.path.append(home_folder)
     from models import ncsnpp
+    from configs.vp import ncsnpp_config
     config = ncsnpp_config.get_config()
 
     score_model = th.nn.DataParallel((ncsnpp.NCSNpp(config)).to("cuda:0"))
     if(process_type == "schlather"):
-        score_model.load_state_dict(th.load((sde_folder + "/trained_score_models/vpsde/" + process_type + "/" + model_name)))
+        score_model.load_state_dict(th.load((home_folder + "/trained_score_models/vpsde/" + process_type + "/" + model_name)))
     else:
-        score_model.load_state_dict(th.load((sde_folder + "/trained_score_models/vpsde/" + model_name)))
+        score_model.load_state_dict(th.load((home_folder + "/trained_score_models/vpsde/" + model_name)))
     if(mode == "train"):
         score_model.train()
     else:
