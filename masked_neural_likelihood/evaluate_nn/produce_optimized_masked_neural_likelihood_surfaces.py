@@ -346,7 +346,7 @@ def evaluate_yearly_real_images_across_locations_with_variables():
     model_version = "model2"
     centers = return_all_centers()
     residuals_type = "residuals2"
-    location_indices = [i for i in range(326,2500)]
+    location_indices = [i for i in range(2500,len(centers[0]))]
     for location_index in location_indices:
         print(location_index)
         nl_surfaces = evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type)
