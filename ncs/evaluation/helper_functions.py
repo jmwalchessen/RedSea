@@ -3,7 +3,7 @@ import numpy as np
 import subprocess
 import os
 from append_directories import *
-sys.path.append(append_directory(2))
+sys.path.append(append_directory(3))
 
 
 #get trained score model
@@ -39,8 +39,8 @@ def p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_x
     reps = masked_xt.shape[0]
     #need mask to be same size as masked_xt
     mask = mask.repeat((reps,1,1,1))
-    parameter_mask = range_value*mask
-    masked_xt_and_mask = th.cat([masked_xt, parameter_mask], dim = 1)
+    parameter_masks = th.cat([range_value*mask,smooth_value*mask], dim = 1)
+    masked_xt_and_mask = th.cat([masked_xt, parameter_masks], dim = 1)
     with th.no_grad():
         score_and_mask = score_model(masked_xt_and_mask, timestep)
     
@@ -61,7 +61,7 @@ def multiple_p_mean_and_variance_from_score_via_mask(vpsde, score_model, device,
     num_samples = masked_xt.shape[0]
     timestep = ((th.tensor([t])).repeat(num_samples)).to(device)
     reps = masked_xt.shape[0]
-    parameter_masks = range_value*masks
+    parameter_masks = th.cat([range_value*masks, smooth_value*masks], dim = 1)
     masked_xt_and_mask = th.cat([masked_xt, parameter_masks], dim = 1)
     with th.no_grad():
         score_and_mask = score_model(masked_xt_and_mask, timestep)
@@ -146,8 +146,8 @@ def generate_brown_resnick_process(range_value, smooth_value, seed_value, number
     subprocess.run(["Rscript", "brown_resnick_data_generation.R", str(range_value),
                     str(smooth_value), str(number_of_replicates), str(seed_value), str(n**2), str(increment)],
                     check = True, capture_output = True, text = False)
-    images = np.load("temporary_brown_resnick_samples.npy")
-    os.remove("temporary_brown_resnick_samples.npy")
+    images = np.load("temporary_brown_resnick_images.npy")
+    os.remove("temporary_brown_resnick_images.npy")
     images = images.reshape((number_of_replicates,1,n,n))
     return images
 

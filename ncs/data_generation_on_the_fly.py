@@ -150,6 +150,17 @@ def produce_parameters_via_lhs(number_of_parameters, range_boundary_start, range
     parameter_matrix = np.round(parameter_matrix, decimals = 2)
     return parameter_matrix
 
+def produce_parameters_via_lhs_for_evaluation(number_of_parameters, range_boundary_start, range_boundary_end,
+                               smooth_boundary_start, smooth_boundary_end):
+
+    parameters = produce_parameters_via_lhs(number_of_parameters, range_boundary_start, range_boundary_end,
+                               smooth_boundary_start, smooth_boundary_end)
+    parameters = np.round(parameters, decimals = 2)
+    range_values = (parameters[:,0]).tolist()
+    smooth_values = (parameters[:,1]).tolist()
+    return range_values, smooth_values
+
+
 def visualize_image(image, parameter, n, figname):
 
     fig, ax = plt.subplots()

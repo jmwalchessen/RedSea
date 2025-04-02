@@ -10,6 +10,7 @@ from configs.vp import ncsnpp_config as vp_ncsnpp_config
 import matplotlib.pyplot as plt
 from evaluation import helper_functions
 from mpl_toolkits.axes_grid1 import ImageGrid
+import subprocess
 
 
 def visualize_loss(epochs_and_draws, train_losses, eval_losses, figname):
@@ -22,8 +23,18 @@ def visualize_loss(epochs_and_draws, train_losses, eval_losses, figname):
     ax.legend()
     plt.savefig(figname)
 
+def generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, n, increment):
 
-def plot_original_and_diffusion_images(ref_image, mask, diffusion_images, vmin, vmax, figname, n):
+    subprocess.run(["Rscript", "evaluation_brown_resnick_data_generation.R", str(range_value),
+                    str(smooth_value), str(number_of_replicates), str(seed_value), str(n**2), str(increment)],
+                    check = True, capture_output = True, text = False)
+    images = np.load("eval_temporary_brown_resnick_images.npy")
+    os.remove("eval_temporary_brown_resnick_images.npy")
+    images = images.reshape((number_of_replicates,1,n,n))
+    return images
+
+
+def plot_original_and_diffusion_images(ref_image, mask, diffusion_images, vmin, vmax, figname, n, range_value, smooth_value):
 
     fig = plt.figure(figsize=(10, 10))
 
@@ -49,6 +60,7 @@ def plot_original_and_diffusion_images(ref_image, mask, diffusion_images, vmin, 
             ax.imshow(diffusion_images[(i-2),:,:,:].detach().cpu().numpy().reshape((n,n)), vmin = vmin, vmax = vmax)
 
     cbar = grid.cbar_axes[0].colorbar(im)
+    plt.title("range " + str(range_value) + " smooth " + str(smooth_value))
     plt.tight_layout()
     plt.savefig(figname)
 
@@ -66,7 +78,7 @@ def evaluate_diffusion(score_model, sde, process_type, range_value, smooth_value
     mask = (torch.nn.functional.pad(mask, (2,2,2,2))).to(device)
     number_of_replicates = 32
     seed_value = int(np.random.randint(0, 1000000))
-    ref_img = np.log(helper_functions.generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n, increment))
+    ref_img = np.log(generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n, increment))
     ref_img = ref_img[0:1,:,:,:]
     
     score_model.eval()
@@ -78,7 +90,7 @@ def evaluate_diffusion(score_model, sde, process_type, range_value, smooth_value
         os.mkdir(os.path.join(os.getcwd(), folder_name))
 
     figname = folder_name + "/" + figname
-    plot_original_and_diffusion_images(ref_img, mask, diffusion_images, vmin, vmax, figname, padded_n)
+    plot_original_and_diffusion_images(ref_img, mask, diffusion_images, vmin, vmax, figname, padded_n, range_value, smooth_value)
 
 def train(config, data_draws, epochs_per_drawn_data,
                              number_of_percentages, range_boundary_start, range_boundary_end,
@@ -166,7 +178,7 @@ def train(config, data_draws, epochs_per_drawn_data,
             figname = ("diffusion_images_data_draw_" + str(data_draw) + "_epoch_" + str(epoch) + ".png")
             vmin = -2
             vmax = 6
-            evaluate_diffusion(score_model, sde, spatial_process_type, eval_range_value, eval_smooth_value,
+            evaluate_diffusion(score_model, sde, spatial_process_type, eval_range_values[epoch], eval_smooth_values[epoch],
                                eval_p, folder_name, vmin, vmax, figname)
 
 
@@ -197,16 +209,19 @@ batch_size = 512
 eval_batch_size = 10
 smooth_boundary_start = 1.5
 smooth_boundary_end = 1.99
-range_boundary_start = 1.5
-range_boundary_end = 2.
-eval_range_value = 1.75
-eval_smooth_value = 1.75
+range_boundary_start = .5
+range_boundary_end = 1.
 number_of_parameters = 100
 number_of_evaluation_parameters = 5
+eval_parameters = produce_parameters_via_lhs_for_evaluation(epochs_per_data_draws, range_boundary_start, range_boundary_end,
+                                                            smooth_boundary_end, smooth_boundary_end)
+eval_range_values = eval_parameters[0]
+eval_smooth_values = eval_parameters[1]
+print(eval_smooth_values)
 spatial_process_type = "brown"
-score_model_path = "trained_score_models/vpsde/model4/model4_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1.5_2_channel_mask.pth"
-loss_path = "trained_score_models/vpsde/model4/model4_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1.5_2_channel_mask_loss.png"
-folder_name = "trained_score_models/vpsde/model4"
+score_model_path = "trained_score_models/vpsde/model1/model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
+loss_path = "trained_score_models/vpsde/model1/model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask_loss.png"
+folder_name = "trained_score_models/vpsde/model1"
 torch.cuda.empty_cache()
 train(vpconfig, data_draws, epochs_per_data_draws,
                              number_of_percentages, range_boundary_start, range_boundary_end,
@@ -216,4 +231,4 @@ train(vpconfig, data_draws, epochs_per_data_draws,
                              number_of_evaluation_parameters, 
                              batch_size, percentage_start, percentage_end,
                              eval_batch_size, score_model_path, loss_path, spatial_process_type, folder_name, eval_p,
-                             eval_range_value, eval_smooth_value)
+                             eval_range_values, eval_smooth_values)

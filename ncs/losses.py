@@ -214,6 +214,52 @@ def get_masked_score_ddpm_loss_fn(vpsde, train, reduce_mean = True):
   return loss_fn
 
 
+def get_parameterized_masked_score_ddpm_loss_fn(vpsde, train, reduce_mean = True):
+  """DDPM loss modified to incorporate a mask (fixed or not)"""
+  assert isinstance(vpsde, VPSDE), "DDPM training only works for VPSDEs."
+
+  reduce_op = torch.mean if reduce_mean else lambda *args, **kwargs: 0.5 * torch.sum(*args, **kwargs)
+
+  #batch is one element (1,2,32,32) 1rst channel is image, 2nd channel is mask
+  def loss_fn(model, batch):
+
+    model_fn = mutils.get_model_fn(model, train=train)
+    labels = torch.randint(0, vpsde.N, (batch[0].shape[0],), device=batch[0].device)
+    sqrt_alphas_cumprod = vpsde.sqrt_alphas_cumprod.to(batch[0].device)
+    #this is sigma_t i.e. std
+    sqrt_1m_alphas_cumprod = vpsde.sqrt_1m_alphas_cumprod.to(batch[0].device)
+    batch_images = (batch[0])[:,0:1,:,:]
+    batch_masks = (batch[0])[:,1:2,:,:]
+    batch_parameters = batch[1]
+    range_value = batch_parameters[:,0]
+    range_value = range_value.view((batch_images.shape[0],1,1,1))
+    smooth_value = batch_parameters[:,1]
+    smooth_value = smooth_value.view((batch_images.shape[0],1,1,1))
+    range_batch_masks = torch.mul(range_value,batch_masks)
+    smooth_batch_masks = torch.mul(smooth_value,batch_masks)
+    batch_parameter_masks = torch.cat([range_batch_masks,smooth_batch_masks], axis = 1)
+    noise = torch.randn_like(batch_images)
+    perturbed_image = sqrt_alphas_cumprod[labels, None, None, None] * batch_images + \
+                     sqrt_1m_alphas_cumprod[labels, None, None, None] * noise
+    #this is based on equation 3 in paper All in One Simulation Based Inference
+    masked_perturbed_image = (torch.mul((1-batch_masks), perturbed_image) + torch.mul(batch_masks, batch_images))
+    #not necessarily needed to add mask as input to score model
+    masked_perturbed_batch = torch.cat((masked_perturbed_image, batch_parameter_masks), dim=1)
+    score = model_fn(masked_perturbed_batch, labels)
+    image_score = score[:,0:1,:,:]
+    stds = sqrt_1m_alphas_cumprod[labels]
+    #stds_inverse = sqrt_1m_alphas_cumprod[labels].pow(-1)
+    #weighted losses
+    stds = stds.view((batch_images.shape[0],1,1,1))
+    image_losses = torch.square(torch.mul(stds, (torch.mul(stds, image_score) + noise)))
+    masked_image_losses = torch.mul((1-batch_masks), image_losses)
+    masked_image_losses = reduce_op(masked_image_losses.reshape(masked_image_losses.shape[0], -1), dim=-1)
+    mask_loss = torch.mean(masked_image_losses)
+    return mask_loss
+  
+  return loss_fn
+
+
 def get_step_fn(sde, train, optimize_fn=None,
                 reduce_mean=False, continuous=True,
                 likelihood_weighting=False, masked = True):
@@ -237,7 +283,7 @@ def get_step_fn(sde, train, optimize_fn=None,
     assert not likelihood_weighting, "Likelihood weighting is not supported for original SMLD/DDPM training."
     if (isinstance(sde, VPSDE)):
       if masked:
-        loss_fn = get_masked_score_ddpm_loss_fn(sde, train, reduce_mean=reduce_mean) 
+        loss_fn = get_parameterized_masked_score_ddpm_loss_fn(sde, train, reduce_mean=reduce_mean) 
       else:
         loss_fn = get_ddpm_loss_fn(sde, train, reduce_mean=reduce_mean)
 
