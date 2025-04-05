@@ -11,7 +11,7 @@ from sklearn.neighbors import KDTree
 from append_directories import *
 import subprocess 
 
-home_folder = ((append_directory(2)).split("masked_neural_likelihood"))[0]
+home_folder = ((append_directory(3)).split("masked_neural_likelihood"))[0]
 
 def load_RSdata():
     RSdata = pyreadr.read_r((home_folder + "/DATA.Rdata"))
