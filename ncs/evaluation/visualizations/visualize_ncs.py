@@ -66,4 +66,6 @@ def visualize_ncs_images(range_value, smooth_value, nmasks, p):
 
 range_value = .75
 smooth_value = 1.75
+nmasks = 10
+p = .05
 visualize_ncs_images(range_value, smooth_value, nmasks, p)
