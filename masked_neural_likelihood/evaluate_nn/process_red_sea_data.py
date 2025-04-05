@@ -11,7 +11,7 @@ from sklearn.neighbors import KDTree
 from append_directories import *
 import subprocess 
 
-home_folder = ((append_directory(2)).split("masked_neural_likelihood"))[0]
+home_folder = ((append_directory(3)).split("masked_neural_likelihood"))[0]
 
 def load_RSdata():
     RSdata = pyreadr.read_r((home_folder + "/DATA.Rdata"))
@@ -939,3 +939,6 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
+
+
+

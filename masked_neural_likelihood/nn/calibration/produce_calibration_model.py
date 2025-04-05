@@ -10,7 +10,7 @@ def produce_calibration_data_with_variables():
 
     range_scalar = 2.
     smooth_scalar = 1.99
-    number_of_reps = 10
+    number_of_reps = 1
     n = 20
     number_of_parameters = 500
     number_of_masks = 50
@@ -77,7 +77,7 @@ def logistic_regression_model(train_and_eval_data, n, version_type):
 def produce_logistic_regression_model_with_variables():
 
     n = 20
-    version_type = "model1"
+    version_type = "model2"
     train_and_eval_data = produce_calibration_data_with_variables()
     logistic_regression_model(train_and_eval_data, n, version_type)
 
