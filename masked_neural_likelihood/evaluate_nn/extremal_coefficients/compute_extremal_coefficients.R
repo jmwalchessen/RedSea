@@ -63,6 +63,7 @@ return_observed_maxima <- function(maxima_fields, mask, total_years, n)
     dim(maxima_fields) <- c(sum(mask),total_years)
     return(maxima_fields)
 }
+ 
 
 return_observed_coordinates <- function(coordinates, mask, n)
 {
@@ -74,7 +75,7 @@ return_observed_coordinates <- function(coordinates, mask, n)
 
 compute_real_extremal_coefficient <- function(range, smooth, nbins, ext_file, n, cell_size,
                                               center_longitudes, center_latitudes, residuals_type,
-                                              location_index, observed_maxima_file)
+                                              location_index, maxima_file)
 {
 
     total_years <- 31
@@ -86,11 +87,13 @@ compute_real_extremal_coefficient <- function(range, smooth, nbins, ext_file, n,
     mask <- yearly_maxima_list[[2]]
     observed_yearly_maxima <- return_observed_maxima(yearly_maxima, mask, total_years, n)
     observed_yearly_maxima <- reshape_matrix(observed_yearly_maxima)
-    np$save(observed_maxima_file, observed_yearly_maxima)
+    np$save(maxima_file, yearly_maxima)
     observed_coords <- return_observed_coordinates(coord,mask,n)
     mado <- madogram(data = observed_yearly_maxima, coord = as.matrix(observed_coords), which = "ext", n.bins = nbins)
     np$save(ext_file, mado)
 }
+
+
 
 compute_extremal_coefficients_with_variables <- function()
 {
@@ -106,7 +109,7 @@ compute_extremal_coefficients_with_variables <- function()
     cell_size <- .1
     total_number_of_locations <- 4379
     m <- 50
-    nbins <- 100
+    nbins <- 50
     total_years <- 31
     aggregate_type <- "mean"
     residuals_type <- "residuals2"
@@ -128,15 +131,56 @@ compute_extremal_coefficients_with_variables <- function()
                             "true", sep = "/"), "true_extremal_coefficient", sep = "/"), aggregate_type, sep = "_"), "aggregate_location", sep = "_"),
                              as.character(location_index), sep = "_"), ".npy", sep = "")
         compute_true_extremal_coefficient(400, mean_range, mean_smooth, nbins, true_ext_file, n, cell_size)
-        observed_maxima_file <- paste(paste(paste(paste(paste(paste("data/one_tenth", image_folder, sep = "/"), model_version, sep = "/"), 
+        maxima_file <- paste(paste(paste(paste(paste(paste("data/one_tenth", image_folder, sep = "/"), model_version, sep = "/"), 
                             "RedSea/maxima/yearly_residuals2_maxima_", sep = "/"), 
                             sep = "_"), as.character(location_index), sep = "_"), ".npy", sep = "")
-        compute_real_extremal_coefficient(mean_range, mean_smooth, 20, RSext_file, n,
+        compute_real_extremal_coefficient(mean_range, mean_smooth, nbins, RSext_file, n,
                                           cell_size, center_longitudes, center_latitudes, residuals_type,
-                                          location_index, observed_maxima_file)
+                                          location_index, maxima_file)
     }
 }
 
 
+compute_real_extremal_coefficients_with_variables <- function()
+{
+    n <- 50
+    image_folder <- paste(as.character(n), as.character(n), sep = "_by_")
+    evaluate_folder <- (strsplit(getwd(), "/extremal_coefficients")[[1]])[1]
+    center_longitudes <- np$load(paste(paste(paste(evaluate_folder, "data/one_tenth", sep = "/"), "20_by_20", sep = "/"),
+                                 "images/center_longitudes.npy", sep = "/"))
+    center_latitudes <- np$load(paste(paste(paste(evaluate_folder, "data/one_tenth", sep = "/"), "20_by_20", sep = "/"),
+                                 "images/center_latitudes.npy", sep = "/"))
 
-compute_extremal_coefficients_with_variables()
+    model_version <- "model2"
+    cell_size <- .1
+    total_number_of_locations <- 4379
+    m <- 50
+    nbins <- 50
+    total_years <- 31
+    aggregate_type <- "mean"
+    residuals_type <- "residuals2"
+
+
+    location_indices <- sample.int(total_number_of_locations, m, replace = FALSE)
+    nl_estimates <- np$load(paste(paste(paste(paste(evaluate_folder, "data/one_tenth",
+                            sep = "/"), "20_by_20", sep = "/"),  model_version, sep = "/"),
+                            "gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy", sep = "/"))
+    for(location_index in location_indices)
+    {
+        location_nl_estimates <- nl_estimates[location_index,,]
+        mean_range <- mean(location_nl_estimates[,1])
+        mean_smooth <- mean(location_nl_estimates[,2])
+        RSext_file <- paste(paste(paste(paste(paste(paste(paste(paste("data/one_tenth", image_folder, sep = "/"), model_version, sep = "/"), 
+                            "RedSea", sep = "/"),  "RS_extremal_coefficient", sep = "/"), aggregate_type, sep = "_"), "aggregate_location",
+                            sep = "_"), as.character(location_index), sep = "_"), ".npy", sep = "")
+        maxima_file <- paste(paste(paste(paste(paste(paste("data/one_tenth", image_folder, sep = "/"), model_version, sep = "/"), 
+                            "RedSea/maxima/yearly_residuals2_maxima_", sep = "/"), 
+                            sep = "_"), as.character(location_index), sep = "_"), ".npy", sep = "")
+        compute_real_extremal_coefficient(mean_range, mean_smooth, nbins, RSext_file, n,
+                                          cell_size, center_longitudes, center_latitudes, residuals_type,
+                                          location_index, maxima_file)
+    }
+}
+
+
+compute_real_extremal_coefficients_with_variables()
