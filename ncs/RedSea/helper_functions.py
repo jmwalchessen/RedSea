@@ -6,15 +6,26 @@ from append_directories import *
 from process_red_sea_data import *
 
 
+def apply_global_noise(window_matrix, global_noise, n, t,nrep):
+
+    noise = np.zeros((nrep,1,n,n))
+    for i in range(n):
+        for j in range(n):
+            if(window_matrix[i,j,2] != -1):
+                noise[:,0,i,j] = global_noise[:,t,int(window_matrix[i,j,2])]    
+
+    noise = (th.from_numpy(noise)).float()
+    return noise
+
 #get trained score model
-def load_score_model(model_version, model_name, mode):
+def load_score_model(model_version, model_name, mode, device):
 
     ncs_folder = append_directory(2)
     sys.path.append(ncs_folder)
     from models import ncsnpp
     from configs.vp import ncsnpp_config
     config = ncsnpp_config.get_config()
-    score_model = th.nn.DataParallel((ncsnpp.NCSNpp(config)).to("cuda:0"))
+    score_model = th.nn.DataParallel((ncsnpp.NCSNpp(config)).to(device))
     score_model.load_state_dict(th.load((ncs_folder + "/trained_score_models/vpsde/" + model_version
                                          + "/" + model_name)))
     if(mode == "train"):
@@ -97,9 +108,7 @@ def sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, de
     p_mean, p_variance = p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_xt, 
                                                                  mask, y, t, range_value, smooth_value)
     std = th.exp(0.5 * th.log(p_variance))
-    #noise = th.randn_like(masked_xt)
-    noise = (global_noise[t,window_matrix.flatten()]).reshape((1,1,n,n))
-    print(noise)
+    noise = (apply_global_noise(window_matrix, global_noise, n, t, 1)).to(device)
     #just to make sure that the masked values aren't perturbed by the noise, the variance should already be masked though
     masked_noise = th.mul((1-mask), noise)
     sample = p_mean + std*masked_noise
@@ -110,6 +119,21 @@ def multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, ma
     p_mean, p_variance = multiple_p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_xt, masks, ys, t, range_value, smooth_value)
     std = th.exp(0.5 * th.log(p_variance))
     noise = th.randn_like(masked_xt)
+    #just to make sure that the masked values aren't perturbed by the noise, the variance should already be masked though
+    masked_noise = th.mul((1-masks), noise)
+    sample = p_mean + std*masked_noise
+    return sample
+
+
+def multiple_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masked_xt, masks, ys, t,
+                                                                   range_value, smooth_value, location_index, global_noise,
+                                                                   cell_size, n, center_longitudes, center_latitudes):
+
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    p_mean, p_variance = multiple_p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_xt, masks, ys, t, range_value, smooth_value)
+    std = th.exp(0.5 * th.log(p_variance))
+    nrep = masks.shape[0]
+    noise = (apply_global_noise(window_matrix, global_noise, n, t, nrep)).to(device)
     #just to make sure that the masked values aren't perturbed by the noise, the variance should already be masked though
     masked_noise = th.mul((1-masks), noise)
     sample = p_mean + std*masked_noise
@@ -156,10 +180,29 @@ def multiple_posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, 
     masked_xT = th.mul((1-masks), unmasked_xT) + th.mul(masks, ys)
     masked_xt = masked_xT
     for t in range((vpsde.N-1), 0, -1):
-        masked_xt = multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masked_xt,
-                                                         masks, ys, t, range_value, smooth_value)
+        masked_xt = multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masked_xt, masks, ys, t,
+                                                                  range_value, smooth_value, location_index, global_noise,
+                                                                  cell_size, n, center_longitudes, center_latitudes)
 
     return masked_xt
+
+
+def multiple_posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masks,
+                                                                             ys, n, num_samples, range_value,
+                                                                             smooth_value, location_index, global_noise,
+                                                                             cell_size, center_longitudes, center_latitudes):
+
+    nrep = masks.shape[0]
+    unmasked_xT = th.randn((nrep, 1, n, n)).to(device)
+    masked_xT = th.mul((1-masks), unmasked_xT) + th.mul(masks, ys)
+    masked_xt = masked_xT
+    for t in range((vpsde.N-1), 0, -1):
+        masked_xt = multiple_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masked_xt, masks, ys, t,
+                                                                   range_value, smooth_value, location_index, global_noise,
+                                                                   cell_size, n, center_longitudes, center_latitudes)
+
+    return masked_xt
+    
 
 def sample_unconditionally_multiple_calls(vpsde, score_model, device, mask, y, n,
                                           num_samples_per_call, calls, range_value,
@@ -176,6 +219,7 @@ def sample_unconditionally_multiple_calls(vpsde, score_model, device, mask, y, n
                                     diffusion_samples],
                                     dim = 0)
     return diffusion_samples
+
 
 def generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, n, increment):
 

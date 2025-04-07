@@ -649,6 +649,20 @@ def collect_boundary_masks(clong, clat, longitude_window, latitude_window, round
     return boundary_masks
 
 
+def collect_all_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size):
+
+    boundary_masks = np.zeros((0,n,n))
+    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
+    for i, clo in enumerate(clong):
+        print(i)
+        cla = clat[i]
+        window_matrix = return_only_spatial_window_coordinates_nonsquare_matrix(regular_gdf, (clo, cla), longitude_window,
+                                                                           latitude_window, rounding_digits, n, cell_size)
+        mask = (window_matrix[:,:,2:3]).reshape((1,n,n))
+        boundary_masks = np.concatenate([boundary_masks, mask], axis = 0)
+    return boundary_masks
+
+
 def return_monthly_data_across_redsea(center_longitude, center_latitude, dates, regular_gdf, longitude_window, latitude_window, cell_size, rounding_digits, n):
 
 
@@ -777,6 +791,7 @@ def match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_
             if(value_sum != 0):
                 window_matrix[i,j,2] = int(values)
                 window_matrix[i,j,3] = 1.
+
     return window_matrix
 
 
@@ -834,7 +849,7 @@ def return_monthly_maxima_window_matrix(location_index, center_longitudes, cente
 
 
 def return_yearly_maxima_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
-    yearly_matrix = np.log(np.load(home_folder + "masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy"))
+    yearly_matrix = np.log(np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy"))
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     yearly_window = np.zeros((n,n,31))
     mask = np.zeros((n,n))
@@ -849,7 +864,7 @@ def return_yearly_maxima_window_matrix(location_index, center_longitudes, center
     return yearly_window, mask
 
 def return_yearly_maxima_window_matrix_without_frechet(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
-    yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/yearly_maxima_" + residuals_type + "_one_tenth.npy")
+    yearly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/yearly_maxima_" + residuals_type + "_one_tenth.npy")
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     yearly_window = np.zeros((n,n,31))
     mask = np.zeros((n,n))
@@ -894,7 +909,7 @@ def frechet_transformation(idx, unique_index, residual_type, year_index):
 def return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
                                                                    cell_size, n, residuals_type):
 
-    yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy")
+    yearly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy")
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     yearly_window = np.zeros((n,n,31))
     mask = np.zeros((n,n))
@@ -940,3 +955,13 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
 
+rounding_digits = 2
+longitude_window = .9
+latitude_window = .9
+n = 20
+cell_size = .1
+centers = return_all_centers()
+clong = centers[0]
+clat = centers[1]
+bm = collect_all_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size)
+np.save("data/all_boundary_masks.npy", bm)
