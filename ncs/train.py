@@ -198,7 +198,7 @@ data_draws = 5
 epochs_per_data_draws = 10
 number_of_random_replicates = 32
 number_of_evaluation_random_replicates = 32
-number_of_masks_per_image = 200
+number_of_masks_per_image = 5
 number_of_evaluation_masks_per_image = 1
 #smaller p means less ones which means more observed values
 number_of_percentages = 5
@@ -213,7 +213,7 @@ range_boundary_start = .25
 range_boundary_end = .5
 eval_range_value = .4
 eval_smooth_value = 1.75
-number_of_parameters = 100
+number_of_parameters = 5
 number_of_evaluation_parameters = 5
 eval_parameters = produce_parameters_via_lhs_for_evaluation(epochs_per_data_draws, range_boundary_start, range_boundary_end,
                                                             smooth_boundary_end, smooth_boundary_end)
@@ -221,9 +221,9 @@ eval_range_values = eval_parameters[0]
 eval_smooth_values = eval_parameters[1]
 print(eval_smooth_values)
 spatial_process_type = "brown"
-score_model_path = "trained_score_models/vpsde/model3/model3_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_.25_.5_channel_mask.pth"
-loss_path = "trained_score_models/vpsde/model3/model3_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_.25_.5_channel_mask_loss.png"
-folder_name = "trained_score_models/vpsde/model3"
+score_model_path = "trained_score_models/vpsde/model4/model4_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_.25_.5_channel_mask.pth"
+loss_path = "trained_score_models/vpsde/model4/model4_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_.25_.5_channel_mask_loss.png"
+folder_name = "trained_score_models/vpsde/model4"
 torch.cuda.empty_cache()
 train(vpconfig, data_draws, epochs_per_data_draws,
                              number_of_percentages, range_boundary_start, range_boundary_end,

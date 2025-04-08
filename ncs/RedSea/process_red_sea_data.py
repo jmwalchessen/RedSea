@@ -954,14 +954,3 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
-
-rounding_digits = 2
-longitude_window = .9
-latitude_window = .9
-n = 20
-cell_size = .1
-centers = return_all_centers()
-clong = centers[0]
-clat = centers[1]
-bm = collect_all_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size)
-np.save("data/all_boundary_masks.npy", bm)

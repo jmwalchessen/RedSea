@@ -56,13 +56,12 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
 #global mask is (1000,4379)
 def apply_global_mask(window_matrix, global_mask, all_boundary_masks, n):
     
-    boundary_masks = np.load("data/boundary_locations.npy")
     mask = np.zeros((n,n))
     for i in range(n):
         for j in range(n):
             location_index = window_matrix[i,j,2]
             if(location_index != -1):
-                mask[i,j] = (global_mask[location_index] & all_boundary_masks[location_index,i,j]
+                mask[i,j] = float(int(global_mask[int(location_index)]) & int(all_boundary_masks[int(location_index),int(n/2),int(n/2)]))
 
     return mask
 
@@ -79,19 +78,20 @@ def process_maxima(yearly_maxima, year_index, n, padded_n):
     maxima = pad_array(maxima, n, padded_n)
     return maxima
 
-def produce_mask(window_matrix, global_mask, n, padded_n):
-    mask = apply_global_mask(window_matrix,global_mask,n)
+def produce_mask(window_matrix, global_mask, all_boundary_masks, n, padded_n):
+    mask = apply_global_mask(window_matrix,global_mask, all_boundary_masks, n)
     mask = pad_array(mask, n, padded_n)
     return mask
 
-def produce_y_and_mask(location_index, center_longitudes, center_latitudes, cell_size, n, padded_n, residuals_type, global_mask,
-                       year_index, device):
+def produce_y_and_mask(location_index, center_longitudes, center_latitudes, cell_size,
+                       n, padded_n, residuals_type, global_mask, year_index, device,
+                       all_boundary_masks):
 
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
                                                                    cell_size, n, residuals_type)
     yearly_maxima = maxima_and_mask[0]
-    mask = produce_mask(window_matrix,global_mask,n, padded_n)
+    mask = produce_mask(window_matrix,global_mask,all_boundary_masks, n, padded_n)
     maxima = process_maxima(yearly_maxima, year_index, n, padded_n)
     y = np.multiply(maxima, mask)
     mask = (torch.from_numpy(mask.reshape((1,1,padded_n,padded_n)))).float().to(device)
@@ -100,13 +100,14 @@ def produce_y_and_mask(location_index, center_longitudes, center_latitudes, cell
 
 
 def produce_ys_and_masks(location_index, center_longitudes, center_latitudes, cell_size, n,
-                         padded_n, residuals_type, global_mask, year_index, device, nrep):
+                         padded_n, residuals_type, global_mask, year_index, device, nrep,
+                         all_boundary_masks):
 
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
                                                                    cell_size, n, residuals_type)
     yearly_maxima = maxima_and_mask[0]
-    mask = produce_mask(window_matrix,global_mask,n, padded_n)
+    mask = produce_mask(window_matrix,global_mask,all_boundary_masks,n, padded_n)
     maxima = process_maxima(yearly_maxima, year_index, n, padded_n)
     y = np.multiply(maxima, mask)
     y = y.reshape((1,1,padded_n,padded_n))
@@ -140,7 +141,8 @@ def single_RS_ncs_per_location_and_year(location_index, nl_estimates, center_lon
 
 
 def mulitple_RS_ncs_per_location_and_year(location_index, aggregate_nl_estimates, center_longitudes, center_latitudes, global_noise,
-                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep):
+                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
+                                 all_boundary_masks):
 
     
     nl_estimate = aggregate_nl_estimates[location_index,:,]
@@ -149,7 +151,8 @@ def mulitple_RS_ncs_per_location_and_year(location_index, aggregate_nl_estimates
         return None
     else:
         ys_and_masks = produce_ys_and_masks(location_index, center_longitudes, center_latitudes, cell_size, n,
-                                                padded_n, residuals_type, global_mask, year_index, device, nrep)
+                                                padded_n, residuals_type, global_mask, year_index, device, nrep,
+                                                all_boundary_masks)
         ys = ys_and_masks[0]
         masks = ys_and_masks[1]
         ncs_images = multiple_posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model,
@@ -168,6 +171,7 @@ def multiple_RS_ncs_per_location_and_year_with_variables(location_index, nrep, d
     mean_nl_estimates = aggregate_nl_estimates(nl_estimates, "mean")
     center_longitudes = np.load("data/center_longitudes.npy")
     center_latitudes = np.load("data/center_latitudes.npy")
+    all_boundary_masks = np.load("data/all_boundary_masks.npy")
     year_index = 0
     n = 20
     beta_min = .1
@@ -182,7 +186,7 @@ def multiple_RS_ncs_per_location_and_year_with_variables(location_index, nrep, d
     padded_n = 24
     residuals_type = "residuals2"
     ncs_images = mulitple_RS_ncs_per_location_and_year(location_index, mean_nl_estimates, center_longitudes, center_latitudes, global_noise,
-                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep)
+                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep, all_boundary_masks)
     if(ncs_images != None):
         visualize_image(ncs_images[0,:,:,:].detach().cpu().numpy().reshape((padded_n,padded_n)), ("ncs_" + str(location_index) + ".png"))
     return ncs_images
@@ -229,14 +233,12 @@ def RS_NCS_data_generation_per_window(window_center):
     n = 20
     window_matrix = return_window_matrix(window_center, center_longitudes, center_latitudes, cell_size, n)
     location_indices = ((window_matrix[:,:,2]).reshape((n**2))).astype("int")
-    for i in range(0, n**2,4):
-
-        current_locations = location_indices[i:(i+4)]
-        for j in range(0,4):
-            current_device = "cuda:" + str(j)
-            if(current_locations[j] != -1):
-                print(current_locations[j])
-                RS_NCS_data_generation_per_location(current_locations[j], calls, reps_per_call, nrep, model_version, current_device)
+    for i in range(0, n**2):
+        current_location = location_indices[i]
+        if(current_location != -1):
+            print(current_location)
+            device = "cuda:0"
+            RS_NCS_data_generation_per_location(current_location, calls, reps_per_call, nrep, model_version, device)
 
 
 window_center = 1847
