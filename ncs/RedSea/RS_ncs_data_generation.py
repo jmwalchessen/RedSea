@@ -238,7 +238,7 @@ def RS_NCS_data_generation_per_window(window_center):
     n = 20
     window_matrix = return_window_matrix(window_center, center_longitudes, center_latitudes, cell_size, n)
     location_indices = ((window_matrix[:,:,2]).reshape((n**2))).astype("int")
-    for call in range(calls):
+    for call in range((calls+40),(calls+45)):
         global_noise = produce_multi_global_noise_across_timesteps(reps_per_call)
         for i in range(0, n**2):
             current_location = location_indices[i]
