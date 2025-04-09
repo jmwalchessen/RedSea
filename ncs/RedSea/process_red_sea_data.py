@@ -637,7 +637,7 @@ def visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder
 def collect_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size):
 
     boundary_masks = np.zeros((0,n,n))
-    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
+    regular_gdf = create_regular_grid_gdf(cell_size, "residuals2")
     for i, clo in enumerate(clong):
         print(i)
         cla = clat[i]
@@ -649,16 +649,14 @@ def collect_boundary_masks(clong, clat, longitude_window, latitude_window, round
     return boundary_masks
 
 
-def collect_all_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size):
+def collect_all_boundary_masks(center_longitudes, center_latitudes, n, cell_size):
 
     boundary_masks = np.zeros((0,n,n))
-    regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
-    for i, clo in enumerate(clong):
-        print(i)
-        cla = clat[i]
-        window_matrix = return_only_spatial_window_coordinates_nonsquare_matrix(regular_gdf, (clo, cla), longitude_window,
-                                                                           latitude_window, rounding_digits, n, cell_size)
-        mask = (window_matrix[:,:,2:3]).reshape((1,n,n))
+    regular_gdf = create_regular_grid_gdf(cell_size, "residuals2")
+    for location_index in range(center_longitudes.shape[0]):
+        window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+        mask = (window_matrix[:,:,3:4]).reshape((1,n,n))
+        mask[mask == -1] = 0.
         boundary_masks = np.concatenate([boundary_masks, mask], axis = 0)
     return boundary_masks
 
@@ -954,3 +952,12 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
+
+
+
+center_longitudes = np.load("data/center_longitudes.npy")
+center_latitudes = np.load("data/center_latitudes.npy")
+n = 20
+cell_size = .1
+bm = collect_all_boundary_masks(center_longitudes, center_latitudes, n, cell_size)
+np.save("data/all_boundary_masks.npy", bm)

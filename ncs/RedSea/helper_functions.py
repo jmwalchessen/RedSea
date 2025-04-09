@@ -6,13 +6,32 @@ from append_directories import *
 from process_red_sea_data import *
 
 
-def apply_global_noise(window_matrix, global_noise, n, t,nrep):
+def visualize_image(image, figname):
+
+    fig, ax = plt.subplots()
+    ax.imshow(image, vmin = -2, vmax = 6)
+    plt.savefig(figname)
+
+
+def visualize_mask(mask, figname):
+
+    fig, ax = plt.subplots()
+    ax.imshow(mask)
+    plt.savefig(figname)
+
+def return_index(long, lat, grid_longitudes, grid_latitudes):
+
+    index = np.argwhere((np.abs(grid_latitudes - lat) < .01) & (np.abs(grid_longitudes - long) < .01))
+    return index
+
+
+def apply_global_noise(window_matrix, global_noise, grid_longitudes, grid_latitudes, n, t,nrep):
 
     noise = np.zeros((nrep,1,n,n))
     for i in range(n):
         for j in range(n):
-            if(window_matrix[i,j,2] != -1):
-                noise[:,0,i,j] = global_noise[:,t,int(window_matrix[i,j,2])]    
+            index = return_index(window_matrix[i,j,0], window_matrix[i,j,1],grid_longitudes,grid_latitudes)
+            noise[:,0,i,j] = global_noise[:,t,index[0,0],index[0,1]]    
 
     noise = (th.from_numpy(noise)).float()
     return noise
@@ -102,13 +121,13 @@ def sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masked_xt, 
 
 def sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masked_xt, mask, y, t, num_samples,
                                          range_value, smooth_value, location_index, global_noise, cell_size, n, center_longitudes,
-                                         center_latitudes):
+                                         center_latitudes, grid_latitudes, grid_longitudes):
 
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     p_mean, p_variance = p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_xt, 
                                                                  mask, y, t, range_value, smooth_value)
     std = th.exp(0.5 * th.log(p_variance))
-    noise = (apply_global_noise(window_matrix, global_noise, n, t, 1)).to(device)
+    noise = (apply_global_noise(window_matrix, global_noise, grid_longitudes, grid_latitudes, n, t, 1)).to(device)
     #just to make sure that the masked values aren't perturbed by the noise, the variance should already be masked though
     masked_noise = th.mul((1-mask), noise)
     sample = p_mean + std*masked_noise
@@ -127,13 +146,14 @@ def multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, ma
 
 def multiple_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masked_xt, masks, ys, t,
                                                                    range_value, smooth_value, location_index, global_noise,
-                                                                   cell_size, n, center_longitudes, center_latitudes):
+                                                                   cell_size, n, center_longitudes, center_latitudes, grid_longitudes,
+                                                                   grid_latitudes):
 
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     p_mean, p_variance = multiple_p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_xt, masks, ys, t, range_value, smooth_value)
     std = th.exp(0.5 * th.log(p_variance))
     nrep = masks.shape[0]
-    noise = (apply_global_noise(window_matrix, global_noise, n, t, nrep)).to(device)
+    noise = (apply_global_noise(window_matrix, global_noise, grid_longitudes, grid_latitudes, n, t, nrep)).to(device)
     #just to make sure that the masked values aren't perturbed by the noise, the variance should already be masked though
     masked_noise = th.mul((1-masks), noise)
     sample = p_mean + std*masked_noise
@@ -190,16 +210,22 @@ def multiple_posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, 
 def multiple_posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masks,
                                                                              ys, n, num_samples, range_value,
                                                                              smooth_value, location_index, global_noise,
-                                                                             cell_size, center_longitudes, center_latitudes):
+                                                                             cell_size, center_longitudes, center_latitudes,
+                                                                             grid_longitudes, grid_latitudes):
 
     nrep = masks.shape[0]
     unmasked_xT = th.randn((nrep, 1, n, n)).to(device)
     masked_xT = th.mul((1-masks), unmasked_xT) + th.mul(masks, ys)
     masked_xt = masked_xT
     for t in range((vpsde.N-1), 0, -1):
+        if((t %100) == 0):
+            visualize_mask(masks[0,:,:,:].detach().cpu().numpy().reshape((n,n)), ("mask_" + str(t) + ".png"))
+            visualize_image(masked_xt[0,:,:,:].detach().cpu().numpy().reshape((n,n)), ("image_" + str(t) + ".png"))
+            visualize_image(ys[0,:,:,:].detach().cpu().numpy().reshape((n,n)), ("maxima_" + str(t) + ".png"))
         masked_xt = multiple_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device, masked_xt, masks, ys, t,
                                                                    range_value, smooth_value, location_index, global_noise,
-                                                                   cell_size, n, center_longitudes, center_latitudes)
+                                                                   cell_size, n, center_longitudes, center_latitudes, grid_longitudes,
+                                                                   grid_latitudes)
 
     return masked_xt
     

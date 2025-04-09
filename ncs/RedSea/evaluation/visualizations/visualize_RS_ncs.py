@@ -1,0 +1,56 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from append_directories import *
+eval_folder = append_directory(2)
+sys.path.append(eval_folder)
+from process_red_sea_data import *
+
+
+#global mask is (1000,4379)
+def apply_global_mask(window_matrix, global_mask, all_boundary_masks, n):
+    
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            location_index = window_matrix[i,j,2]
+            if(location_index != -1):
+                mask[i,j] = float(int(global_mask[int(location_index)]) & int(all_boundary_masks[int(location_index),int(n/2),int(n/2)]))
+
+    return mask
+
+
+def visualize_maxima_and_ncs_image(location_index, irep):
+
+    cell_size = .1
+    n = 20
+    padded_n = 24
+    year_index = 0
+    residuals_type = "residuals2"
+    model_version = "model2"
+    NCS_RS_folder = append_directory(3)
+    center_longitudes = np.load((NCS_RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((NCS_RS_folder + "/data/center_latitudes.npy"))
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    all_boundary_masks = np.load((NCS_RS_folder + "/data/all_boundary_masks.npy"))
+    global_mask = np.load((NCS_RS_folder + "/data/global_mask_0.05.npy"))
+    mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+    eval_folder = append_directory(2)
+    location_folder = (eval_folder + "/data/location_index_" + str(location_index))
+    ncs_images = np.load((location_folder + "/ncs_" + model_version + "_mean_nl_0_40.npy"))
+    maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes,
+                                                                            center_latitudes, cell_size, n,
+                                                                            residuals_type)
+    maxima = (maxima_and_mask[0])[:,:,year_index]
+    mask = maxima_and_mask[1]
+    fig, ax = plt.subplots(ncols = 3, figsize = (10,4))
+
+    ax[0].imshow(np.log(maxima), vmin = -2, vmax = 6)
+    ax[1].imshow(np.log(maxima), vmin = -2, vmax = 6, alpha = mask)
+    ax[2].imshow(ncs_images[irep,:,2:(n+2),2:(n+2)].reshape((n,n)), vmin = -2, vmax = 6, alpha = all_boundary_masks[location_index,:,:])
+    plt.savefig(("maxima_and_ncs_location_" + str(location_index) + "_" + str(irep) + ".png"))
+
+
+
+location_index = 948
+for irep in range(0,40):
+    visualize_maxima_and_ncs_image(location_index, irep)

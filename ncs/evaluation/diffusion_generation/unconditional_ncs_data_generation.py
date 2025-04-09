@@ -30,11 +30,22 @@ def generate_mask(p, n, padded_n):
     mask = th.nn.functional.pad(th.bernoulli(p*th.ones(n,n)), (pad_size,pad_size,pad_size,pad_size))
     return mask
 
-def generate_masks(p, n, padded_n, nmasks):
+def generate_boundary_mask(p, n, padded_n, all_boundary_masks, location_index):
 
-    masks = th.zeros((nmasks,1,padded_n,padded_n))
-    for i in range(nmasks):
-        masks[i,:,:,:] = (generate_mask(p,n, padded_n)).reshape((1,1,padded_n,padded_n))
+    boundary_mask = th.from_numpy(all_boundary_masks[location_index,:,:])
+    p_mask = th.bernoulli(p*th.ones(n,n))
+    mask = th.logical_and(p_mask,boundary_mask)
+    pad_size = int((padded_n - n)/2)
+    mask = th.nn.functional.pad(mask, (pad_size,pad_size,pad_size,pad_size))
+    return mask
+
+def generate_boundary_masks(p, n, padded_n, all_boundary_masks, nmasks):
+
+    number_of_locations = all_boundary_masks.shape[0]
+    location_indices = np.random.randint(0, number_of_locations, nmasks)
+    masks = np.zeros((nmasks,1,padded_n,padded_n))
+    for i,location_index in enumerate(location_indices):
+        masks[i,:,:,:] = (generate_boundary_mask(p,n,padded_n,all_boundary_masks,location_index)).reshape((1,1,padded_n,padded_n))
     return masks
 
 def generate_mask(p, n, padded_n):
@@ -43,6 +54,13 @@ def generate_mask(p, n, padded_n):
     mask = th.nn.functional.pad(th.bernoulli(p*th.ones(n,n)), (pad_size,pad_size,pad_size,pad_size))
     return mask
 
+def generate_masks(p, n, padded_n, nmasks):
+
+    masks = th.zeros((nmasks,1,padded_n,padded_n))
+    for i in range(nmasks):
+        masks[i,:,:,:] = (generate_mask(p,n, padded_n)).reshape((1,1,padded_n,padded_n))
+    return masks
+
 def generate_masks_with_percentage_interval(p_begin, p_end, n, padded_n, nmasks):
 
     masks = th.zeros((nmasks,1,padded_n,padded_n))
@@ -50,6 +68,18 @@ def generate_masks_with_percentage_interval(p_begin, p_end, n, padded_n, nmasks)
         p = float(np.round(((p_end-p_begin)*np.random.rand(1) + p_begin), decimals = 2))
         masks[i,:,:,:] = (generate_mask(p,n, padded_n)).reshape((1,1,padded_n,padded_n))
     return masks
+
+def generate_boundary_masks_with_percentage_interval(p_begin, p_end, n, padded_n, nmasks,
+                                                     all_boundary_masks):
+
+    number_of_locations = all_boundary_masks.shape[0]
+    location_indices = np.random.randint(0, number_of_locations, nmasks)
+    masks = th.zeros((nmasks,1,padded_n,padded_n))
+    for i, location_index in enumerate(location_indices):
+        p = float(np.round(((p_end-p_begin)*np.random.rand(1) + p_begin), decimals = 2))
+        masks[i,:,:,:] = (generate_boundary_mask(p,n, padded_n, all_boundary_masks, location_index)).reshape((1,1,padded_n,padded_n))
+    return masks
+
 
 def generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, n, increment):
 
@@ -209,4 +239,63 @@ def generate_unconditional_ncs_images_multi_with_variables():
                                             number_of_replicates, p_begin, p_end, padded_n, increment)
 
 
-generate_unconditional_ncs_images_multi_with_variables()
+def generate_unconditional_boundary_ncs_images(vpsde, n, range_value, smooth_value, model_name,
+                                      model_version, number_of_replicates, p_begin, p_end,
+                                      padded_n, increment, all_boundary_masks):
+
+    device = "cuda:0"
+    seed_value = int(np.random.randint(0,10000))
+    brimages = generate_brown_resnick_process(range_value, smooth_value, seed_value,
+                                               number_of_replicates, padded_n, increment)
+    masks = generate_boundary_masks_with_percentage_interval(p_begin, p_end, n, padded_n, number_of_replicates,
+                                                             all_boundary_masks)
+    masks = masks.float()
+    brimages = (th.from_numpy(np.log(brimages))).float()
+    score_model = load_score_model("brown", (model_version + "/" + model_name), "eval")
+    ys = return_observed_values(masks, brimages, number_of_replicates, padded_n)
+    ys = ys.float().to(device)
+    masks = masks.to(device)
+    brimages = brimages.to(device)
+    ncs_images = multiple_posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, device,
+                                                                         masks, ys, padded_n, range_value,
+                                                                         smooth_value)
+    return ncs_images
+
+
+def generate_unconditional_boundary_ncs_images_multi(vpsde, model_name, model_version, n, range_values, smooth_values,
+                                                  number_of_replicates, p_begin, p_end, padded_n, increment,
+                                                  all_boundary_masks):
+
+    for i, range_value in enumerate(range_values):
+        ncs_file = ("data/unconditional/" + model_version + "/unconditional_boundary_" + model_version +
+                    "_ncs_images_range_" + str(range_value) + "_smooth_" + str(smooth_values[i]) + "_p_" 
+                    + str(p_begin) + "_" + str(p_end) + "_" + str(number_of_replicates) + ".npy")
+        ncs_images = generate_unconditional_boundary_ncs_images(vpsde, n, range_value, smooth_values[i], model_name,
+                                                       model_version, number_of_replicates, p_begin, p_end,
+                                                       padded_n, increment, all_boundary_masks)
+        ncs_images = ncs_images.detach().cpu().numpy()
+        np.save(ncs_file,ncs_images)
+
+
+def generate_unconditional_boundary_ncs_images_multi_with_variables():
+
+    p_begin = .01
+    p_end = .1
+    beta_min = .1
+    beta_max = 20
+    N = 1000
+    range_values = [.75,.95,.95,.55,.55]
+    smooth_values = [1.75,1.55,1.95,1.95,1.55]
+    model_version = "model1"
+    model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
+    ncs_folder = append_directory(3)
+    all_boundary_masks = np.load((ncs_folder + "/RedSea/data/all_boundary_masks.npy"))
+    vpsde = load_sde(beta_min, beta_max, N)
+    number_of_replicates = 50
+    n = 20
+    padded_n = 24
+    increment = .1
+    generate_unconditional_boundary_ncs_images_multi(vpsde, model_name, model_version, n, range_values, smooth_values,
+                                            number_of_replicates, p_begin, p_end, padded_n, increment, all_boundary_masks)
+
+generate_unconditional_boundary_ncs_images_multi_with_variables()

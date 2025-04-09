@@ -2,37 +2,34 @@ import numpy as np
 import torch
 
 
+def produce_multi_global_noise_per_timestep(nrep):
 
-def produce_global_noise_per_timestep(number_of_locations):
-
+    cell_size = .1
+    center_longitudes = np.load("data/center_longitudes.npy")
+    center_latitudes = np.load('data/center_latitudes.npy')
+    max_long = np.max(center_longitudes)
+    max_lat = np.max(center_latitudes)
+    min_long = np.min(center_longitudes)
+    min_lat = np.min(center_latitudes)
+    grid_longitudes = np.arange(min_long, max_long, step = cell_size)
+    nlong = grid_longitudes.shape[0]
+    grid_latitudes = np.arange(min_lat, max_lat, step = cell_size)
+    nlat = grid_latitudes.shape[0]
     global_noise = np.random.normal(loc = 0, scale = 1,
-                                    size = number_of_locations)
+                                    size = nrep*nlong*nlat)
+    global_noise = global_noise.reshape((nrep,nlat,nlong))
     return global_noise
 
-def produce_multi_global_noise_per_timestep(number_of_locations, nrep):
-
-    global_noise = np.random.normal(loc = 0, scale = 1,
-                                    size = nrep*number_of_locations)
-    global_noise = global_noise.reshape((nrep,number_of_locations))
-    return global_noise
-
-def produce_global_noise_across_timesteps():
-
-    number_of_locations = 4379
-    N = 1000
-    gns = np.zeros((N,number_of_locations))
-    for t in range(N):
-        gns[t,:] = produce_global_noise_per_timestep(number_of_locations)
-    return gns
 
 
 def produce_multi_global_noise_across_timesteps(nrep):
 
-    number_of_locations = 4379
+    nlong = (np.load("data/grid_longitudes.npy")).shape[1]
+    nlat = (np.load("data/grid_longitudes.npy")).shape[0]
     N = 1000
-    gns = np.zeros((nrep,N,number_of_locations))
+    gns = np.zeros((nrep,N,nlat,nlong))
     for t in range(N):
-        gns[:,t,:] = produce_multi_global_noise_per_timestep(number_of_locations, nrep)
+        gns[:,t,:,:] = produce_multi_global_noise_per_timestep(nrep)
     return gns
 
 def produce_global_mask(p):
@@ -42,3 +39,20 @@ def produce_global_mask(p):
     np.save(("data/global_mask_" + str(p) + ".npy"), global_mask)
 
 
+
+def produce_grid():
+
+    cell_size = .1
+    center_longitudes = np.load("data/center_longitudes.npy")
+    center_latitudes = np.load('data/center_latitudes.npy')
+    max_long = np.max(center_longitudes)
+    max_lat = np.max(center_latitudes)
+    min_long = np.min(center_longitudes)
+    min_lat = np.min(center_latitudes)
+    grid_longitudes = np.arange(min_long, max_long, step = cell_size)
+    nlong = grid_longitudes.shape[0]
+    grid_latitudes = np.arange(min_lat, max_lat, step = cell_size)
+    nlat = grid_latitudes.shape[0]
+    grid_longs, grid_lats = np.meshgrid(grid_longitudes,grid_latitudes)
+    np.save("data/grid_longitudes.npy", grid_longs)
+    np.save("data/grid_latitudes.npy", grid_lats)

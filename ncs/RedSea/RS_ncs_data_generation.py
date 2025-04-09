@@ -119,34 +119,38 @@ def produce_ys_and_masks(location_index, center_longitudes, center_latitudes, ce
     return y, mask
 
 
-def single_RS_ncs_per_location_and_year(location_index, nl_estimates, center_longitudes, center_latitudes, global_noise,
-                  global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type):
+def RS_ncs_per_location_and_year(location_index, nl_estimates, center_longitudes, center_latitudes, global_noise,
+                  global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
+                  all_boundary_masks):
 
     nl_estimate = nl_estimates[location_index,:,]
     score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
     y_and_mask = produce_y_and_mask(location_index, center_longitudes,
                                     center_latitudes, cell_size, n,
                                     padded_n, residuals_type, global_mask,
-                                    year_index, device)
+                                    year_index, device, all_boundary_masks)
     y = y_and_mask[0]
     mask = y_and_mask[1]
-    num_samples = 1
-    ncs_image = posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model,
+    ncs_images = posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model,
                                                                                 device, mask,
-                                                                                y, padded_n, num_samples,
+                                                                                y, padded_n, nrep,
                                                                                 nl_estimate[0], nl_estimate[1],
                                                                                 location_index, global_noise, cell_size,
                                                                                 center_longitudes, center_latitudes)
-    return ncs_image
+    visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
+    visualize_mask(all_boundary_masks.reshape((n,n)), ("boundary_mask_" + str(location_index) + ".png"))
+    visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
+    return ncs_images
 
 
-def mulitple_RS_ncs_per_location_and_year(location_index, aggregate_nl_estimates, center_longitudes, center_latitudes, global_noise,
+def multiple_RS_ncs_per_location_and_year(location_index, aggregate_nl_estimates, center_longitudes, center_latitudes, global_noise,
                                  global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
-                                 all_boundary_masks):
+                                 all_boundary_masks, grid_longitudes, grid_latitudes):
 
     
     nl_estimate = aggregate_nl_estimates[location_index,:,]
     score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
+    
     if(score_model == None):
         return None
     else:
@@ -160,24 +164,27 @@ def mulitple_RS_ncs_per_location_and_year(location_index, aggregate_nl_estimates
                                                                                     ys, padded_n, nrep,
                                                                                     nl_estimate[0], nl_estimate[1],
                                                                                     location_index, global_noise, cell_size,
-                                                                                    center_longitudes, center_latitudes)
+                                                                                    center_longitudes, center_latitudes,
+                                                                                    grid_longitudes, grid_latitudes)
         visualize_mask(masks[0,:,:,:].detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
+        visualize_mask(all_boundary_masks[location_index,:,:].reshape((n,n)), ("boundary_mask_" + str(location_index) + ".png"))
         visualize_image(ys[0,:,:,:].detach().cpu().numpy().reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
         return ncs_images
 
-def multiple_RS_ncs_per_location_and_year_with_variables(location_index, nrep, device):
+def multiple_RS_ncs_per_location_and_year_with_variables(location_index, nrep, device, global_noise):
 
     nl_estimates = load_nl_estimates()
     mean_nl_estimates = aggregate_nl_estimates(nl_estimates, "mean")
     center_longitudes = np.load("data/center_longitudes.npy")
     center_latitudes = np.load("data/center_latitudes.npy")
     all_boundary_masks = np.load("data/all_boundary_masks.npy")
+    grid_longitudes = np.load("data/grid_longitudes.npy")
+    grid_latitudes = np.load("data/grid_latitudes.npy")
     year_index = 0
     n = 20
     beta_min = .1
     beta_max = 20
     N = 1000
-    global_noise = produce_multi_global_noise_across_timesteps(nrep)
     global_mask = np.load("data/global_mask_0.05.npy")
     vpsde = load_sde(beta_min, beta_max, N)
     cell_size = .1
@@ -185,9 +192,11 @@ def multiple_RS_ncs_per_location_and_year_with_variables(location_index, nrep, d
     n = 20
     padded_n = 24
     residuals_type = "residuals2"
-    ncs_images = mulitple_RS_ncs_per_location_and_year(location_index, mean_nl_estimates, center_longitudes, center_latitudes, global_noise,
-                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep, all_boundary_masks)
+    ncs_images = multiple_RS_ncs_per_location_and_year(location_index, mean_nl_estimates, center_longitudes, center_latitudes, global_noise,
+                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep, all_boundary_masks,
+                                 grid_longitudes, grid_latitudes)
     if(ncs_images != None):
+        print(ncs_images[0,0,0,:])
         visualize_image(ncs_images[0,:,:,:].detach().cpu().numpy().reshape((padded_n,padded_n)), ("ncs_" + str(location_index) + ".png"))
     return ncs_images
     
@@ -205,27 +214,23 @@ def visualize_mask(mask, figname):
     ax.imshow(mask)
     plt.savefig(figname)
 
-def RS_NCS_data_generation_per_location(location_index, calls, reps_per_call, nrep, model_version, device):
+def RS_NCS_data_generation_per_location(location_index, reps_per_call, call, model_version, device, global_noise):
 
     padded_n = 24
-    ncs_images = np.zeros((0,1,padded_n,padded_n))
-    for call in range(calls):
-        current_ncs_images = (multiple_RS_ncs_per_location_and_year_with_variables(location_index, reps_per_call, device))
-        if(current_ncs_images != None):
-            current_ncs_images = current_ncs_images.detach().cpu().numpy()
-            ncs_images = np.concatenate([ncs_images, current_ncs_images], axis = 0)
-
-    location_folder = ("evaluation/data/location_index_" + str(location_index))
-    if not os.path.exists(location_folder):
-        os.makedirs(location_folder)
-    np.save(location_folder + "/ncs_" + model_version + "_mean_nl_" + str(nrep) + ".npy", ncs_images)
+    ncs_images = (multiple_RS_ncs_per_location_and_year_with_variables(location_index, reps_per_call, device, global_noise))
+    if(ncs_images != None):
+        ncs_images = ncs_images.detach().cpu().numpy()
+        location_folder = ("evaluation/data/location_index_" + str(location_index))
+        if not os.path.exists(location_folder):
+            os.makedirs(location_folder)
+        np.save((location_folder + "/ncs_" + model_version + "_mean_nl_" + str(call) + "_" + str(reps_per_call) + ".npy"), ncs_images)
 
 
 def RS_NCS_data_generation_per_window(window_center):
 
-    calls = 2
-    reps_per_call = 2
-    nrep = 4
+    calls = 20
+    reps_per_call = 50
+    nrep = 1000
     model_version = "model2"
     center_longitudes = np.load("data/center_longitudes.npy")
     center_latitudes = np.load("data/center_latitudes.npy")
@@ -233,12 +238,14 @@ def RS_NCS_data_generation_per_window(window_center):
     n = 20
     window_matrix = return_window_matrix(window_center, center_longitudes, center_latitudes, cell_size, n)
     location_indices = ((window_matrix[:,:,2]).reshape((n**2))).astype("int")
-    for i in range(0, n**2):
-        current_location = location_indices[i]
-        if(current_location != -1):
-            print(current_location)
-            device = "cuda:0"
-            RS_NCS_data_generation_per_location(current_location, calls, reps_per_call, nrep, model_version, device)
+    for call in range(calls):
+        global_noise = produce_multi_global_noise_across_timesteps(reps_per_call)
+        for i in range(0, n**2):
+            current_location = location_indices[i]
+            if(current_location != -1):
+                print(current_location)
+                device = "cuda:0"
+                RS_NCS_data_generation_per_location(current_location, reps_per_call, call, model_version, device, global_noise)
 
 
 window_center = 1847
