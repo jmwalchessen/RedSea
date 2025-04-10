@@ -10,9 +10,9 @@ def produce_calibration_data_with_variables():
 
     range_scalar = 2.
     smooth_scalar = 1.99
-    number_of_reps = 1
+    number_of_reps = 10
     n = 20
-    number_of_parameters = 500
+    number_of_parameters = 1000
     number_of_masks = 50
     cell_size = .1
     number_of_evaluation_reps = 1

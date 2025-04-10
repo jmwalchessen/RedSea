@@ -4,6 +4,7 @@ from append_directories import *
 eval_folder = append_directory(2)
 sys.path.append(eval_folder)
 from process_red_sea_data import *
+import os
 
 
 #global mask is (1000,4379)
@@ -33,10 +34,10 @@ def visualize_maxima_and_ncs_image(location_index, irep):
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
     all_boundary_masks = np.load((NCS_RS_folder + "/data/all_boundary_masks.npy"))
     global_mask = np.load((NCS_RS_folder + "/data/global_mask_0.05.npy"))
-    mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+    global_boundary_mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
     eval_folder = append_directory(2)
     location_folder = (eval_folder + "/data/location_index_" + str(location_index))
-    ncs_images = np.load((location_folder + "/ncs_" + model_version + "_mean_nl_0_40.npy"))
+    ncs_images = np.load((location_folder + "/ncs_" + model_version + "_mean_nl_0_50.npy"))
     maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes,
                                                                             center_latitudes, cell_size, n,
                                                                             residuals_type)
@@ -45,12 +46,16 @@ def visualize_maxima_and_ncs_image(location_index, irep):
     fig, ax = plt.subplots(ncols = 3, figsize = (10,4))
 
     ax[0].imshow(np.log(maxima), vmin = -2, vmax = 6)
-    ax[1].imshow(np.log(maxima), vmin = -2, vmax = 6, alpha = mask)
+    ax[1].imshow(np.log(maxima), vmin = -2, vmax = 6, alpha = global_boundary_mask)
     ax[2].imshow(ncs_images[irep,:,2:(n+2),2:(n+2)].reshape((n,n)), vmin = -2, vmax = 6, alpha = all_boundary_masks[location_index,:,:])
-    plt.savefig(("maxima_and_ncs_location_" + str(location_index) + "_" + str(irep) + ".png"))
+    location_folder = ("figures/location_" + str(location_index))
+    if not os.path.exists(location_folder):
+        os.makedirs(location_folder)
+
+    plt.savefig((location_folder + "/maxima_and_ncs_location_" + str(location_index) + "_" + str(irep) + ".png"))
 
 
 
-location_index = 948
+location_index = 1665
 for irep in range(0,40):
     visualize_maxima_and_ncs_image(location_index, irep)

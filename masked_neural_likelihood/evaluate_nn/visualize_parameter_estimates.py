@@ -183,13 +183,12 @@ def visualize_multi_calibrated_parameters_red_sea_map():
         plt.clf()
 
 
-def visualize_smooth_per_fixed_range(fixed_smooth):
+def visualize_range_per_fixed_smooth(fixed_smooth, model_version):
 
 
     n = 20
     image_name = str(n) + "_by_" + str(n)
     total_years = 31
-    model_version = "model1"
     data_folder = "data/one_tenth/" + image_name + "/" + model_version + "/parameter_estimates"
     nl_differences = np.load((data_folder + "/calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + ".npy"))
     ranges_fixed_smooth = np.load((data_folder + "/calibrated_nl_ranges_fixed_smooth_" + str(fixed_smooth) + ".npy"))
@@ -203,23 +202,6 @@ def visualize_smooth_per_fixed_range(fixed_smooth):
         gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
         gdf.columns = ["range", "geometry"]
         ax = gdf.plot(column = gdf.columns[0], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0, vmax = 2)
-        fig = ax.get_figure()
-        #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
-        #plt.autoscale(False)
-        #ax.axis("off")
-        cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
-        sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=0,
-                                                                    vmax=2))
-        # fake up the array of the scalar mappable. Urgh...
-        sm._A = []
-        fig.colorbar(sm, cax=cax)
-        plt.savefig("visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/" + gdf.columns[0] + "_calibrated_nl_fixed_smooth_" + str(fixed_smooth) + "_" + date_type + "_maxima_" + residual_type + "_one_tenth_across_red_sea.png")
-        plt.clf()
-        
-        df = pd.DataFrame(data = nl_differences[:,year_index])
-        gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
-        gdf.columns = ["range", "geometry"]
-        ax = gdf.plot(column = gdf.columns[0], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0., vmax = 2.)
         fig = ax.get_figure()
         #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
         #plt.autoscale(False)
@@ -245,7 +227,7 @@ def visualize_smooth_per_fixed_range(fixed_smooth):
         #ax.axis("off")
         cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
         sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=0,
-                                                                    vmax=10))
+                                                                    vmax=5))
         # fake up the array of the scalar mappable. Urgh...
         sm._A = []
         fig.colorbar(sm, cax=cax)
@@ -255,21 +237,77 @@ def visualize_smooth_per_fixed_range(fixed_smooth):
         df = pd.DataFrame(data = nl_differences[:,year_index])
         gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
         gdf.columns = ["range", "geometry"]
-        ax = gdf.plot(column = gdf.columns[0], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0., vmax = 10.)
+        ax = gdf.plot(column = gdf.columns[0], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0., vmax = 5.)
         fig = ax.get_figure()
         #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
         #plt.autoscale(False)
         #ax.axis("off")
         cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
         sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=0,
-                                                                    vmax=10))
+                                                                    vmax=5))
         # fake up the array of the scalar mappable. Urgh...
         sm._A = []
         fig.colorbar(sm, cax=cax)
         plt.savefig("visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/year_" + str(year_index) + "_" + gdf.columns[0] + "_calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + "_" + date_type + "_maxima_" + residual_type + "_one_tenth_across_red_sea.png")
         plt.clf()
 
+
+def visualize_mean_range_per_fixed_smooth(fixed_smooth, model_version):
+
+
+    model_version = "model2"
+    n = 20
+    image_name = str(n) + "_by_" + str(n)
+    total_years = 31
+    data_folder = "data/one_tenth/" + image_name + "/" + model_version + "/parameter_estimates"
+    nl_differences = np.mean(np.load((data_folder + "/calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + ".npy")), axis = 1)
+    ranges_fixed_smooth = np.mean(np.load((data_folder + "/calibrated_nl_ranges_fixed_smooth_" + str(fixed_smooth) + ".npy")), axis = 1)
+    residual_type = "residuals2"
+    date_type = "yearly"
+    centers = return_all_centers()
+
+    df = pd.DataFrame(data = ranges_fixed_smooth)
+    gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
+    gdf.columns = ["range", "geometry"]
+    ax = gdf.plot(column = gdf.columns[0], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0, vmax = 2)
+    fig = ax.get_figure()
+    #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
+    #plt.autoscale(False)
+    #ax.axis("off")
+    cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
+    sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=0,
+                                                                vmax=2))
+    # fake up the array of the scalar mappable. Urgh...
+    sm._A = []
+    fig.colorbar(sm, cax=cax)
+    plt.savefig("visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/mean_" + gdf.columns[0] + "_calibrated_nl_fixed_smooth_" + str(fixed_smooth) + "_" + date_type + "_maxima_" + residual_type + "_one_tenth_across_red_sea.png")
+    plt.clf()
+
     
-visualize_parameters_red_sea_map()
-visualize_mean_parameters_red_sea_map()
-visualize_median_parameters_red_sea_map()
+
+    df = pd.DataFrame(data = nl_differences)
+    gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
+    gdf.columns = ["range", "geometry"]
+    ax = gdf.plot(column = gdf.columns[0], figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0, vmax = 2)
+    fig = ax.get_figure()
+    #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
+    #plt.autoscale(False)
+    #ax.axis("off")
+    cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
+    sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=0,
+                                                                vmax=2))
+    # fake up the array of the scalar mappable. Urgh...
+    sm._A = []
+    fig.colorbar(sm, cax=cax)
+    plt.savefig("visualizations/" + image_name + "/" + model_version + "/RedSea/parameter_estimates/mean_calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + "_" + date_type + "_maxima_" + residual_type + "_one_tenth_across_red_sea.png")
+    plt.clf()
+
+
+model_version = "model2"
+fs = [round(.1*i,1) for i in range(16,20)]
+for fixed_smooth in fs:
+    print(fixed_smooth)
+    visualize_range_per_fixed_smooth(fixed_smooth, model_version)
+    visualize_mean_range_per_fixed_smooth(fixed_smooth, model_version)
+    
+   

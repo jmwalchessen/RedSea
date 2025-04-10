@@ -221,8 +221,17 @@ def classify_calibration_data(images, parameters, masks, classifier_name, device
     images_and_masks = np.concatenate([images,masks], axis = 1)
     images_and_masks = (torch.from_numpy(images_and_masks)).float().to(device)
     parameters = (torch.from_numpy(parameters)).float().to(device)
-    predicted_probabilities = classifier.forward(images_and_masks, parameters)
+    nrep = parameters.shape[0]
+    batch_split = 100
+    images_and_masks_list = torch.split(images_and_masks, batch_split, dim = 0)
+    parameters_list = torch.split(parameters, batch_split, dim = 0)
+    predicted_probabilities = torch.zeros((0,1))
+    for i in range(len(parameters_list)):
+        results = classifier.forward(images_and_masks_list[i], parameters_list[i])
+        predicted_probabilities = torch.cat([predicted_probabilities, results.detach().cpu()], dim = 0)
+    predicted_probabilities = predicted_probabilities.reshape((nrep,1))
     predicted_classes = produce_classes(predicted_probabilities)
+    predicted_classes = predicted_classes.reshape((nrep,1))
     return predicted_probabilities, predicted_classes
 
 

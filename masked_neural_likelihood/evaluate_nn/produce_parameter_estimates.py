@@ -122,7 +122,7 @@ def produce_parameter_estimates_per_fixed_value(fixed_smooth):
     increment = .05
     m = 40
     number_of_locations = 4379
-    model_version = "model1"
+    model_version = "model2"
 
     image_folder = str(n) + "_by_" + str(n)
     data_folder = "data/one_tenth/" + image_folder + "/" + model_version
@@ -135,7 +135,7 @@ def produce_parameter_estimates_per_fixed_value(fixed_smooth):
     for location_index in range(number_of_locations):
 
         #number of locations,years,40,40
-        calibrated_nl_surfaces = np.load((data_folder + "/gumbel_transformed_yearly_maxima_residuals2_calibrated_nl_surfaces_location_" + str(location_index) + ".npy"))
+        calibrated_nl_surfaces = np.log(np.load((data_folder + "/gumbel_transformed_yearly_maxima_residuals2_calibrated_nl_surfaces_location_" + str(location_index) + ".npy")))
         mx_index = np.argwhere(possible_smooths == fixed_smooth)
         for year_index in range(total_years):
             calibrated_nl_per_smooth = (calibrated_nl_surfaces[year_index,:,mx_index]).reshape((m))
@@ -149,5 +149,14 @@ def produce_parameter_estimates_per_fixed_value(fixed_smooth):
     np.save((data_folder + "/parameter_estimates/calibrated_nl_ranges_fixed_smooth_" + str(fixed_smooth) + ".npy"), ranges_per_fixed_smooth)
 
 
-produce_nl_parameter_estimates_across_locations_with_variables()
-produce_nl_parameter_estimates_per_multiple_fields_across_locations_with_variables()
+produce_parameter_estimates_per_fixed_value(1.5)
+produce_parameter_estimates_per_fixed_value(1.6)
+produce_parameter_estimates_per_fixed_value(1.7)
+produce_parameter_estimates_per_fixed_value(1.8)
+produce_parameter_estimates_per_fixed_value(1.9)
+produce_parameter_estimates_per_fixed_value(1.)
+produce_parameter_estimates_per_fixed_value(1.1)
+produce_parameter_estimates_per_fixed_value(1.2)
+produce_parameter_estimates_per_fixed_value(1.3)
+produce_parameter_estimates_per_fixed_value(1.4)
+produce_parameter_estimates_per_fixed_value(.5)

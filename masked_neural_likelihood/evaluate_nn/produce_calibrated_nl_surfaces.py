@@ -164,7 +164,7 @@ def evaluate_yearly_real_images_per_location_optimized_all_years(version_type, i
 
 def evaluate_yearly_real_images_per_location_with_variables(location_index, visualize, residuals_type):
 
-    version_type = "model1"
+    version_type = "model2"
     increment = .05
     range_number = 40
     smooth_number = 40
@@ -177,7 +177,7 @@ def evaluate_yearly_real_images_across_locations_with_variables():
 
     visualize = True
     n = 20
-    model_version = "model1"
+    model_version = "model2"
     residuals_type = "residuals2"
     location_indices = [i for i in range(4500)]
     for location_index in location_indices:
@@ -186,4 +186,3 @@ def evaluate_yearly_real_images_across_locations_with_variables():
         np.save("data/one_tenth/" + str(n) + "_by_" + str(n) + "/" + model_version + "/gumbel_transformed_yearly_maxima_" + str(residuals_type) + "_calibrated_nl_surfaces_location_" + str(location_index) + ".npy", calibrated_nl_surfaces)
 
 
-evaluate_yearly_real_images_across_locations_with_variables()
