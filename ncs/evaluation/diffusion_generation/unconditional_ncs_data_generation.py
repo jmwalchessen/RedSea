@@ -284,14 +284,10 @@ def generate_unconditional_boundary_ncs_images_multi_with_variables():
     beta_min = .1
     beta_max = 20
     N = 1000
-    range_values = [1.,1.5,1.5,1.,1.25]
-    smooth_values = [1.,1.,1.5,1.5,1.25]
-    model_version = "model8"
-    model_name = "model8_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
-    range_values = [1.5,2.,2.,1.5,1.75]
+    range_values = [.5,1.,1.,.5,.75]
     smooth_values = [.5,.5,1.,1.,.75]
-    model_version = "model14"
-    model_name = "model14_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_1.4_2_channel_mask.pth"
+    model_version = "model12"
+    model_name = "model12_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.4_1.1_channel_mask.pth"
     ncs_folder = append_directory(3)
     all_boundary_masks = np.load((ncs_folder + "/RedSea/data/all_boundary_masks.npy"))
     vpsde = load_sde(beta_min, beta_max, N)
