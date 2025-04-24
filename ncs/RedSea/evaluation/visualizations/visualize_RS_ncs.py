@@ -55,7 +55,35 @@ def visualize_maxima_and_ncs_image(location_index, irep):
     plt.savefig((location_folder + "/maxima_and_ncs_location_" + str(location_index) + "_" + str(irep) + ".png"))
 
 
+def visualize_maxima_and_moving_window_ncs_image(location_index, year_index, irep):
 
-location_index = 1665
-for irep in range(0,40):
-    visualize_maxima_and_ncs_image(location_index, irep)
+    cell_size = .1
+    n = 20
+    nrep = 500
+    NCS_RS_folder = append_directory(3)
+    eval_folder = append_directory(2)
+    center_longitudes = np.load((NCS_RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((NCS_RS_folder + "/data/center_latitudes.npy"))
+    all_boundary_masks = np.load((NCS_RS_folder + "/data/all_boundary_masks.npy"))
+    global_mask = np.load((NCS_RS_folder + "/data/global_mask_0.05.npy"))
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    global_boundary_mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+    residuals_type = "residuals2"
+    ncs_images = np.load((eval_folder + "/moving_window/data/location_index_" + str(location_index) + 
+                          "/moving_window_ncs_model2_" + str(location_index) + "_year_" + str(year_index) + "_" +str(nrep) + ".npy"))
+    maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes,
+                                                                            center_latitudes, cell_size, n,
+                                                                            residuals_type)
+    maxima = (maxima_and_mask[0])[:,:,year_index]
+    fig, ax = plt.subplots(ncols = 3, figsize = (10,4))
+
+    ax[0].imshow(np.log(maxima), vmin = -2, vmax = 6)
+    ax[1].imshow(np.log(maxima), vmin = -2, vmax = 6, alpha = global_boundary_mask)
+    ax[2].imshow(ncs_images[irep,:,:].reshape((n,n)), vmin = -2, vmax = 6, alpha = all_boundary_masks[location_index,:,:])
+    figname = ((eval_folder + "/moving_window/figures/location_index_" + str(location_index) + "/moving_window_ncs_" + str(location_index) + "_" + str(irep) + ".png"))
+    plt.savefig(figname)
+
+location_index = 1847
+year_index = 0
+for irep in range(0,500,10):
+    visualize_maxima_and_moving_window_ncs_image(location_index, year_index, irep)

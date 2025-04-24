@@ -954,3 +954,23 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
 
 
+def produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variables(year_index):
+
+
+    number_of_locations = 4379
+    center_longitudes = np.load("data/center_longitudes.npy")
+    center_latitudes = np.load("data/center_latitudes.npy")
+    cell_size = .1
+    n = 20
+    residuals_type = "residuals2"
+    maximas = np.zeros((n,n,number_of_locations))
+    
+    for location_index in range(number_of_locations):
+        maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
+                                                                   cell_size, n, residuals_type)
+        maximas[:,:,location_index] = (maxima_and_mask[0])[:,:,year_index]
+
+    np.save("data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy", maximas)
+
+
+produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variables(0)
