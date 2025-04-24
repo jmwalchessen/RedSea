@@ -102,7 +102,7 @@ def visualize_mean_parameters_red_sea_map():
     centers = return_all_centers()
     df = pd.DataFrame(data = mean_parameter_estimates)
     mins = [0.,1.5]
-    maxs = [1.4,2.]
+    maxs = [1.,2.]
     gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
     gdf.columns = ["range", "smooth", "geometry"]
     for i in range(0,2):
@@ -303,11 +303,4 @@ def visualize_mean_range_per_fixed_smooth(fixed_smooth, model_version):
     plt.clf()
 
 
-model_version = "model2"
-fs = [round(.1*i,1) for i in range(16,20)]
-for fixed_smooth in fs:
-    print(fixed_smooth)
-    visualize_range_per_fixed_smooth(fixed_smooth, model_version)
-    visualize_mean_range_per_fixed_smooth(fixed_smooth, model_version)
-    
-   
+visualize_mean_parameters_red_sea_map()

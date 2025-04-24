@@ -173,6 +173,8 @@ def convert_geopandas_dataframe_to_regular_grid(gdf, regular_cell):
     regular_gdf = gpd.sjoin(gdf, regular_cell, how='left', op='within')
     return regular_gdf
 
+    
+
 """
 def plot_gdf_data_with_grid(gdf, date):
 
@@ -954,3 +956,5 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
+
+
