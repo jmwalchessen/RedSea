@@ -36,18 +36,53 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
     range_estimate = nl_estimate[0]
     smooth_estimate = nl_estimate[1]
 
-    if(((range_estimate > .5) & (range_estimate < 1.))):
-        if((smooth_estimate > 1.5)):
+    if((smooth_estimate >= 1.5)):
+        if(((range_estimate >= .5) & (range_estimate < 1.))):
             model_version = "model1"
             model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
-
-    elif((range_estimate > 1.) & (range_estimate < 1.5)):
-        if((smooth_estimate > 1.5)):
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model2"
             model_name = "model2_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1_1.5_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
+        else:
+            score_model = None
 
+    elif((smooth_estimate < 1.5) & (smooth_estimate >= 1.)):
+        if((range_estimate >= .5) & (range_estimate < 1.)):
+            model_version = "model7"
+            model_name = "model7_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.4_1.1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model8"
+            model_name = "model8_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.5)):
+            model_version = "model9"
+            model_name = "model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+    elif((smooth_estimate < 1.) & (smooth_estimate >= .5)):
+        if((range_estimate >= .5) & (range_estimate < 1.)):
+            model_version = "model12"
+            model_name = "model12_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.4_1.1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model13"
+            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        elif((range_estimate >= 1.5)):
+            model_version = "model13"
+            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        else:
+            score_model = None
+        
     else:
         score_model = None
 

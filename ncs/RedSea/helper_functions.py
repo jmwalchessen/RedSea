@@ -54,12 +54,12 @@ def load_score_model(model_version, model_name, mode, device):
     return score_model
 
 def load_sde(beta_min, beta_max, N):
-    ncs_folder = append_directory(2)
+    ncs_folder = ((append_directory(2)).split("/RedSea/evaluation"))[0]
+    print(ncs_folder)
     sys.path.append(ncs_folder)
     import sde_lib
     sdevp = sde_lib.VPSDE(beta_min=beta_min, beta_max=beta_max, N=N)
     return sdevp
-
 
 
 def p_mean_and_variance_from_score_via_mask(vpsde, score_model, device, masked_xt, mask, y, t,

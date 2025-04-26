@@ -679,6 +679,15 @@ def return_all_centers():
     clat = allcoords[:,1].tolist()
     return clong, clat
 
+def return_all_centers_with_variables(cell_size, data_type):
+
+    rounding_digits = 2
+    regular_gdf = create_regular_grid_gdf(cell_size, data_type)
+    allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
+    clong = allcoords[:,0].tolist()
+    clat = allcoords[:,1].tolist()
+    return clong, clat
+
 def return_monthly_data_across_redsea_with_variables(center_longitude, center_latitude):
 
     longitude_window = .7

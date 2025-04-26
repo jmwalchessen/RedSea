@@ -157,13 +157,35 @@ def create_regular_pt_grid(gdf, cell_size):
 
 def create_regular_grid(gdf, cell_size):
 
+    rounding_digit = 2
     xmin, ymin, xmax, ymax= gdf.total_bounds
     grid_cells = []
-    for x0 in np.arange(xmin, xmax+cell_size, cell_size ):
+    print(xmin)
+    print(ymin)
+    for x0 in np.arange(xmin, xmax+cell_size, cell_size):
         for y0 in np.arange(ymin, ymax+cell_size, cell_size):
             # bounds
-            x1 = x0-cell_size
-            y1 = y0+cell_size
+            x0 = round(x0,rounding_digit)
+            y0 = round(y0, rounding_digit)
+            x1 = round(x0-cell_size,rounding_digit)
+            y1 = round(y0+cell_size,rounding_digit)
+            grid_cells.append( shapely.geometry.box(x0, y0, x1, y1)  )
+    regular_cell = gpd.GeoDataFrame(grid_cells, columns=['geometry'], crs="EPSG:4326")
+    return regular_cell
+
+
+def create_large_scale_regular_grid(gdf, cell_size, large_cell_size):
+
+    rounding_digit = 2
+    xmin, ymin, xmax, ymax= gdf.total_bounds
+    grid_cells = []
+    for x0 in np.arange(xmin, xmax, large_cell_size):
+        for y0 in np.arange(ymin, ymax, large_cell_size):
+            # bounds
+            x0 = round(x0,rounding_digit)
+            y0 = round(y0, rounding_digit)
+            x1 = round(x0-cell_size,rounding_digit)
+            y1 = round(y0+cell_size,rounding_digit)
             grid_cells.append( shapely.geometry.box(x0, y0, x1, y1)  )
     regular_cell = gpd.GeoDataFrame(grid_cells, columns=['geometry'], crs="EPSG:4326")
     return regular_cell
@@ -199,6 +221,13 @@ def create_regular_grid_gdf(cell_size, data_type):
 
     gdf = create_geopandas_dataframe(data_type)
     regular_grid = create_regular_grid(gdf, cell_size)
+    regular_gdf = gpd.sjoin(regular_grid, gdf, how = 'inner')
+    return regular_gdf
+
+def create_large_scale_regular_grid_gdf(cell_size, large_cell_size, data_type):
+
+    gdf = create_geopandas_dataframe(data_type)
+    regular_grid = create_large_scale_regular_grid(gdf, cell_size, large_cell_size)
     regular_gdf = gpd.sjoin(regular_grid, gdf, how = 'inner')
     return regular_gdf
 
@@ -683,6 +712,16 @@ def return_all_centers():
     clat = allcoords[:,1].tolist()
     return clong, clat
 
+
+def return_all_large_scale_centers(cell_size, large_cell_size, data_type):
+
+    rounding_digits = 2
+    regular_gdf =create_large_scale_regular_grid_gdf(cell_size, large_cell_size, data_type)
+    allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
+    clong = allcoords[:,0].tolist()
+    clat = allcoords[:,1].tolist()
+    return clong, clat
+
 def return_monthly_data_across_redsea_with_variables(center_longitude, center_latitude):
 
     longitude_window = .7
@@ -804,6 +843,15 @@ def return_window_matrix(location_index, center_longitudes, center_latitudes, ce
     window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
     return window_matrix
 
+
+def return_large_scale_to_small_scale_window_matrix(location_index, large_center_longitudes, large_center_latitudes,
+                                                    center_longitudes, center_latitudes, cell_size, n):
+
+    window_center = (large_center_longitudes[location_index], large_center_latitudes[location_index])
+    spatial_coordinates = populate_spatial_coordinates(window_center, cell_size, n)
+    window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
+    return window_matrix
+
 def return_unique_monthly_maxima():
 
     monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/monthly_maxima_residuals1_one_tenth.npy")
@@ -913,6 +961,25 @@ def return_yearly_maxima_window_matrix_with_frechet_transformation(location_inde
 
     yearly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy")
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    yearly_window = np.zeros((n,n,31))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            if(idx == -1):
+                yearly_window[i,j,:] = np.nan
+            else:
+                yearly_window[i,j,:] = yearly_matrix[idx,:]
+                mask[i,j] = window_matrix[i,j,3]
+    return yearly_window, mask
+
+def return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(location_index, center_longitudes, center_latitudes,
+                                                                               large_center_longitudes, large_center_latitudes,
+                                                                               cell_size, n, residuals_type):
+
+    yearly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_" + residuals_type + "_maxima_one_tenth.npy")
+    window_matrix = return_large_scale_to_small_scale_window_matrix(location_index, large_center_longitudes, large_center_latitudes,
+                                                    center_longitudes, center_latitudes, cell_size, n)
     yearly_window = np.zeros((n,n,31))
     mask = np.zeros((n,n))
     for i in range(n):

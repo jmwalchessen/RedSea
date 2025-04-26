@@ -3,9 +3,83 @@ import numpy as np
 import matplotlib.pyplot as plt
 from append_directories import *
 import sys
+import os
 eval_folder = append_directory(2)
+RS_ncs_folder = append_directory(3)
 sys.path.append(eval_folder)
 from process_red_sea_data import *
+sys.path.append(RS_ncs_folder)
+from helper_functions import *
+
+def pad_array(m, n, padded_n):
+
+    pad_size = int((padded_n-n)/2)
+    m = np.pad(m, ((pad_size,pad_size),(pad_size,pad_size)))
+    return m
+
+def process_maxima(yearly_maxima, year_index, n, padded_n):
+
+    maxima = np.log(yearly_maxima[:,:,year_index])
+    maxima[np.isnan(maxima)] = 0.
+    maxima = pad_array(maxima, n, padded_n)
+    return maxima
+
+def load_score_model_from_nl_estimate(nl_estimate, mode, device):
+
+    range_estimate = nl_estimate[0]
+    smooth_estimate = nl_estimate[1]
+
+    if((smooth_estimate >= 1.5)):
+        if(((range_estimate >= .5) & (range_estimate < 1.))):
+            model_version = "model1"
+            model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model2"
+            model_name = "model2_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1_1.5_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        else:
+            score_model = None
+
+    elif((smooth_estimate < 1.5) & (smooth_estimate >= 1.)):
+        if((range_estimate >= .5) & (range_estimate < 1.)):
+            model_version = "model7"
+            model_name = "model7_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.4_1.1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model8"
+            model_name = "model8_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.5)):
+            model_version = "model9"
+            model_name = "model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+    elif((smooth_estimate < 1.) & (smooth_estimate >= .5)):
+        if((range_estimate >= .5) & (range_estimate < 1.)):
+            model_version = "model12"
+            model_name = "model12_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.4_1.1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model13"
+            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        elif((range_estimate >= 1.5)):
+            model_version = "model13"
+            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        else:
+            score_model = None
+        
+    else:
+        score_model = None
+
+    return score_model
 
 
 def produce_near_far_mask(p_near,p_far,n):
@@ -20,9 +94,121 @@ def produce_near_far_mask(p_near,p_far,n):
     mask[:,int(3*n/4):n] = far_mask[:,int(3*n/4):n]
     return mask
 
-def produce_near_far_mask_with_boundary(p_near,p_far,n, boundary_mask):
+def produce_near_far_mask_with_boundary(p_near,p_far,n,boundary_mask):
 
     near_far_mask = produce_near_far_mask(p_near,p_far,n)
     return torch.logical_and(near_far_mask, boundary_mask)
 
-def return_window_matrices_from_
+def large_scale_map(cell_size, large_cell_size, residuals_type):
+    
+    centers = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
+    print(len(centers[0]))
+    df = pd.DataFrame(data = np.random.random(len(centers[0])))
+    gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
+    gdf.columns = ["random", "geometry"]
+    ax = gdf.plot(column = "random", figsize = (10,10), markersize = 5, cmap = "viridis", vmin = 0, vmax = 1)
+    fig = ax.get_figure()
+    #im = gdf.boundary.plot(ax=ax, facecolor="none", edgecolor='grey', markersize = .01)
+    #plt.autoscale(False)
+    #ax.axis("off")
+    cax = fig.add_axes([0.9, 0.1, 0.03, 0.8])
+    sm = plt.cm.ScalarMappable(cmap='viridis', norm=plt.Normalize(vmin=0.,
+                                                                    vmax=1.))
+    # fake up the array of the scalar mappable. Urgh...
+    sm._A = []
+    fig.colorbar(sm, cax=cax)
+    plt.savefig("visualizations/large_scale_map_" + str(large_cell_size) + ".png")
+    plt.clf()
+
+def process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
+                            large_center_latitudes, cell_size, n, residuals_type, near_far_mask,
+                            all_boundary_masks, padded_n, year_index, device):
+    
+
+    maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(location_index, center_longitudes, center_latitudes,
+                                                                               large_center_longitudes, large_center_latitudes,
+                                                                               cell_size, n, residuals_type)
+    maxima = maxima_and_mask[0]
+    boundary_mask = torch.from_numpy(all_boundary_masks[location_index,:,:])
+    mask = torch.logical_and(near_far_mask, boundary_mask)
+    mask = pad_array(mask, n, padded_n)
+    maxima = process_maxima(maxima, year_index, n, padded_n)
+    y = np.multiply(maxima, mask)
+    mask = (torch.from_numpy(mask.reshape((1,1,padded_n,padded_n)))).float().to(device)
+    y = torch.from_numpy(y.reshape((1,1,padded_n,padded_n))).float().to(device)
+    return y, mask
+
+
+def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes, center_latitudes,
+                                 large_center_longitudes, large_center_latitudes, near_far_mask,
+                                 year_index, vpsde, device, cell_size, mode, n, padded_n,
+                                 residuals_type, nrep, all_boundary_masks):
+
+    score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
+    if score_model is None:
+        return None
+    else:
+        maxima_and_mask = process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
+                                large_center_latitudes, cell_size, n, residuals_type, near_far_mask,
+                                all_boundary_masks, padded_n, year_index, device)
+        y = maxima_and_mask[0]
+        mask = maxima_and_mask[1]
+        ncs_images = posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, mask, y,
+                                                                    padded_n, nrep, nl_estimate[0],
+                                                                    nl_estimate[1])
+        visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
+        visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
+        return ncs_images
+
+
+
+def RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
+          residuals_type, nl_type, alpha = None):
+
+
+    RS_folder = append_directory(5)
+    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+    large_coords = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
+    large_center_longitudes = large_coords[0]
+    large_center_latitudes = large_coords[1]
+    coords = return_all_centers()
+    center_longitudes = coords[0]
+    center_latitudes = coords[1]
+    near_far_mask = produce_near_far_mask(p_near, p_far, n)
+    np.save(("data/" + nl_type + "/near_" + str(p_near) + "_far_" + str(p_far) + ".npy"), near_far_mask)
+    number_of_locations = len(large_center_latitudes)
+    device = "cuda:0"
+    all_boundary_masks = np.load((RS_ncs_folder + "/data/all_boundary_masks.npy"))
+    large_coords_list = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
+    large_center_longitudes = large_coords_list[0]
+    large_center_latitudes = large_coords_list[1]
+    mode = "eval"
+    nrep = 2
+    vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
+    for location_index in range(number_of_locations):
+        ncs_images = RS_ncs_per_location_and_year(location_index, nl_estimates[location_index,:], center_longitudes, center_latitudes,
+                                                  large_center_longitudes, large_center_latitudes,
+                                                  near_far_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
+                                                  all_boundary_masks)
+        if ncs_images is not None:
+            location_folder = ("data/" + nl_type + "/location_index_" + str(location_index))
+            if(os.path.exists((location_folder))==False):
+                os.makedirs(location_folder)
+            np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(nrep) + ".png"), ncs_images)
+
+        
+        
+
+
+year_index = 0
+large_cell_size = .5
+cell_size = .1
+n = 20
+padded_n = 24
+residuals_type = "residuals2"
+p_near = .02
+p_far = .05
+nl_type = "mean"
+large_scale_map(cell_size, large_cell_size, residuals_type)
+RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
+          residuals_type, nl_type, alpha = None)
