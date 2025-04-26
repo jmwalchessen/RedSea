@@ -39,7 +39,7 @@ def apply_global_noise(window_matrix, global_noise, grid_longitudes, grid_latitu
 #get trained score model
 def load_score_model(model_version, model_name, mode, device):
 
-    ncs_folder = append_directory(2)
+    ncs_folder = ((append_directory(2)).split("/RedSea/evaluation"))[0]
     sys.path.append(ncs_folder)
     from models import ncsnpp
     from configs.vp import ncsnpp_config
