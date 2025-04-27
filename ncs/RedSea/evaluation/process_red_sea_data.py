@@ -852,6 +852,7 @@ def return_large_scale_to_small_scale_window_matrix(location_index, large_center
     window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
     return window_matrix
 
+
 def return_unique_monthly_maxima():
 
     monthly_matrix = np.load(home_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/monthly_maxima_residuals1_one_tenth.npy")
@@ -1023,5 +1024,7 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
+
+
 
 

@@ -327,6 +327,47 @@ def return_spatial_window_coordinates_via_all_points(all_longitudes, all_latitud
     window_coordinates = np.unique(window_coordinates, axis = 0)
     return window_coordinates
 
+def return_large_scale_to_small_scale_window_matrix(location_index, large_center_longitudes, large_center_latitudes,
+                                                    center_longitudes, center_latitudes, cell_size, n):
+
+    window_center = (large_center_longitudes[location_index], large_center_latitudes[location_index])
+    spatial_coordinates = populate_spatial_coordinates(window_center, cell_size, n)
+    window_matrix = match_indices_to_coordinates(spatial_coordinates, center_longitudes, center_latitudes, n)
+    return window_matrix
+
+
+def create_large_scale_regular_grid(gdf, cell_size, large_cell_size):
+
+    rounding_digit = 2
+    xmin, ymin, xmax, ymax= gdf.total_bounds
+    grid_cells = []
+    for x0 in np.arange(xmin, xmax, large_cell_size):
+        for y0 in np.arange(ymin, ymax, large_cell_size):
+            # bounds
+            x0 = round(x0,rounding_digit)
+            y0 = round(y0, rounding_digit)
+            x1 = round(x0-cell_size,rounding_digit)
+            y1 = round(y0+cell_size,rounding_digit)
+            grid_cells.append( shapely.geometry.box(x0, y0, x1, y1)  )
+    regular_cell = gpd.GeoDataFrame(grid_cells, columns=['geometry'], crs="EPSG:4326")
+    return regular_cell
+
+def create_large_scale_regular_grid_gdf(cell_size, large_cell_size, data_type):
+
+    gdf = create_geopandas_dataframe(data_type)
+    regular_grid = create_large_scale_regular_grid(gdf, cell_size, large_cell_size)
+    regular_gdf = gpd.sjoin(regular_grid, gdf, how = 'inner')
+    return regular_gdf
+
+def return_all_large_scale_centers(cell_size, large_cell_size, data_type):
+
+    rounding_digits = 2
+    regular_gdf =create_large_scale_regular_grid_gdf(cell_size, large_cell_size, data_type)
+    allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
+    clong = allcoords[:,0].tolist()
+    clat = allcoords[:,1].tolist()
+    return clong, clat
+
 def return_values_per_spatial_polygon(spatial_polygon):
 
     values = spatial_polygon.values[2:]
@@ -982,4 +1023,11 @@ def produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variabl
     np.save("data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy", maximas)
 
 
-produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variables(0)
+cell_size = .1
+large_cell_size = .5
+data_type = "residuals2"
+large_coords = return_all_large_scale_centers(cell_size, large_cell_size, data_type)
+clong = large_coords[0]
+clat = large_coords[1]
+np.save("data/center_longitudes_.5_cell_size.npy", clong)
+np.save("data/center_latitudes_.5_cell_size.npy", clat)

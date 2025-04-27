@@ -15,18 +15,6 @@ def log_transformation(images):
 
     return images
 
-def generate_brown_resnick_process(range_value, smooth_value, number_of_replicates, seed_value, n, increment):
-
-    subprocess.run(["Rscript", "brown_resnick_data_generation.R", str(round(range_value, 2)),
-                    str(smooth_value), str(number_of_replicates), str(seed_value), str(n**2),
-                    str(increment)],
-                    check = True, capture_output = True, text = False)
-    images = np.load("temporary_brown_resnick_samples.npy")
-    os.remove("temporary_brown_resnick_samples.npy")
-    images = images.reshape((number_of_replicates,1,n,n))
-    return images
-
-
 
 def generate_brown_resnick_process_multiple_parameters(cell_size, number_of_replicates, n, image_file_name, parameter_file_name,
                                                        number_of_parameters):

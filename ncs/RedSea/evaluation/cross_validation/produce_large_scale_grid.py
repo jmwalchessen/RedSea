@@ -102,6 +102,7 @@ def produce_near_far_mask_with_boundary(p_near,p_far,n,boundary_mask):
 def large_scale_map(cell_size, large_cell_size, residuals_type):
     
     centers = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
+    print(len(centers[0]))
     df = pd.DataFrame(data = np.random.random(len(centers[0])))
     gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
     gdf.columns = ["random", "geometry"]
@@ -248,10 +249,68 @@ def RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far
             
 
 
-        
+def check_large_small_scale_windows(large_location_index):
+
+    cell_size = .1
+    large_cell_size = .5
+    residuals_type = "residuals2"
+    coords = return_all_centers()
+    center_longitudes = coords[0]
+    center_latitudes = coords[1]
+    large_coords_list = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
+    large_center_longitudes = large_coords_list[0]
+    large_center_latitudes = large_coords_list[1]
+    n = 20
+
+    small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
+                                                large_center_longitudes, large_center_latitudes)
+
+    window_matrix1 = return_large_scale_to_small_scale_window_matrix(large_location_index, large_center_longitudes, large_center_latitudes,
+                                                    center_longitudes, center_latitudes, cell_size, n)
+    
+    window_matrix2 = return_window_matrix(small_location_index, center_longitudes, center_latitudes, cell_size, n)
+    return (np.sum(window_matrix1[:,:,2] == window_matrix2[:,:,2]))
+
+
+def visualize_maxima_large_to_small_scale(large_location_index):
+
+    cell_size = .1
+    large_cell_size = .5
+    residuals_type = "residuals2"
+    padded_n = 24
+    device = "cuda:0"
+    near_far_mask = torch.from_numpy(np.load("data/mask1/near_0.02_far_0.05_mask.npy"))
+    RS_folder = append_directory(3)
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    n = 20
+    year_index = 0
+    small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
+                                                                       large_center_longitudes, large_center_latitudes)
+    maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
+                                                                               large_center_longitudes, large_center_latitudes,
+                                                                               cell_size, n, residuals_type)
+    maxima_and_mask1 = return_yearly_maxima_window_matrix_with_frechet_transformation(small_location_index, center_longitudes, center_latitudes,
+                                                                   cell_size, n, residuals_type)
+    maxima = np.log((maxima_and_mask[0])[:,:,year_index])
+    maxima1 = np.log((maxima_and_mask1[0])[:,:,year_index])
+    maxima_and_mask2 = process_maxima_and_mask(large_location_index, center_longitudes, center_latitudes, large_center_longitudes,
+                            large_center_latitudes, cell_size, n, residuals_type, near_far_mask,
+                            all_boundary_masks, padded_n, year_index, device)
+    maxima2 = ((maxima_and_mask2[2]).reshape((padded_n,padded_n)))[2:22,2:22]
+    fig, ax = plt.subplots(ncols = 3, nrows = 1)
+    ax[0].imshow(maxima, vmin = -2., vmax = 6.)
+    ax[1].imshow(maxima1, vmin = -2., vmax = 6.)
+    ax[2].imshow(maxima2, vmin = -2., vmax =6.)
+    plt.show()
+
         
 
 
+""""
 year_index = 0
 large_cell_size = .5
 cell_size = .1
@@ -269,4 +328,9 @@ near_far_mask = produce_near_far_mask(p_near, p_far, n)
 #near_far_mask = np.load("data/mask2/near_0.05_far_0.02_mask.npy")
 np.save(("data/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
 RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
-          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)
+          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)"""
+
+cell_size = .1
+large_cell_size = .3
+residuals_type = "residuals2"
+large_scale_map(cell_size, large_cell_size, residuals_type)
