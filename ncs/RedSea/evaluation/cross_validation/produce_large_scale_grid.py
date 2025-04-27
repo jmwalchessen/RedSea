@@ -187,12 +187,9 @@ def convert_large_to_small_scale_location_index(large_location_index, center_lon
     
     long = large_center_longitudes[large_location_index]
     lat = large_center_latitudes[large_location_index]
-    print(long)
-    print(lat)
-    print(center_longitudes[0:10])
-    print(center_latitudes[0:10])
-    long_tf = np.array(center_longitudes == long)
-    lat_tf = np.array(center_latitudes == lat)
+    long_tf = np.array(np.abs(np.array(center_longitudes) - long) < .01)
+    lat_tf = np.array(np.abs(np.array(center_latitudes)- lat) < .01)
+    print(lat_tf)
     value_sum = np.sum(np.logical_and(long_tf,lat_tf))
     print(value_sum)
     values = np.arange(len(center_longitudes))[np.logical_and(long_tf,lat_tf)]
@@ -221,18 +218,17 @@ def RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
     large_center_longitudes = large_coords_list[0]
     large_center_latitudes = large_coords_list[1]
     number_of_locations = len(large_center_latitudes)
-    print(number_of_locations)
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
     for large_scale_location_index in range(number_of_locations):
-        print("total locations")
-        print(number_of_locations)
+        print("large scale location")
         print(large_scale_location_index)
         small_scale_location_index = convert_large_to_small_scale_location_index(large_scale_location_index,
                                                                                  center_longitudes,
                                                                                  center_latitudes,
                                                                                  large_center_longitudes,
                                                                                  large_center_latitudes)
+        print("small location index")
         print(small_scale_location_index)
         ncs_images_and_maxima = RS_ncs_per_location_and_year(large_scale_location_index, nl_estimates[small_scale_location_index,:], center_longitudes, center_latitudes,
                                                   large_center_longitudes, large_center_latitudes,
@@ -249,8 +245,8 @@ def RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
             ncs_images = ncs_images.detach().cpu().numpy()
             np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(nrep) + ".png"), ncs_images)
             irep = 0
-            boundary_mask = all_boundary_masks[location_index,:,:]
-            visualize_maxima_and_moving_window_ncs_image(location_index, year_index, irep, near_far_mask,
+            boundary_mask = all_boundary_masks[small_scale_location_index,:,:]
+            visualize_maxima_and_moving_window_ncs_image(large_scale_location_index, year_index, irep, near_far_mask,
                                                  boundary_mask, maxima, ncs_images, nl_type)
 
         
