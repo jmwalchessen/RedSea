@@ -143,14 +143,15 @@ def unpad_array(images, n, padded_n):
     return images[:,:,pad_size:(n+pad_size),pad_size:(n+pad_size)]
 
 
-def visualize_maxima_and_moving_window_ncs_image(location_index, year_index, irep, near_far_mask,
-                                                 boundary_mask, maxima, ncs_images, nl_type):
+def visualize_maxima_and_ncs_image(location_index, year_index, irep, near_far_mask,
+                                   boundary_mask, maxima, ncs_images, nl_type):
 
     n = 20
     mask = np.logical_and(boundary_mask, near_far_mask)
     ncs_images = unpad_array(ncs_images, n, padded_n)
     fig, ax = plt.subplots(ncols = 3, figsize = (10,4))
-
+    pad_size = int((padded_n-n)/2)
+    maxima = maxima[pad_size:(n+pad_size),pad_size:(n+pad_size)]
     ax[0].imshow(maxima, vmin = -2, vmax = 6, alpha = boundary_mask)
     ax[1].imshow(maxima, vmin = -2, vmax = 6, alpha = mask)
     ax[2].imshow(ncs_images[irep,:,:].reshape((n,n)), vmin = -2, vmax = 6, alpha = boundary_mask)
@@ -178,7 +179,8 @@ def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes,
                                                                     padded_n, nrep, nl_estimate[0],
                                                                     nl_estimate[1])
         visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
-        visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
+        visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("masked_maxima_" + str(location_index) + ".png"))
+        visualize_image(maxima.reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
         return ncs_images, maxima
 
 
@@ -189,17 +191,15 @@ def convert_large_to_small_scale_location_index(large_location_index, center_lon
     lat = large_center_latitudes[large_location_index]
     long_tf = np.array(np.abs(np.array(center_longitudes) - long) < .01)
     lat_tf = np.array(np.abs(np.array(center_latitudes)- lat) < .01)
-    print(lat_tf)
     value_sum = np.sum(np.logical_and(long_tf,lat_tf))
-    print(value_sum)
     values = np.arange(len(center_longitudes))[np.logical_and(long_tf,lat_tf)]
     if(value_sum != 0):
         return int(values)
     else:
         return -1
 
-def RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
-          residuals_type, nl_type, nrep, alpha = None):
+def RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
+          residuals_type, nl_type, nrep, call, mask_number, alpha = None):
 
 
     RS_folder = append_directory(5)
@@ -210,8 +210,6 @@ def RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
     coords = return_all_centers()
     center_longitudes = coords[0]
     center_latitudes = coords[1]
-    near_far_mask = produce_near_far_mask(p_near, p_far, n)
-    np.save(("data/" + nl_type + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
     device = "cuda:0"
     all_boundary_masks = np.load((RS_ncs_folder + "/data/all_boundary_masks.npy"))
     large_coords_list = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
@@ -221,33 +219,34 @@ def RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
     for large_scale_location_index in range(number_of_locations):
-        print("large scale location")
-        print(large_scale_location_index)
         small_scale_location_index = convert_large_to_small_scale_location_index(large_scale_location_index,
                                                                                  center_longitudes,
                                                                                  center_latitudes,
                                                                                  large_center_longitudes,
                                                                                  large_center_latitudes)
-        print("small location index")
-        print(small_scale_location_index)
         ncs_images_and_maxima = RS_ncs_per_location_and_year(large_scale_location_index, nl_estimates[small_scale_location_index,:], center_longitudes, center_latitudes,
                                                   large_center_longitudes, large_center_latitudes,
-                                                  near_far_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
+                                                  torch.from_numpy(near_far_mask), year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
                                                   all_boundary_masks)
     
         if ncs_images_and_maxima is not None:
             ncs_images = ncs_images_and_maxima[0]
             maxima = ncs_images_and_maxima[1]
-            location_folder = ("data/" + nl_type + "/location_index_" + str(location_index))
+            if alpha is not None:
+                location_folder = ("data/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
+            else:
+                location_folder = ("data/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
             if(os.path.exists((location_folder))==False):
                 os.makedirs(location_folder)
 
             ncs_images = ncs_images.detach().cpu().numpy()
-            np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(nrep) + ".png"), ncs_images)
+            np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
             irep = 0
             boundary_mask = all_boundary_masks[small_scale_location_index,:,:]
-            visualize_maxima_and_moving_window_ncs_image(large_scale_location_index, year_index, irep, near_far_mask,
-                                                 boundary_mask, maxima, ncs_images, nl_type)
+            #visualize_maxima_and_ncs_image(large_scale_location_index, year_index, irep, near_far_mask,
+                                                 #boundary_mask, maxima, ncs_images, nl_type)
+            
+
 
         
         
@@ -259,10 +258,15 @@ cell_size = .1
 n = 20
 padded_n = 24
 residuals_type = "residuals2"
-p_near = .02
-p_far = .05
+p_near = .05
+p_far = .02
 nl_type = "mean"
-nrep = 2
-large_scale_map(cell_size, large_cell_size, residuals_type)
-RS_CV(year_index, large_cell_size, cell_size, n, padded_n, p_near, p_far,
-          residuals_type, nl_type, nrep, alpha = None)
+alpha = .5
+nrep = 500
+call = 0
+mask_number = 1
+near_far_mask = produce_near_far_mask(p_near, p_far, n)
+#near_far_mask = np.load("data/mask2/near_0.05_far_0.02_mask.npy")
+np.save(("data/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
+RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
+          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)
