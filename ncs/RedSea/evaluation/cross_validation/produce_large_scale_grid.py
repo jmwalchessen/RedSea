@@ -234,9 +234,9 @@ def RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far
             ncs_images = ncs_images_and_maxima[0]
             maxima = ncs_images_and_maxima[1]
             if alpha is not None:
-                location_folder = ("data/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
+                location_folder = ("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
             else:
-                location_folder = ("data/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
+                location_folder = ("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
             if(os.path.exists((location_folder))==False):
                 os.makedirs(location_folder)
 
@@ -310,27 +310,24 @@ def visualize_maxima_large_to_small_scale(large_location_index):
         
 
 
-""""
+
 year_index = 0
-large_cell_size = .5
+large_cell_size = .3
 cell_size = .1
 n = 20
 padded_n = 24
 residuals_type = "residuals2"
 p_near = .05
 p_far = .02
-nl_type = "mean"
-alpha = .5
+nl_type = "fixed"
+alpha = 1.8
 nrep = 500
 call = 0
-mask_number = 1
+mask_number = 2
 near_far_mask = produce_near_far_mask(p_near, p_far, n)
 #near_far_mask = np.load("data/mask2/near_0.05_far_0.02_mask.npy")
-np.save(("data/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
+np.save(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
+near_far_mask = np.load(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_"  + str(p_near) + "_far_" + str(p_far) + "_mask.npy"))
 RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
-          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)"""
+          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)
 
-cell_size = .1
-large_cell_size = .3
-residuals_type = "residuals2"
-large_scale_map(cell_size, large_cell_size, residuals_type)
