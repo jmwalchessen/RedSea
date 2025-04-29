@@ -1024,10 +1024,10 @@ def produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variabl
 
 
 cell_size = .1
-large_cell_size = .5
+large_cell_size = .3
 data_type = "residuals2"
 large_coords = return_all_large_scale_centers(cell_size, large_cell_size, data_type)
 clong = large_coords[0]
 clat = large_coords[1]
-np.save("data/center_longitudes_.5_cell_size.npy", clong)
-np.save("data/center_latitudes_.5_cell_size.npy", clat)
+np.save("data/center_longitudes_.3_cell_size.npy", clong)
+np.save("data/center_latitudes_.3_cell_size.npy", clat)
