@@ -351,7 +351,7 @@ produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cel
     mask <- combine_mask(near_far_mask, boundary_mask, n)
     RS_folder <- (strsplit(getwd(), "/ncs/RedSea")[[1]])[1]
     nl_estimates_file <- paste(paste(paste(RS_folder, "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth",
-                               sep = "/"), as.character(alpha), sep = "_"), "npy", sep = ".")
+                               sep = "/"), "1.0", sep = "_"), "npy", sep = ".")
     nl_estimates <- np$load(nl_estimates_file)
     range <- mean(nl_estimates[small_location_index,])
     print(range)
@@ -364,7 +364,7 @@ produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cel
     np$save(mask_file_name, mask)
     np$save(ref_image_name, log(maxima))
     condsim_file_name <- "univariate_lcs_nugget_1e1_500"
-    current_condsim_file_name <- paste(paste(paste(paste(paste(mask_folder, "fixed/alpha", sep = "/"), as.character(alpha), sep = "_"),
+    current_condsim_file_name <- paste(paste(paste(paste(paste(mask_folder, "fixed/alpha", sep = "/"), "1.0", sep = "_"),
                                              "location_index", sep = "/"), as.character(large_location_index), sep = "_"), condsim_file_name,
                                                     sep = "/")
     produce_local_conditional_simulation_for_multiple_pixels(center_index, n, range, smooth, nugget, cov_mod, mask_file_name,
@@ -400,7 +400,7 @@ produce_fixed_smooth_local_conditional_simulation_per_location_index_with_variab
     RS_folder <- (strsplit(getwd(), "/ncs/RedSea")[[1]])[1]
     nl_estimates_file <- paste(paste(paste(RS_folder, 
                               "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth", sep = "/"),
-                              as.character(alpha), sep = "_"), "npy", sep = ".")
+                              "1.0", sep = "_"), "npy", sep = ".")
     mean_nl_estimates <- np$load(nl_estimates_file)
     range <- mean_nl_estimates[small_location_index]
     smooth <- 1.
@@ -429,8 +429,9 @@ produce_full_mean_local_conditional_simulation_cv_study_with_variables <- functi
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
     print(number_of_locations)
-    for(i in 1:number_of_locations)
+    for(i in 112:number_of_locations)
     {
+      print(i)
       large_location_index <- small_to_large_locations[i,1]
       print(large_location_index)
       small_location_index <- small_to_large_locations[i,2]
@@ -453,7 +454,7 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
     print(number_of_locations)
-    for(i in 1:number_of_locations)
+    for(i in 112:number_of_locations)
     {
       print(i)
       large_location_index <- small_to_large_locations[i,1]
@@ -476,9 +477,9 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
 }
 
 
-alpha <- 1.8
+alpha <- 1.
 mask_number <- 2
 p_near <- .05
 p_far <- .02
-produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables(alpha, masked_number, p_near, p_far)
-#produce_full_mean_local_conditional_simulation_cv_study_with_variables(mask_number, p_near, p_far)
+#produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables(alpha, masked_number, p_near, p_far)
+produce_full_mean_local_conditional_simulation_cv_study_with_variables(mask_number, p_near, p_far)
