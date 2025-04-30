@@ -59,6 +59,20 @@ def produce_empirical_value(mask, boundary_mask, ref_image, ncs_images, n, nrep)
     return empirical_pit
 
 
+def produce_lcs_empirical_value(mask, boundary_mask, ref_image, lcs_values, n, nrep):
+
+    missing_index = 210
+    matrix_index = index_to_matrix_index(missing_index, n)
+    ref_value = ref_image[matrix_index[0],matrix_index[1]]
+    mask_value = mask[matrix_index[0],matrix_index[1]]
+    boundary_value = boundary_mask[matrix_index[0],matrix_index[1]]
+    if((mask_value == 0.) & (boundary_value == 1.)):
+        empirical_pit = np.mean(np.where(lcs_values < ref_value, 1., 0.))
+    else:
+        empirical_pit = -1.
+    return empirical_pit
+
+
 def produce_empirical_pit_values(nl_type, mask_number, alpha = None):
 
     large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_0.5_cell_size.npy"))
@@ -88,6 +102,49 @@ def produce_empirical_pit_values(nl_type, mask_number, alpha = None):
         else:
             ncs_images = np.load("data/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index) + "/ncs_images_year_"
                              + str(year_index) + "_" + str(nrep) + "_" + str(call) + ".npy")
+        maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
+                                                                               large_center_longitudes, large_center_latitudes,
+                                                                               cell_size, n, residuals_type)
+        maxima = maxima_and_mask[0]
+        mask = np.logical_and(near_far_mask, boundary_mask)
+        ref_image = np.log(maxima[:,:,year_index])
+        empirical_values[i] = produce_empirical_value(mask, boundary_mask, ref_image, ncs_images, n, nrep)
+
+    return empirical_values
+
+
+
+def produce_empirical_lcs_pit_values(nl_type, mask_number, alpha = None):
+
+    large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_0.5_cell_size.npy"))
+    large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_0.5_cell_size.npy"))
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    large_locations = collect_locations(nl_type, mask_number, alpha)
+    n = 20
+    cell_size = .1
+    residuals_type = "residuals2"
+    nrep = 500
+    call = 0
+    year_index = 0
+    missing_index = 210
+    number_of_locations = large_center_longitudes.shape[0]
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    near_far_mask = np.load(("data/mask1/near_0.02_far_0.05_mask.npy"))
+    empirical_values = np.zeros((len(large_locations)))
+    for i, large_location_index in enumerate(large_locations):
+        small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
+                                                large_center_longitudes, large_center_latitudes)
+        boundary_mask = all_boundary_masks[small_location_index,:,:]
+        mask = np.logical_and(near_far_mask, all_boundary_masks[small_location_index,:,:])
+        if alpha is None:
+            lcs_file = ("data/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_location_index) + "/ncs_images_year_"
+                             + str(year_index) + "_" + str(nrep) + "_" + str(call) + ".npy")
+        else:
+            ncs_images = np.load("data/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index) + "/ncs_images_year_"
+                             + str(year_index) + "_" + str(nrep) + "_" + str(call) + ".npy")
+        if(os.path.exists(lcs_file)):
+            lcs_values = np.load(lcs_file)
         maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
                                                                                large_center_longitudes, large_center_latitudes,
                                                                                cell_size, n, residuals_type)

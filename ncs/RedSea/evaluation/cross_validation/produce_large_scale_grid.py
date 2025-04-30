@@ -317,15 +317,14 @@ cell_size = .1
 n = 20
 padded_n = 24
 residuals_type = "residuals2"
-p_near = .05
-p_far = .02
+p_near = .02
+p_far = .05
 nl_type = "fixed"
 alpha = 1.8
 nrep = 500
-call = 0
-mask_number = 2
-near_far_mask = produce_near_far_mask(p_near, p_far, n)
-#near_far_mask = np.load("data/mask2/near_0.05_far_0.02_mask.npy")
+call = 1
+mask_number = 1
+near_far_mask = np.load("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy")
 np.save(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
 near_far_mask = np.load(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_"  + str(p_near) + "_far_" + str(p_far) + "_mask.npy"))
 RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
