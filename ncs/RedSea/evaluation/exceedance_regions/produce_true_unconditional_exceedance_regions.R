@@ -21,8 +21,7 @@ simulate_unconditionally <- function(number_of_replicates, range, smooth, increm
 }
 
 
-produce_unconditional_images <- function(number_of_replicates, range, smooth,
-                                                        exceedance_level)
+produce_unconditional_images <- function(number_of_replicates, range, smooth, exceedance_level)
 {
     np <- import("numpy")
     increment <- .1
@@ -37,7 +36,6 @@ produce_unconditional_images <- function(number_of_replicates, range, smooth,
 }
 
 
-produce_unconditional_images(number_of_replicates, range, smooth,
-                                            exceedance_level)
+produce_unconditional_images(number_of_replicates, range, smooth, exceedance_level)
 
 

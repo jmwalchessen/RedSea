@@ -2,9 +2,11 @@ import numpy as np
 import torch as th
 import matplotlib.pyplot as plt
 from append_directories import *
+import subprocess
 eval_folder = append_directory(2)
 RS_folder = append_directory(3)
 sys.path.append(eval_folder)
+masked_nl_folder = append_directory(5) + "/masked_neural_likelihood"
 from process_red_sea_data import *
 from collect_ncs_images import *
 import seaborn as sns
@@ -14,6 +16,16 @@ def collect_location_indices():
     location_indices = os.listdir((eval_folder + "/data"))
     location_indices = [int(((location_indices[i]).split("_index_"))[1]) for i in range(len(location_indices))]
     return location_indices
+
+def generate_brown_resnick_images(nrep, range_value, smooth_value):
+
+    subprocess.run(["Rscript", "generate_brown_resnick_images.R", str(range_value), str(smooth_value), 
+                    str(nrep)],
+                    check = True, capture_output = True, text = False)
+    
+    images = np.load(("temporary_brown_resnick_samples.npy"))
+    os.remove(("temporary_brown_resnick_samples.npy"))
+    return images
 
 def apply_global_mask(window_matrix, global_mask, all_boundary_masks, n):
     
@@ -47,7 +59,7 @@ def is_exceedance(location_index, global_mask, center_longitudes, center_latitud
     
 
 def return_exceedance_regions_per_location(location_index, global_mask, center_longitudes, center_latitudes, residuals_type,
-                  cell_size, n, all_boundary_masks, year_index, exceedance_level):
+                  cell_size, n, all_boundary_masks, year_index, exceedance_level, nl_estimates):
     
     file_indices = [0,20,25,30,35,40,45,50,55,60]
     padded_n = 24
@@ -57,68 +69,17 @@ def return_exceedance_regions_per_location(location_index, global_mask, center_l
                   cell_size, n, all_boundary_masks, year_index, exceedance_level)
     if(exceedance_value == True):
         ncs_images = collect_ncs_images_via_indices(location_index, file_indices, ncs_file, padded_n, n)
-        exceedance_regions = (ncs_images > exceedance_level)
-        return exceedance_regions
+        nrep = ncs_images.shape[0]
+        ncs_exceedance_regions = (ncs_images > exceedance_level)
+        smooth = nl_estimates[location_index,1]
+        if(smooth == 2.):
+            smooth = 1.99
+        br_images = np.log((generate_brown_resnick_images(nrep, nl_estimates[location_index,0], smooth))).reshape((nrep,1,n,n))
+        br_exceedance_regions = (br_images > exceedance_level)
+        return ncs_exceedance_regions, br_exceedance_regions, br_images
     else:
         return None
     
-
-#show maxima (full), maxima (partial), ncs ER
-def visualize_exceedance_region(maxima, mask, boundary_mask, ex_regions, exceedance_areas, irep, ncs_images, n, year_index, figname):
-
-    fig,ax = plt.subplots(nrows = 1, ncols = 4, figsize = (10,4))
-    ex_image = np.multiply(((ex_regions[irep,:,:,:]).astype("int")).astype("float"), ncs_images[irep,:,:,:])
-    ax[0].imshow(np.log(maxima[:,:,year_index]), vmin = -2, vmax = 6, alpha = boundary_mask)
-    ax[1].imshow(np.log(maxima[:,:,year_index]), vmin = -2, vmax = 6, alpha = mask)
-    ax[2].imshow(ex_image.reshape((n,n)))
-    df = pd.DataFrame(exceedance_areas, columns = None)
-    sns.kdeplot(df, palette = ["orange"], ax = ax[3])
-    ax[2].legend(labels = ['NCS'])
-    plt.savefig(figname)
-    plt.clf()
-
-def produce_exceedance_regions_with_variables(exceedance_level):
-
-
-    location_indices = collect_location_indices()
-    n = 20
-    padded_n = 24
-    nrep = 500
-    number_of_locations = 4397
-    cell_size = .1
-    file_indices = [0,20,25,30,35,40,45,50,55,60]
-    residuals_type = "residuals2"
-    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
-    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
-    global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
-    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
-    year_index = 0
-    exceedance_regions = np.zeros((number_of_locations,nrep,1,n,n))
-    for location_index in location_indices:
-
-
-        ex_regions = return_exceedance_regions_per_location(location_index, global_mask, center_longitudes,
-                                                           center_latitudes, residuals_type, cell_size, n,
-                                                           all_boundary_masks, year_index, exceedance_level)
-        if(isinstance(ex_regions, type(np.zeros((1))))):
-            exceedance_regions[location_index,:,:,:] = ex_regions
-            ex_areas = produce_conditional_exceedance_region_area_distribution_per_location(ex_regions)
-            irep = 0
-            ncs_file = "ncs_model2_mean_nl"
-            maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
-                                                                                             cell_size, n, residuals_type)
-            maxima = maxima_and_mask[0]
-            window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes,
-                                                 cell_size, n)
-            mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
-            boundary_mask = all_boundary_masks[location_index,:,:]
-            ncs_images = collect_ncs_images_via_indices(location_index, file_indices, ncs_file, padded_n, n)
-            figname = "visualizations/exceedance_level_" + str(exceedance_level) + "_location_" + str(location_index) + ".png"
-            visualize_exceedance_region(maxima, mask, boundary_mask, ex_regions, ex_areas, irep, ncs_images, n, year_index, figname)
-    
-    return exceedance_regions
-
-
 
 
 def produce_conditional_exceedance_region_area_distribution_per_location(local_exceedance_region):
@@ -139,6 +100,82 @@ def produce_conditional_exceedance_region_area_distributions(exceedance_level):
         exceedance_areas[location_index,:] = produce_conditional_exceedance_region_area_distribution_per_location(exceedance_regions[location_index,:,:,:])
     
     
+
+
+#show maxima (full), maxima (partial), ncs ER
+def visualize_exceedance_region(maxima, mask, boundary_mask, ncs_ex_regions, ncs_exceedance_areas,
+                                true_ex_regions, true_exceedance_areas, irep, ncs_images, true_images,
+                                n, year_index, figname):
+
+    fig,ax = plt.subplots(nrows = 1, ncols = 5, figsize = (10,4))
+    ncs_ex_image = np.multiply(((ncs_ex_regions[irep,:,:,:]).astype("int")).astype("float"), ncs_images[irep,:,:,:])
+    true_ex_image = np.multiply(((true_ex_regions[irep,:,:,:]).astype("int")).astype("float"), true_images[irep,:,:,:])
+    ax[0].imshow(np.log(maxima[:,:,year_index]), vmin = -2, vmax = 6, alpha = boundary_mask)
+    ax[1].imshow(np.log(maxima[:,:,year_index]), vmin = -2, vmax = 6, alpha = mask)
+    ax[2].imshow(ncs_ex_image.reshape((n,n)))
+    ax[3].imshow(true_ex_image.reshape((n,n)))
+    print("a")
+    ncs_df = pd.DataFrame(ncs_exceedance_areas, columns = None)
+    true_df = pd.DataFrame(true_exceedance_areas, columns = None)
+    sns.kdeplot(ncs_df, palette = ["orange"], ax = ax[4])
+    sns.kdeplot(true_df, palette = ["green"], ax = ax[4])
+    ax[4].legend(labels = ['NCS', 'True'])
+    plt.savefig(figname)
+    plt.clf()
+
+def produce_exceedance_regions_with_variables(exceedance_level):
+
+
+    location_indices = collect_location_indices()
+    n = 20
+    padded_n = 24
+    nrep = 500
+    number_of_locations = 4397
+    cell_size = .1
+    file_indices = [0,20,25,30,35,40,45,50,55,60]
+    residuals_type = "residuals2"
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    year_index = 0
+    ncs_exceedance_regions = np.zeros((number_of_locations,nrep,1,n,n))
+    nl_estimates = np.load(masked_nl_folder + "/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy")
+    for location_index in location_indices:
+        
+
+        ex_regions = return_exceedance_regions_per_location(location_index, global_mask, center_longitudes,
+                                                           center_latitudes, residuals_type, cell_size, n,
+                                                           all_boundary_masks, year_index, exceedance_level,
+                                                           nl_estimates)
+        print(type(ex_regions))
+    
+        if(isinstance(ex_regions, type(()))):
+            print(type(()))
+            print(location_index)
+            ncs_ex_regions = ex_regions[0]
+            true_ex_regions = ex_regions[1]
+            true_images = ex_regions[2]
+            ncs_exceedance_regions[location_index,:,:,:] = ncs_ex_regions
+            ncs_ex_areas = produce_conditional_exceedance_region_area_distribution_per_location(ncs_ex_regions)
+            true_ex_areas = produce_conditional_exceedance_region_area_distribution_per_location(true_ex_regions)
+            irep = 0
+            ncs_file = "ncs_model2_mean_nl"
+            maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes, center_latitudes,
+                                                                                             cell_size, n, residuals_type)
+            maxima = maxima_and_mask[0]
+            window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes,
+                                                 cell_size, n)
+            mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+            boundary_mask = all_boundary_masks[location_index,:,:]
+            ncs_images = collect_ncs_images_via_indices(location_index, file_indices, ncs_file, padded_n, n)
+            figname = "visualizations/exceedance_level_" + str(exceedance_level) + "_location_" + str(location_index) + ".png"
+            visualize_exceedance_region(maxima, mask, boundary_mask, ncs_ex_regions, ncs_ex_areas, true_ex_regions,
+                                        true_ex_areas, irep, ncs_images, true_images, n, year_index, figname)
+    
+    return ncs_exceedance_regions
+
+
 
 
 

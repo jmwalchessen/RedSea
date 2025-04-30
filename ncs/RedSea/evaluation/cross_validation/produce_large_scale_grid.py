@@ -17,6 +17,23 @@ def pad_array(m, n, padded_n):
     m = np.pad(m, ((pad_size,pad_size),(pad_size,pad_size)))
     return m
 
+def extract_location(location_file):
+
+    return int(location_file.split("_")[2])
+
+def collect_locations(nl_type, mask_number, cell_size, alpha = None):
+
+    locations = []
+    if alpha is None:
+        location_files = os.listdir(("data/cell_size_" + str(cell_size) + "/mask" + str(mask_number) + "/" + nl_type))
+    else:
+        location_files = os.listdir(("data/cell_size_" + str(cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha)))
+
+    for location_file in location_files:
+        locations.append(extract_location(location_file))
+
+    return locations
+
 def process_maxima(yearly_maxima, year_index, n, padded_n):
 
     maxima = np.log(yearly_maxima[:,:,year_index])
@@ -198,6 +215,27 @@ def convert_large_to_small_scale_location_index(large_location_index, center_lon
         return int(values)
     else:
         return -1
+    
+def large_to_small_scale_conversion_array(nl_type, mask_number, large_cell_size):
+
+    RS_folder = append_directory(3)
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    large_locations = collect_locations(nl_type, mask_number, large_cell_size)
+    location_matrix = np.zeros((len(large_locations),2))
+    print(location_matrix.shape)
+    for i,large_location_index in enumerate(large_locations):
+
+        location_matrix[i,0] = large_locations[i]
+        location_matrix[i,1] = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
+                                                large_center_longitudes, large_center_latitudes)
+        
+    return location_matrix
+
+ls = large_to_small_scale_conversion_array("mean", 1, .3)
+np.save("data/large_small_scale_.3_.1.npy", ls)
 
 def RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
           residuals_type, nl_type, nrep, call, mask_number, alpha = None):
@@ -310,7 +348,7 @@ def visualize_maxima_large_to_small_scale(large_location_index):
         
 
 
-
+"""
 year_index = 0
 large_cell_size = .3
 cell_size = .1
@@ -328,5 +366,5 @@ near_far_mask = np.load("data/cell_size_" + str(large_cell_size) + "/mask" + str
 np.save(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"), near_far_mask)
 near_far_mask = np.load(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_"  + str(p_near) + "_far_" + str(p_far) + "_mask.npy"))
 RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
-          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)
+          residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)"""
 
