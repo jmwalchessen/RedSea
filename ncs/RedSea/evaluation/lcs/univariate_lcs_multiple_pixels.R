@@ -627,7 +627,7 @@ produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(a
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
   
-    for(i in 74:number_of_locations)
+    for(i in 80:number_of_locations)
     {
       print(i)
       large_location_index <- small_to_large_locations[i,1]
@@ -652,7 +652,7 @@ produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(a
   }
 
 
-alpha <- 1.7
+alpha <- 1.8
 mask_type <- "sparse"
 p <- .025
 #produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables(alpha, masked_number, p_near, p_far)
