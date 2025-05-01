@@ -234,8 +234,7 @@ def large_to_small_scale_conversion_array(nl_type, mask_number, large_cell_size)
         
     return location_matrix
 
-ls = large_to_small_scale_conversion_array("mean", 1, .3)
-np.save("data/large_small_scale_.3_.1.npy", ls)
+
 
 def RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
           residuals_type, nl_type, nrep, call, mask_number, alpha = None):
@@ -368,4 +367,3 @@ np.save(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) +
 near_far_mask = np.load(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_"  + str(p_near) + "_far_" + str(p_far) + "_mask.npy"))
 RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far_mask,
           residuals_type, nl_type, nrep, call, mask_number, alpha = alpha)"""
-

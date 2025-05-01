@@ -3,13 +3,44 @@ library("parallel")
 library("reticulate")
 library(SpatialExtremes)
 library(R.utils)
+library(Rlab)
 source("process_red_sea_data.R")
 
-produce_mask <- function(observed_indices, n)
+produce_bernoulli_mask <- function(p, n)
 {
-    mask <- array(0, dim = c((n**2)))
-    mask[observed_indices] <- rep(1, length(observed_indices))
+    mask <- rbern(n**2, p)
+    dim(mask) <- c(n,n)
     return(mask)
+}
+
+combine_mask <- function(gb_mask, boundary_mask, n)
+{
+  mask <- array(0, c(n,n))
+  for(i in 1:n)
+  {
+    for(j in 1:n)
+    {
+      mask[i,j] <- as.numeric(gb_mask[i,j] & boundary_mask[i,j])
+    }
+  }
+  return(mask)
+}
+
+produce_mask_per_call <- function(p, n, all_boundary_masks, small_location_index)
+{
+  bmask <- produce_bernoulli_mask(p, n)
+  mask <- combine_mask(bmask, all_boundary_masks[small_location_index,,], n)
+  return(mask)
+}
+
+produce_mask <- function(p, n, all_boundary_masks, small_location_index)
+{
+  mask <- array(0, dim = c(n,n))
+  while(sum(mask) == 0)
+  {
+    mask <- produce_mask_per_call(p, n, all_boundary_masks, small_location_index)
+  }
+  return(mask)
 }
 
 flatten_matrix <- function(twodmatrix, n)
@@ -25,7 +56,7 @@ flatten_matrix <- function(twodmatrix, n)
 located_neighboring_pixels <- function(observed_spatial_grid, k, key_location)
 {
   m <- dim(observed_spatial_grid)[1]
-  if(k == m)
+  if(k >= m)
   {
     id_matrix <- 1:m
   }
@@ -40,6 +71,8 @@ lcs_per_pixel <- function(observed_spatial_grid, observations, k, key_location,
                           cov_mod, nugget, range, smooth, nrep)
 {
     id_matrix <- located_neighboring_pixels(observed_spatial_grid, k, key_location)
+    print("id matrix")
+    print(id_matrix)
     cond_data <- observations[id_matrix]
     cond_coord <- observed_spatial_grid[id_matrix,]
     output <- SpatialExtremes::condrmaxstab(nrep, coord = key_location,
@@ -174,18 +207,6 @@ produce_global_mask <- function(window_matrix, global_mask, n)
     return(mask)
 }
 
-combine_mask <- function(gb_mask, boundary_mask, n)
-{
-  mask <- array(0, c(n,n))
-  for(i in 1:n)
-  {
-    for(j in 1:n)
-    {
-      mask[i,j] <- as.numeric(gb_mask[i,j] & boundary_mask[i,j])
-    }
-  }
-  return(mask)
-}
 
 return_missing_interior_indices <- function(mask, boundary_mask, n)
 {
@@ -287,7 +308,6 @@ produce_full_mean_local_conditional_simulation_cv_study <- function(large_cell_s
     maxima <- np$load(paste(NCS_RS_folder, "data/frechet_transformed_year_0_maxima_all_locations.npy", sep = "/"))
     maxima <- maxima[,,small_location_index]
     boundary_mask <- all_boundary_masks[small_location_index,,]
-    print(dim(boundary_mask))
     near_far_mask <- np$load(paste(paste(paste(paste(paste(mask_folder, "near", sep = "/"),
                              as.character(p_near), sep = "_"), "far", sep = "_"), as.character(p_far), sep = "_"),
                              "mask.npy", sep = "_"))
@@ -314,9 +334,56 @@ produce_full_mean_local_conditional_simulation_cv_study <- function(large_cell_s
 }
 
 
+produce_full_mean_lcs_with_changing_mask_cv_study <- function(large_cell_size, small_location_index, large_location_index,
+                                                              p, mask_type)
+{
+    np <- import("numpy")
+    n <- 20
+    center_index <- c(211)
+    cell_size <- .1
+    nugget <- 1e-1
+    nrep <- 500
+    neighbors <- 7
+    cov_mod <- "brown"
+    NCS_RS_folder <- (strsplit(getwd(), "/evaluation")[[1]])[1]
+    cv_folder <- paste(NCS_RS_folder, "evaluation/cross_validation", sep = "/")
+    mask_folder <- paste(paste(paste(cv_folder, "data/cell_size", sep = "/"),
+                         as.character(large_cell_size), sep = "_"), mask_type, sep = "/")
+    residuals_type <- "residuals2"
+    center_longitudes <- np$load(paste(NCS_RS_folder, "data/center_longitudes.npy", sep = "/"))
+    center_latitudes  <-  np$load(paste(NCS_RS_folder, "data/center_latitudes.npy", sep = "/"))
+    large_center_longitudes <- np$load(paste(paste(paste(NCS_RS_folder, "data/center_longitudes", sep = "/"), as.character(large_cell_size),
+                                      sep = "_"), "cell_size.npy", sep = "_"))
+    large_center_latitudes <- np$load(paste(paste(paste(NCS_RS_folder, "data/center_latitudes", sep = "/"), as.character(large_cell_size),
+                                      sep = "_"), "cell_size.npy", sep = "_"))
+    all_boundary_masks <- np$load(paste(NCS_RS_folder, "data/all_boundary_masks.npy", sep = "/"))
+    window_matrix <- return_window_matrix(small_location_index, center_longitudes, center_latitudes, cell_size, n)
+    maxima <- np$load(paste(NCS_RS_folder, "data/frechet_transformed_year_0_maxima_all_locations.npy", sep = "/"))
+    maxima <- maxima[,,small_location_index]
+    mask <- produce_mask(p, n, all_boundary_masks, small_location_index)
+    RS_folder <- (strsplit(getwd(), "/ncs/RedSea")[[1]])[1]
+    nl_estimates_file <- paste(RS_folder, "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy", sep = "/")
+    mean_nl_estimates <- np$load(nl_estimates_file)
+    range <- mean_nl_estimates[small_location_index,1]
+    smooth <- mean_nl_estimates[small_location_index,2]
+    if(smooth == 2.)
+    {
+      smooth <- 1.99
+    }
+    ref_image_name <- "temporary_ref_image.npy"
+    mask_file_name <- "temporary_mask.npy"
+    np$save(mask_file_name, mask)
+    np$save(ref_image_name, log(maxima))
+    condsim_file_name <- "univariate_lcs_nugget_1e1_500"
+    current_condsim_file_name <- paste(paste(paste(mask_folder, "mean/location_index", sep = "/"),
+                                            as.character(large_location_index), sep = "_"), condsim_file_name,
+                                                    sep = "/")
+    produce_local_conditional_simulation_for_multiple_pixels(center_index, n, range, smooth, nugget, cov_mod, mask_file_name,
+                                                                     ref_image_name, neighbors, nrep, current_condsim_file_name)
+}
 
 produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cell_size, small_location_index, large_location_index,
-                                                                    mask_number, p_near, p_far, alpha)
+                                                                    mask_number, p_near, p_far, alpha, mask_type)
 {
     np <- import("numpy")
     n <- 20
@@ -344,7 +411,6 @@ produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cel
     maxima <- np$load(paste(NCS_RS_folder, "data/frechet_transformed_year_0_maxima_all_locations.npy", sep = "/"))
     maxima <- maxima[,,small_location_index]
     boundary_mask <- all_boundary_masks[small_location_index,,]
-    print(dim(boundary_mask))
     near_far_mask <- np$load(paste(paste(paste(paste(paste(mask_folder, "near", sep = "/"),
                              as.character(p_near), sep = "_"), "far", sep = "_"), as.character(p_far), sep = "_"),
                              "mask.npy", sep = "_"))
@@ -354,7 +420,6 @@ produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cel
                                sep = "/"), "1.0", sep = "_"), "npy", sep = ".")
     nl_estimates <- np$load(nl_estimates_file)
     range <- mean(nl_estimates[small_location_index,])
-    print(range)
     if(smooth == 2.)
     {
       smooth <- 1.99
@@ -365,6 +430,58 @@ produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cel
     np$save(ref_image_name, log(maxima))
     condsim_file_name <- "univariate_lcs_nugget_1e1_500"
     current_condsim_file_name <- paste(paste(paste(paste(paste(mask_folder, "fixed/alpha", sep = "/"), "1.0", sep = "_"),
+                                             "location_index", sep = "/"), as.character(large_location_index), sep = "_"), condsim_file_name,
+                                                    sep = "/")
+    produce_local_conditional_simulation_for_multiple_pixels(center_index, n, range, smooth, nugget, cov_mod, mask_file_name,
+                                                                     ref_image_name, neighbors, nrep, current_condsim_file_name)
+}
+
+
+
+produce_fixed_smooth_lcs_with_changing_mask_cv_study <- function(large_cell_size, small_location_index,
+                                                                 large_location_index, p, mask_type)
+{
+    np <- import("numpy")
+    n <- 20
+    smooth <- alpha
+    center_index <- c(211)
+    cell_size <- .1
+    nugget <- 1e-1
+    nrep <- 500
+    neighbors <- 7
+    cov_mod <- "brown"
+    NCS_RS_folder <- (strsplit(getwd(), "/evaluation")[[1]])[1]
+    cv_folder <- paste(NCS_RS_folder, "evaluation/cross_validation", sep = "/")
+    mask_folder <- paste(paste(paste(cv_folder, "data/cell_size", sep = "/"),
+                         as.character(large_cell_size), sep = "_"), mask_type, sep = "/")
+    residuals_type <- "residuals2"
+    center_longitudes <- np$load(paste(NCS_RS_folder, "data/center_longitudes.npy", sep = "/"))
+    center_latitudes  <-  np$load(paste(NCS_RS_folder, "data/center_latitudes.npy", sep = "/"))
+    large_center_longitudes <- np$load(paste(paste(paste(NCS_RS_folder, "data/center_longitudes", sep = "/"), as.character(large_cell_size),
+                                      sep = "_"), "cell_size.npy", sep = "_"))
+    large_center_latitudes <- np$load(paste(paste(paste(NCS_RS_folder, "data/center_latitudes", sep = "/"), as.character(large_cell_size),
+                                      sep = "_"), "cell_size.npy", sep = "_"))
+    all_boundary_masks <- np$load(paste(NCS_RS_folder, "data/all_boundary_masks.npy", sep = "/"))
+    window_matrix <- return_window_matrix(small_location_index, center_longitudes, center_latitudes, cell_size, n)
+    maxima <- np$load(paste(NCS_RS_folder, "data/frechet_transformed_year_0_maxima_all_locations.npy", sep = "/"))
+    maxima <- maxima[,,small_location_index]
+    mask <- produce_mask(p, n, all_boundary_masks, small_location_index)
+    RS_folder <- (strsplit(getwd(), "/ncs/RedSea")[[1]])[1]
+    nl_estimates_file <- paste(paste(paste(RS_folder, "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth",
+                               sep = "/"), "1.0", sep = "_"), "npy", sep = ".")
+    nl_estimates <- np$load(nl_estimates_file)
+    range <- mean(nl_estimates[small_location_index,])
+
+    if(smooth == 2.)
+    {
+      smooth <- 1.99
+    }
+    ref_image_name <- "temporary_ref_image.npy"
+    mask_file_name <- "temporary_mask.npy"
+    np$save(mask_file_name, mask)
+    np$save(ref_image_name, log(maxima))
+    condsim_file_name <- "univariate_lcs_nugget_1e1_500"
+    current_condsim_file_name <- paste(paste(paste(paste(paste(mask_folder, "fixed/alpha", sep = "/"), as.character(alpha), sep = "_"),
                                              "location_index", sep = "/"), as.character(large_location_index), sep = "_"), condsim_file_name,
                                                     sep = "/")
     produce_local_conditional_simulation_for_multiple_pixels(center_index, n, range, smooth, nugget, cov_mod, mask_file_name,
@@ -405,7 +522,6 @@ produce_fixed_smooth_local_conditional_simulation_per_location_index_with_variab
     range <- mean_nl_estimates[small_location_index]
     smooth <- 1.
     indices <- which((mask == 0))
-    print(indices)
     ref_image_name <- "temporary_ref_image.npy"
     mask_file_name <- "temporary_mask.npy"
     np$save(mask_file_name, mask)
@@ -428,8 +544,31 @@ produce_full_mean_local_conditional_simulation_cv_study_with_variables <- functi
     eval_folder <- (strsplit(getwd(), "/lcs")[[1]])[1]
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
-    print(number_of_locations)
-    for(i in 112:number_of_locations)
+
+    for(i in 1:number_of_locations)
+    {
+      large_location_index <- small_to_large_locations[i,1]
+      small_location_index <- small_to_large_locations[i,2]
+
+      if((large_location_index != 101))
+      {
+        produce_full_mean_local_conditional_simulation_cv_study(large_cell_size, small_location_index,
+                                                            large_location_index, mask_number, p_near, p_far)
+      }
+    }
+}
+
+
+produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, mask_type)
+{
+
+    large_cell_size <- .3
+    np <- import("numpy")
+    eval_folder <- (strsplit(getwd(), "/lcs")[[1]])[1]
+    small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
+    number_of_locations <- dim(small_to_large_locations)[1]
+
+    for(i in 1:number_of_locations)
     {
       print(i)
       large_location_index <- small_to_large_locations[i,1]
@@ -438,8 +577,8 @@ produce_full_mean_local_conditional_simulation_cv_study_with_variables <- functi
       print(small_location_index)
       if((large_location_index != 101))
       {
-        produce_full_mean_local_conditional_simulation_cv_study(large_cell_size, small_location_index,
-                                                            large_location_index, mask_number, p_near, p_far)
+        produce_full_mean_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
+                                                            large_location_index, p, mask_type)
       }
     }
 }
@@ -453,7 +592,7 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
     eval_folder <- (strsplit(getwd(), "/lcs")[[1]])[1]
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
-    print(number_of_locations)
+
     for(i in 112:number_of_locations)
     {
       print(i)
@@ -462,10 +601,11 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
       print(large_location_index)
       if((large_location_index != 253) & (large_location_index != 101))
       {
-        condsim_file_name <- paste(paste("univariate_lcs", as.character(alpha), sep = "_"), "nugget_1e5_500_211.npy", sep = "_")
-        current_condsim_file_name <- paste(paste(paste("data/univariate/fixed_smooth/location_index", sep = "/"),
-                                                    as.character(large_location_index), sep = "_"), condsim_file_name,
-                                                    sep = "/")
+        condsim_file_name <- "univariate_lcs_nugget_1e1_500_211.npy"
+        current_condsim_folder <- paste(paste(paste(paste(paste(paste("data/cell_size", as.character(large_cell_size), sep = "_"),
+                                  mask_type, sep = "/"), "fixed/alpha", sep = "/"), as.character(alpha), sep = "_"), "location_index",
+                                  sep = "/"), as.character(large_location_index), sep = "_")
+        current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
         if(file.exists(current_condsim_file_name) == FALSE)
         {
           produce_fixed_smooth_local_conditional_simulation_cv_study(large_cell_size, small_location_index,
@@ -477,9 +617,43 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
 }
 
 
-alpha <- 1.
-mask_number <- 2
-p_near <- .05
-p_far <- .02
+
+produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(alpha, mask_type, p)
+{
+
+    large_cell_size <- .3
+    np <- import("numpy")
+    eval_folder <- (strsplit(getwd(), "/lcs")[[1]])[1]
+    small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_scale_.3_.1.npy", sep = "/"))
+    number_of_locations <- dim(small_to_large_locations)[1]
+  
+    for(i in 74:number_of_locations)
+    {
+      print(i)
+      large_location_index <- small_to_large_locations[i,1]
+      small_location_index <- small_to_large_locations[i,2]
+      print(large_location_index)
+      current_condsim_folder <- paste(paste(paste(paste(paste(paste("data/cell_size", as.character(large_cell_size), sep = "_"),
+                                  mask_type, sep = "/"), "fixed/alpha", sep = "/"), as.character(alpha), sep = "_"), "location_index",
+                                  sep = "/"), as.character(large_location_index), sep = "_")
+      cv_folder <- paste((strsplit(getwd(), "/lcs"))[1], "cross_validation", sep = "/")
+      current_condsim_folder <- paste(cv_folder, current_condsim_folder, sep = "/")
+      ifelse(!dir.exists(file.path(current_condsim_folder)),
+        dir.create(file.path(current_condsim_folder)),
+        "Directory Exists")
+      if((large_location_index != 253) & (large_location_index != 101))
+      {
+        condsim_file_name <- "univariate_lcs_nugget_1e1_500_211.npy"
+        current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
+        produce_fixed_smooth_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
+                                                               large_location_index, p, mask_type)
+        }
+    }
+  }
+
+
+alpha <- 1.7
+mask_type <- "sparse"
+p <- .025
 #produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables(alpha, masked_number, p_near, p_far)
-produce_full_mean_local_conditional_simulation_cv_study_with_variables(mask_number, p_near, p_far)
+produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha,mask_type, p)
