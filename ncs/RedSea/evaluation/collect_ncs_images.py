@@ -25,6 +25,7 @@ def collect_ncs_images(location_index):
 def obtain_index(ncs_file, nrep):
 
     index = int((((ncs_file.split(("_" + str(nrep) + ".npy")))[0]).split("_nl_"))[1])
+    print(index)
     return index
 
 def collect_ncs_images_with_indices(location_index, file_indices, nrep, padded_n, n):

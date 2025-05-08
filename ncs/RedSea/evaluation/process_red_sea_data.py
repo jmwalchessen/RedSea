@@ -12,6 +12,7 @@ from append_directories import *
 import subprocess 
 
 home_folder = append_directory(5)
+RS_folder = append_directory(2)
 
 def load_RSdata():
     RSdata = pyreadr.read_r((home_folder + "/DATA.Rdata"))
@@ -664,6 +665,18 @@ def visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder
             figname = (current_folder + "/residuals1_")
             mask = window_matrix[:,:,2]
             visualize_multiple_window_monthly_nonsquare_matrix_via_matplot_imshow(month_matrix, mask, figname)
+
+
+def visualize_window_in_red_sea(location_index, regular_gdf):
+
+    cell_size = .1
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    center_long = center_longitudes[location_index]
+    center_lat = center_latitudes[location_index]
+    longitude_window = .7
+    latitude_window = .7
+    plot_window_geopandas_dataframe(regular_gdf, "1985-01-01", cell_size, center_long, center_lat, longitude_window, latitude_window, figname)
 
 def collect_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size):
 

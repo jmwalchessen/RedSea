@@ -1023,3 +1023,5 @@ def produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variabl
     np.save("data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy", maximas)
 
 
+year_index = 29
+produce_yearly_maxima_window_matrix_with_frechet_transformation_with_variables(year_index)

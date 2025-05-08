@@ -10,6 +10,7 @@ eval_folder = append_directory(2)
 sys.path.append(eval_folder)
 from process_red_sea_data import *
 from collect_ncs_images import *
+from mpl_toolkits.axes_grid1 import ImageGrid
 import os
 
 def collect_location_indices():

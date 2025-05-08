@@ -9,7 +9,6 @@ np <- import("numpy")
 residual_type <- "residuals2"
 yearly_maxima <- np$load(paste(paste(paste(eval_directory, "data/one_tenth/maxima/unique_yearly_maxima", sep = "/"), residual_type, sep = "_"), 
                         "one_tenth.npy", sep = "_"))
-print(yearly_maxima[1941,1])
 yearly_gev_estimates <- np$load(paste(paste(paste(eval_directory,"gev_to_frechet/parameter_estimates/unique_yearly", sep = "/"), residual_type, sep = "_"),
                                                   "maxima_gev_parameter_estimates_one_tenth.npy", sep = "_"))
 

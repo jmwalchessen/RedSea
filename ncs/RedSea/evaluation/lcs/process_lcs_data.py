@@ -68,10 +68,61 @@ def concatenate_lcs_files(location_index, year_index, nrep, n):
     lcs_mask = lcs_mask.reshape((n,n))
     return lcs_images, lcs_mask
 
-location_index = 1847
-year_index = 0
-nrep = 500
-n = 20 
-lcs_images_and_mask = concatenate_lcs_files(location_index, year_index, nrep, n)
-np.save("data/univariate/full_mean/location_index_1847/univariate_lcs_images_nugget_1e5_500.npy", lcs_images_and_mask[0])
-np.save("data/univariate/full_mean/location_index_1847/univariate_lcs_mask_nugget_1e5_500.npy", lcs_images_and_mask[1])
+
+def extract_location(location_file):
+
+    return int(location_file.split("_")[2])
+
+def index_to_matrix_index(index, n):
+    return (int(index / n), int(index % n))
+
+def collect_locations(large_cell_size, nl_type, alpha = None, mask_number = None, mask_type = None):
+
+    locations = []
+    eval_folder = append_directory(2)
+    if alpha is None:
+        if mask_number is not None:
+            location_files = os.listdir((eval_folder + "/cross_validation/data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type))
+        else:
+            location_files = os.listdir((eval_folder + "/cross_validation/data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type))
+
+    else:
+        if mask_number is not None:
+            location_files = os.listdir((eval_folder + "/cross_validation/data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type
+                                         + "/alpha_" + str(alpha)))
+        else:
+            location_files = os.listdir((eval_folder + "/cross_validation/data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha)))
+
+    for location_file in location_files:
+        if ".png" in location_file:
+            pass
+        else:
+            locations.append(extract_location(location_file))
+
+    return locations
+
+def remove_files():
+
+    eval_folder = append_directory(2)
+    nl_type = "fixed"
+    mask_type = "sparse"
+    large_cell_size = .3
+    alpha = 1.8
+    mask_number = None
+    locations = collect_locations(large_cell_size, nl_type, alpha = alpha, mask_number = mask_number, mask_type = mask_type)
+    for large_location_index in locations:
+        if alpha is None:
+            location_folder = (eval_folder + "/cross_validation/data/cell_size_" + str(large_cell_size) + "/"
+                                + mask_type + "/" + nl_type + "/location_index_" + str(large_location_index))
+        else:
+            location_folder = (eval_folder + "/cross_validation/data/cell_size_" + str(large_cell_size) + "/"
+                                + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index))
+        file_names = os.listdir(location_folder)
+        for file_name in file_names:
+            if((file_name == "univariate_lcs_nugget_1e1_500_year_9_211.npy") | (file_name == "univariate_lcs_nugget_1e1_500_211.npy") |
+               (file_name == "lcs_conditional_marginal_year_0.png") | (file_name == "lcs_conditional_marginal_year_9.png")
+               | (file_name == "mask_year_9_.npy") | (file_name == "mask_year_1_.npy") | (file_name == "lcs_conditional_marginal.png")
+               | (file_name == "univariate_lcs_nugget_1e1_500_year_10_211.npy")):
+            
+                os.remove(location_folder + "/" + file_name)
+
