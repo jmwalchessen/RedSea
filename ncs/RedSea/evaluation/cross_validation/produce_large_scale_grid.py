@@ -45,8 +45,6 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
 
     range_estimate = nl_estimate[0]
     smooth_estimate = nl_estimate[1]
-    print(range_estimate)
-    print(smooth_estimate)
     if((smooth_estimate >= 1.5)):
         if(((range_estimate >= .5) & (range_estimate < 1.))):
             model_version = "model1"
@@ -95,7 +93,6 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
             score_model = None
         
     else:
-        print("none")
         score_model = None
 
     return score_model
@@ -132,7 +129,6 @@ def produce_near_far_mask_with_boundary(p_near,p_far,n,boundary_mask):
 def large_scale_map(cell_size, large_cell_size, residuals_type):
     
     centers = return_all_large_scale_centers(cell_size, large_cell_size, residuals_type)
-    print(len(centers[0]))
     df = pd.DataFrame(data = np.random.random(len(centers[0])))
     gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(centers[0], centers[1]), crs="EPSG:4326")
     gdf.columns = ["random", "geometry"]
@@ -151,7 +147,7 @@ def large_scale_map(cell_size, large_cell_size, residuals_type):
     plt.clf()
 
 def process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
-                            large_center_latitudes, cell_size, n, residuals_type, near_far_mask,
+                            large_center_latitudes, cell_size, n, residuals_type, mask,
                             all_boundary_masks, padded_n, year_index, device):
     
 
@@ -160,7 +156,7 @@ def process_maxima_and_mask(location_index, center_longitudes, center_latitudes,
                                                                                cell_size, n, residuals_type)
     maxima = maxima_and_mask[0]
     boundary_mask = torch.from_numpy(all_boundary_masks[location_index,:,:])
-    mask = torch.logical_and(near_far_mask, boundary_mask)
+    mask = torch.logical_and(mask, boundary_mask)
     mask = pad_array(mask, n, padded_n)
     maxima = process_maxima(maxima, year_index, n, padded_n)
     y = np.multiply(maxima, mask)
@@ -178,6 +174,7 @@ def visualize_maxima_and_ncs_image(location_index, year_index, irep, near_far_ma
                                    boundary_mask, maxima, ncs_images, nl_type):
 
     n = 20
+    padded_n = 24
     mask = np.logical_and(boundary_mask, near_far_mask)
     ncs_images = unpad_array(ncs_images, n, padded_n)
     fig, ax = plt.subplots(ncols = 3, figsize = (10,4))
@@ -192,18 +189,17 @@ def visualize_maxima_and_ncs_image(location_index, year_index, irep, near_far_ma
 
 
 def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes, center_latitudes,
-                                 large_center_longitudes, large_center_latitudes, near_far_mask,
+                                 large_center_longitudes, large_center_latitudes, mask,
                                  year_index, vpsde, device, cell_size, mode, n, padded_n,
                                  residuals_type, nrep, all_boundary_masks):
-    print("a")
+    
     score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
     if score_model is None:
         return None
 
     else:
-        print("maxima func")
         maxima_and_mask = process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
-                                large_center_latitudes, cell_size, n, residuals_type, near_far_mask,
+                                large_center_latitudes, cell_size, n, residuals_type, mask,
                                 all_boundary_masks, padded_n, year_index, device)
         y = maxima_and_mask[0]
         mask = maxima_and_mask[1]
@@ -242,7 +238,6 @@ def large_to_small_scale_conversion_array(nl_type, mask_number, large_cell_size)
     large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
     large_locations = collect_locations(nl_type, mask_number, large_cell_size)
     location_matrix = np.zeros((len(large_locations),2))
-    print(location_matrix.shape)
     for i,large_location_index in enumerate(large_locations):
 
         location_matrix[i,0] = large_locations[i]
@@ -336,7 +331,7 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, cell_size, n, pad
         
         mask_file = (mask_folder + "/" + mask_file)
         if(os.path.exists(mask_file)):
-            mask = np.load(mask_file)
+            mask = torch.from_numpy(np.load(mask_file))
             ncs_images_and_maxima = RS_ncs_per_location_and_year(large_scale_location_index, nl_estimates[small_scale_location_index,:], center_longitudes, center_latitudes,
                                                     large_center_longitudes, large_center_latitudes,
                                                     mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
@@ -615,4 +610,4 @@ def RS_changing_mask_with_variables_fixed_1_8_dense():
           residuals_type, nl_type, mask_type, p, nrep, nlocations, call, alpha)
 
 
-RS_changing_mask_with_variables_mean_sparse()
+RS_changing_mask_with_variables_fixed_1_8_dense()
