@@ -12,6 +12,12 @@ from process_red_sea_data import *
 from collect_ncs_images import *
 import os
 
+def process_ncs_images(ncs_images, n, padded_n):
+
+    pad_size = int((padded_n-n)/2)
+    ncs_images = ncs_images[:,:,pad_size:(n+pad_size),pad_size:(n+pad_size)]
+    return ncs_images
+
 def extract_location(location_file):
 
     return int(location_file.split("_")[2])
@@ -260,54 +266,60 @@ def produce_conditional_ncs_marginal_densities_across_locations(nl_type, mask_nu
                                              figname, boundary_mask)
         
 
-def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type, mask_number, large_cell_size, p_near, p_far, alpha = None):
+def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type, mask_type, large_cell_size, p, alpha = None):
 
+    RS_folder = append_directory(3)
     large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
     large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
     center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
-    large_locations = collect_locations(large_cell_size, nl_type, alpha, mask_number)
+    nlocations = (np.load((RS_folder + "/data/center_longitudes_0.3_cell_size.npy"))).shape[0]
     n = 20
+    padded_n = 24
     cell_size = .1
     residuals_type = "residuals2"
-    nrep = 500
-    call = 1
+    nrep = 250
+    call = 0
     year_index = 0
     missing_index = 210
     all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
-    near_far_mask = np.load(("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/near_" + str(p_near) + "_far_" + str(p_far) + "_mask.npy"))
-    for large_location_index in large_locations:
+    
+    for large_location_index in range(nlocations):
+
         small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
                                                 large_center_longitudes, large_center_latitudes)
         boundary_mask = all_boundary_masks[small_location_index,:,:]
-        mask = np.logical_and(near_far_mask, all_boundary_masks[small_location_index,:,:])
         if alpha is None:
-            ncs_images = np.load("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_location_index) + "/ncs_images_year_"
-                             + str(year_index) + "_" + str(nrep) + "_" + str(call) + ".npy")
-            lcs_file = ("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_location_index) + 
-                                 "/univariate_lcs_nugget_1e1_500_211.npy")
+            folder_name = ("data/cell_size_" + str(large_cell_size) + "/" + str(mask_type) + "/" + nl_type + "/location_index_" + str(large_location_index))
         else:
-            ncs_images = np.load("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" 
-                                + str(large_location_index) + "/ncs_images_year_" + str(year_index) + "_" +
-                                  str(nrep) + "_" + str(call) + ".npy")
-            lcs_file = ("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index) + 
-                                 "/univariate_lcs_nugget_1e1_500_211.npy")
-        if(os.path.exists(lcs_file)):
+            folder_name = ("data/cell_size_" + str(large_cell_size) + "/" + str(mask_type) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" 
+                                + str(large_location_index))
+        ncs_file = (folder_name + "/ncs_images_year_"
+                             + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy")
+        lcs_file = (folder_name + "/univariate_lcs_nugget_1e1_500_year_" + str(year_index) + "_211.npy")
+ 
+        if(os.path.exists(lcs_file) & os.path.exists(ncs_file)):
             lcs_values = np.load(lcs_file)
+            ncs_images = np.load(ncs_file)
+            ncs_images = process_ncs_images(ncs_images, n, padded_n)
             if(lcs_values.size > 1):
+                print(large_location_index)
                 maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
                                                                                large_center_longitudes, large_center_latitudes,
                                                                                cell_size, n, residuals_type)
                 maxima = maxima_and_mask[0]
-                mask = np.logical_and(near_far_mask, boundary_mask)
+                mask_file = folder_name + "/mask_year_" + str(year_index) + "_.npy"
+                mask = np.load(mask_file)
+                mask = np.logical_and(mask, all_boundary_masks[small_location_index,:,:])
                 ref_image = np.log(maxima[:,:,year_index])
                 if alpha is None:
-                    figname = ("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/location_index_" + str(large_location_index)
-                                + "/conditional_marginal.png")
+                    figname = ("data/cell_size_" + str(large_cell_size) + "/" + str(mask_type) + "/" + nl_type +
+                               "/location_index_" + str(large_location_index) + "/conditional_lcs_and_ncs_year_"
+                               + str(year_index) + "_marginal.png")
                 else:
-                    figname = ("data/cell_size_" + str(large_cell_size) + "/mask" + str(mask_number) + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index)
-                                + "/conditional_marginal.png")
-                print(figname)
+                    figname = ("data/cell_size_" + str(large_cell_size) + "/" + str(mask_type) + "/"
+                               + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index)
+                               + "/conditional_lcs_and_ncs_year_" + str(year_index) + "_marginal.png")
                 produce_conditional_ncs_and_lcs_marginal_density(mask, n, missing_index,
                                              ncs_images, lcs_values, ref_image,
                                              figname, boundary_mask)
@@ -316,7 +328,7 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
 def produce_conditional_lcs_marginal_densities_across_locations_via_mask_number(nl_type, mask_number, large_cell_size,
                                                                 p_near, p_far, alpha = None):
 
-    RS_folder = append_directory(2)
+    RS_folder = append_directory(3)
     large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
     large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
     center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
@@ -382,6 +394,7 @@ def produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl
     all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
 
     for large_location_index in large_locations:
+        print(large_location_index)
         small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
                                                 large_center_longitudes, large_center_latitudes)
         boundary_mask = all_boundary_masks[small_location_index,:,:]
@@ -413,9 +426,10 @@ def produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl
                                                     lcs_values, ref_image,
                                                     figname, boundary_mask)
         
-nl_type = "fixed"
-alpha = 1.8
+nl_type = "mean"
+alpha = None
 large_cell_size = .3
-mask_type = "sparse"
+mask_type = "dense"
 year_index = 0
-produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl_type, mask_type, large_cell_size, year_index, alpha)
+p = .1
+produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type, mask_type, large_cell_size, p, alpha)

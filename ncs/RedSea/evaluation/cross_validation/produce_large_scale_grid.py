@@ -17,6 +17,21 @@ def pad_array(m, n, padded_n):
     m = np.pad(m, ((pad_size,pad_size),(pad_size,pad_size)))
     return m
 
+def convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
+                                                large_center_longitudes, large_center_latitudes):
+    
+    long = large_center_longitudes[large_location_index]
+    lat = large_center_latitudes[large_location_index]
+    long_tf = np.array(np.abs(np.array(center_longitudes) - long) < .01)
+    lat_tf = np.array(np.abs(np.array(center_latitudes)- lat) < .01)
+    value_sum = np.sum(np.logical_and(long_tf,lat_tf))
+    values = np.arange(len(center_longitudes))[np.logical_and(long_tf,lat_tf)]
+    if(value_sum != 0):
+        return int(values)
+    else:
+        return -1
+
+
 def extract_location(location_file):
 
     return int(location_file.split("_")[2])
@@ -212,8 +227,59 @@ def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes,
         visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
         visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("masked_maxima_" + str(location_index) + ".png"))
         visualize_image(maxima.reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
+        visualize_image(ncs_images[0,:,:,:].numpy(), ("ncs_image.png"))
         return ncs_images, maxima
+    
+def check_RS_ncs_per_location_and_year(location_index, center_longitudes, center_latitudes,
+                                 large_center_longitudes, large_center_latitudes, mask,
+                                 year_index, device, cell_size, n, padded_n,
+                                 residuals_type, all_boundary_masks):
+    RS_folder = append_directory(5)
+    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+    maxima_and_mask = process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
+                                large_center_latitudes, cell_size, n, residuals_type, mask,
+                                all_boundary_masks, padded_n, year_index, device)
+    small_location_index = convert_large_to_small_scale_location_index(location_index, center_longitudes, center_latitudes,
+                                                                       large_center_longitudes, large_center_latitudes)
+    y = maxima_and_mask[0]
+    mask = maxima_and_mask[1]
+    maxima = maxima_and_mask[2]
+    print(nl_estimates[small_location_index,:])
+    visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
+    visualize_image(maxima.reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
+    visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("y_" + str(location_index) + ".png"))
 
+def check_RS_ncs_with_variables(location_index, mask_type, nl_type, p):
+
+    RS_folder = append_directory(3)
+    device = "cuda:0"
+    large_cell_size = .3
+    cell_size = .1
+    n = 20
+    padded_n = 24
+    residuals_type = "residuals2"
+    alpha = None
+    year_index = 0
+    if alpha is None:
+        ncs_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" +
+                    str(location_index) + "/ncs_images_year_0_" + str(p) + "_250_0.npy")
+        mask_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" +
+                    str(location_index) + "/mask_year_0_.npy")
+    else:
+        ncs_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + 
+                    "/location_index_" + str(location_index) + "/ncs_images_year_0_" + str(p) + "_250_0.npy")
+        mask_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + 
+                    "/location_index_" + str(location_index) + "/mask_year_0_.npy")
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    mask = torch.from_numpy(np.load(mask_file))
+    check_RS_ncs_per_location_and_year(location_index, center_longitudes, center_latitudes,
+                                    large_center_longitudes, large_center_latitudes, mask,
+                                    year_index, device, cell_size, n, padded_n,
+                                    residuals_type, all_boundary_masks)
 
 def convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
                                                 large_center_longitudes, large_center_latitudes):
@@ -312,7 +378,8 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, cell_size, n, pad
     device = "cuda:0"
     all_boundary_masks = np.load((RS_ncs_folder + "/data/all_boundary_masks.npy"))
     number_of_locations = large_center_longitudes.shape[0]
-    sampled_large_location_indices = np.random.randint(0, number_of_locations, nlocations)
+    #sampled_large_location_indices = np.random.randint(0, number_of_locations, nlocations)
+    sampled_large_location_indices = [211]
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
     for large_scale_location_index in sampled_large_location_indices:
@@ -610,4 +677,5 @@ def RS_changing_mask_with_variables_fixed_1_8_dense():
           residuals_type, nl_type, mask_type, p, nrep, nlocations, call, alpha)
 
 
-RS_changing_mask_with_variables_fixed_1_8_dense()
+
+RS_changing_mask_with_variables_mean_dense()
