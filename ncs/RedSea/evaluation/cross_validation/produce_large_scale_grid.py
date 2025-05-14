@@ -26,7 +26,7 @@ def convert_large_to_small_scale_location_index(large_location_index, center_lon
     lat_tf = np.array(np.abs(np.array(center_latitudes)- lat) < .01)
     value_sum = np.sum(np.logical_and(long_tf,lat_tf))
     values = np.arange(len(center_longitudes))[np.logical_and(long_tf,lat_tf)]
-    if(value_sum != 0):
+    if(value_sum == 1):
         return int(values)
     else:
         return -1
@@ -432,7 +432,7 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
                                                                                  center_latitudes,
                                                                                  large_center_longitudes,
                                                                                  large_center_latitudes)
-        
+        print(small_scale_location_index)
         mask_file = ("mask_year_" + str(year_index) + "_.npy")
         if alpha is None:
             mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
@@ -582,7 +582,7 @@ def RS_changing_mask_with_variables_mean_dense(location_indices):
     large_cell_size = .3
     n = 20
     padded_n = 24
-    nrep = 2
+    nrep = 250
     call = 0
     
     nl_type = "mean"
@@ -754,5 +754,5 @@ def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices):
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
-location_indices = [211]
-RS_changing_mask_with_variables_mean_dense(location_indices)
+location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
+RS_changing_mask_with_variables_mean_sparse(location_indices[6:])

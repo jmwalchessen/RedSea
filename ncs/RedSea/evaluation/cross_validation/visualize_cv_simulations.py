@@ -26,19 +26,21 @@ large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(
 large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
 center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
 center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
-mask_type = "sparse"
+mask_type = "dense"
 nl_type = "mean"
-large_location_index = 74
-p = .01
+nrep = 2
+large_location_index = 211
+p = .1
 alpha = None
 if alpha is None:
     ncs_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" +
-                str(large_location_index) + "/ncs_images_year_0_" + str(p) + "_250_0.npy")
+                str(large_location_index) + "/ncs_images_year_0_" + str(p) + "_" + str(nrep) + "_0.npy")
     mask_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" +
                 str(large_location_index) + "/mask_year_0_.npy")
 else:
     ncs_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + 
-                "/location_index_" + str(large_location_index) + "/ncs_images_year_0_" + str(p) + "_250_0.npy")
+                "/location_index_" + str(large_location_index) + "/ncs_images_year_0_" + str(p) + "_"
+                + str(nrep) + "_0.npy")
     mask_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + 
                 "/location_index_" + str(large_location_index) + "/mask_year_0_.npy")
     
@@ -51,6 +53,6 @@ mask = np.logical_and(mask, boundary_mask)
 mask = (mask.astype(int)).astype(float)
 n = 20
 fig, ax = plt.subplots(ncols = 2, nrows = 1)
-ax[0].imshow(ncs_images[100,:,2:22,2:22].reshape((n,n)), alpha = mask, vmin = -2, vmax = 6)
-ax[1].imshow(ncs_images[100,:,2:22,2:22].reshape((n,n)), vmin = -2, vmax = 6)
-plt.show()
+ax[0].imshow(ncs_images[0,:,2:22,2:22].reshape((n,n)), alpha = mask, vmin = -2, vmax = 6)
+ax[1].imshow(ncs_images[0,:,2:22,2:22].reshape((n,n)), vmin = -2, vmax = 6)
+plt.savefig("ncs_viz.png")
