@@ -51,7 +51,10 @@ def collect_locations(nl_type, mask_number, cell_size, alpha = None):
 
 def process_maxima(yearly_maxima, year_index, n, padded_n):
 
-    maxima = np.log(yearly_maxima[:,:,year_index])
+    if(len(yearly_maxima.shape) == 3):
+        maxima = np.log(yearly_maxima[:,:,year_index])
+    else:
+        maxima = np.log(yearly_maxima)
     maxima[np.isnan(maxima)] = 0.
     maxima = pad_array(maxima, n, padded_n)
     return maxima
@@ -161,6 +164,11 @@ def large_scale_map(cell_size, large_cell_size, residuals_type):
     plt.savefig("visualizations/large_scale_map_" + str(large_cell_size) + ".png")
     plt.clf()
 
+def apply_log(image):
+
+    image[image != 0] = np.log(image[image != 0])
+    return image
+
 def process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
                             large_center_latitudes, cell_size, n, residuals_type, mask,
                             all_boundary_masks, padded_n, year_index, device):
@@ -170,21 +178,20 @@ def process_maxima_and_mask(location_index, center_longitudes, center_latitudes,
                                                                                large_center_longitudes, large_center_latitudes,
                                                                                cell_size, n, residuals_type)
     maxima = maxima_and_mask[0]
+    maxima = process_maxima(maxima, year_index, n)
     boundary_mask = torch.from_numpy(all_boundary_masks[location_index,:,:])
     mask = torch.logical_and(mask, boundary_mask)
     mask = pad_array(mask, n, padded_n)
-    maxima = process_maxima(maxima, year_index, n, padded_n)
     y = np.multiply(maxima, mask)
     mask = (torch.from_numpy(mask.reshape((1,1,padded_n,padded_n)))).float().to(device)
     y = torch.from_numpy(y.reshape((1,1,padded_n,padded_n))).float().to(device)
     return y, mask, maxima
 
-def process_y_and_mask(maxima, mask, all_boundary_masks, location_index, n, padded_n, device):
+def process_y_and_mask(maxima, mask, year_index, all_boundary_masks, location_index, n, padded_n, device):
 
     boundary_mask = torch.from_numpy(all_boundary_masks[location_index,:,:])
     mask = torch.logical_and(mask, boundary_mask)
     mask = pad_array(mask, n, padded_n)
-    maxima = process_maxima(maxima, year_index, n, padded_n)
     y = np.multiply(maxima, mask)
     mask = (torch.from_numpy(mask.reshape((1,1,padded_n,padded_n)))).float().to(device)
     y = torch.from_numpy(y.reshape((1,1,padded_n,padded_n))).float().to(device)
@@ -244,7 +251,7 @@ def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes,
         return ncs_images, maxima
     
 
-def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, nl_estimate, mode, vpsde, nrep,
+def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, year_index, nl_estimate, mode, vpsde, nrep,
                                         all_boundary_masks, n, padded_n, device):
     
     score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
@@ -252,7 +259,7 @@ def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, nl_estimat
         return None
 
     else:
-        y_and_mask = process_y_and_mask(maxima, mask, all_boundary_masks, location_index, n, padded_n, device)
+        y_and_mask = process_y_and_mask(maxima, mask, year_index, all_boundary_masks, location_index, n, padded_n, device)
         y = y_and_mask[0]
         mask = y_and_mask[1]
         maxima = y_and_mask[2]
@@ -264,7 +271,7 @@ def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, nl_estimat
         visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
         visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("masked_maxima_" + str(location_index) + ".png"))
         visualize_image(maxima.reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
-        visualize_image(ncs_images[0,:,:,:].numpy(), ("ncs_image.png"))
+        visualize_image(ncs_images[0,:,:,:].detach().cpu().numpy().reshape((padded_n, padded_n)), ("ncs_image.png"))
         return ncs_images, maxima
     
 def check_RS_ncs_per_location_and_year(location_index, center_longitudes, center_latitudes,
@@ -436,7 +443,7 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
         if(os.path.exists(mask_file)):
             mask = torch.from_numpy(np.load(mask_file))
             maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
-            ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
+            ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
                                         all_boundary_masks, n, padded_n, device)
         
             if ncs_images_and_maxima is not None:
@@ -575,7 +582,7 @@ def RS_changing_mask_with_variables_mean_dense(location_indices):
     large_cell_size = .3
     n = 20
     padded_n = 24
-    nrep = 250
+    nrep = 2
     call = 0
     
     nl_type = "mean"
@@ -748,5 +755,4 @@ def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices):
 
 
 location_indices = [211]
-year_index = 0
-save_maxima_window_for_RS_NCS_CV(year_index)
+RS_changing_mask_with_variables_mean_dense(location_indices)
