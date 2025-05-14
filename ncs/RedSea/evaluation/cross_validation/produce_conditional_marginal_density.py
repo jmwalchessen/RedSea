@@ -284,7 +284,7 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
     missing_index = 210
     all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
     
-    for large_location_index in range(nlocations):
+    for large_location_index in [129]:
 
         small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
                                                 large_center_longitudes, large_center_latitudes)

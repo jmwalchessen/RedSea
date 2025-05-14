@@ -414,50 +414,41 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
     RS_folder = append_directory(5)
     ncs_RS_folder = append_directory(3)
     nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
-    large_center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
-    large_center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
-    coords = return_all_centers()
-    center_longitudes = coords[0]
-    center_latitudes = coords[1]
     device = "cuda:0"
     all_boundary_masks = np.load((RS_ncs_folder + "/data/all_boundary_masks.npy"))
     #sampled_large_location_indices = np.random.randint(0, number_of_locations, nlocations)
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
 
-    for large_scale_location_index in location_indices:
-        print(large_scale_location_index)
-        small_scale_location_index = convert_large_to_small_scale_location_index(large_scale_location_index,
-                                                                                 center_longitudes,
-                                                                                 center_latitudes,
-                                                                                 large_center_longitudes,
-                                                                                 large_center_latitudes)
-        print(small_scale_location_index)
-        mask_file = ("mask_year_" + str(year_index) + "_.npy")
-        if alpha is None:
-            mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
-        else:
-            mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
-        
-        mask_file = (mask_folder + "/" + mask_file)
-        if(os.path.exists(mask_file)):
-            mask = torch.from_numpy(np.load(mask_file))
-            maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
-            ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
-                                        all_boundary_masks, n, padded_n, device)
-        
-            if ncs_images_and_maxima is not None:
-                ncs_images = ncs_images_and_maxima[0]
-                if alpha is not None:
-                    location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
-                else:
-                    location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
-                if(os.path.exists((location_folder))==False):
-                    os.makedirs(location_folder)
+    for i in range(location_indices.shape[0]):
+        large_scale_location_index = location_indices[i,0]
+        small_scale_location_index = location_indices[i,1]
+        if(small_scale_location_index != -1):
+            mask_file = ("mask_year_" + str(year_index) + "_.npy")
+            if alpha is None:
+                mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
+            else:
+                mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
+            
+            mask_file = (mask_folder + "/" + mask_file)
+            if(os.path.exists(mask_file)):
+                mask = torch.from_numpy(np.load(mask_file))
+                maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
+                ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
+                                            all_boundary_masks, n, padded_n, device)
+            
+                if ncs_images_and_maxima is not None:
+                    ncs_images = ncs_images_and_maxima[0]
+                    if alpha is not None:
+                        location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
+                    else:
+                        location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
+                    if(os.path.exists((location_folder))==False):
+                        os.makedirs(location_folder)
 
-                ncs_images = ncs_images.detach().cpu().numpy()
-                np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
-                
+                    ncs_images = ncs_images.detach().cpu().numpy()
+                    np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
+                    
 
 
 def check_large_small_scale_windows(large_location_index):
