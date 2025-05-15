@@ -125,6 +125,7 @@ def produce_conditional_ncs_marginal_density_with_variables():
 
     n = 20
     year_index = 0
+    RS_folder = append_directory(3)
     center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
     global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
@@ -160,6 +161,7 @@ def produce_conditional_ncs_and_lcs_marginal_density_with_variables():
 
     n = 20
     year_index = 0
+    RS_folder = append_directory(3)
     center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
     global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
@@ -173,7 +175,6 @@ def produce_conditional_ncs_and_lcs_marginal_density_with_variables():
                                                                                      center_latitudes, cell_size, n,
                                                                                      residuals_type)
         maxima = maxima_and_mask[0]
-        print(np.log(maxima[0,12:14,0]))
         mask = maxima_and_mask[1]
         ncs_images = collect_ncs_images(location_index)
         #lcs_images = np.load((RS_folder + "/evaluation/lcs/data/univariate/full_mean/location_index_" + str(location_index) + "/univariate_lcs_images_year_"
@@ -286,6 +287,7 @@ def produce_conditional_lcs_and_ncs_bivariate_density_with_variables():
 
     n = 20
     year_index = 0
+    RS_folder = append_directory(3)
     center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
     global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
@@ -706,6 +708,5 @@ def produce_moving_window_conditional_ncs_marginal_bivariate_extremal_with_varia
                                                                     np.log(maxima[:,:,year_index]), figname, boundary_mask,
                                                                     RS_extremal_matrix, true_extremal_matrix)
     
-
 
 produce_conditional_lcs_and_ncs_bivariate_density_with_variables()

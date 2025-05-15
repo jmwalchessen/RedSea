@@ -707,9 +707,9 @@ def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices):
     call = 0
     
     nl_type = "fixed"
-    mask_type = "dense"
-    p = .1
-    alpha = 1.5
+    mask_type = "sparse"
+    p = .01
+    alpha = 1.8
     year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)

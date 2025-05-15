@@ -132,7 +132,7 @@ def produce_conditional_ncs_and_lcs_marginal_density(mask, n, missing_index,
 
     nrep = ncs_images.shape[0]
     matrix_missing_index = index_to_matrix_index(missing_index, n)
-    generated_marginal_density = ncs_images[:,:,int(matrix_missing_index[0]),int(matrix_missing_index[1])]
+    generated_marginal_density = (ncs_images.reshape((nrep,n**2)))[missing_index]
     #fig, ax = plt.subplots(1)
     #ax.hist(marginal_disalsotribution, density = True, histtype = 'step', bins = 100)
     fig, axs = plt.subplots(ncols = 2, figsize = (10,4))
@@ -145,6 +145,7 @@ def produce_conditional_ncs_and_lcs_marginal_density(mask, n, missing_index,
     #axs[0].plot(matrix_missing_index[1], matrix_missing_index[0], "r+")
     axs[0].imshow(ref_image.reshape((n,n)), alpha = boundary_mask, vmin = -2, vmax = 6)
     axs[0].plot(matrix_missing_index[1], matrix_missing_index[0], "r+")
+    print(generated_pdd)
     sns.kdeplot(data = generated_pdd, palette = ["orange"], ax = axs[1])
     sns.kdeplot(data = lcs_pdd, palette = ["purple"], ax = axs[1])
     plt.axvline(ref_image[int(matrix_missing_index[0]),int(matrix_missing_index[1])], 
@@ -284,11 +285,10 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
     missing_index = 210
     all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
     location_matrix = np.load(("data/cell_size_0.3/NCS_CV_sampled_locations.npy"))
-    
-    for i in range(location_matrix.shape[0]):
 
+    for i in range(location_matrix.shape[0]):
+        print(i)
         large_location_index = int(location_matrix[i,0])
-        print(large_location_index)
         small_location_index = int(location_matrix[i,1])
         if(small_location_index != -1):
 
@@ -300,14 +300,16 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
                                     + str(large_location_index))
             ncs_file = (folder_name + "/ncs_images_year_"
                                 + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy")
+            print(ncs_file)
             lcs_file = (folder_name + "/univariate_lcs_nugget_1e1_500_year_" + str(year_index) + "_211.npy")
-    
+            print(lcs_file)
             if(os.path.exists(lcs_file) & os.path.exists(ncs_file)):
                 lcs_values = np.load(lcs_file)
                 ncs_images = np.load(ncs_file)
                 ncs_images = process_ncs_images(ncs_images, n, padded_n)
+                print((ncs_images.reshape((nrep,n**2))[:,211]))
                 if(lcs_values.size > 1):
-                    print(large_location_index)
+                    print(lcs_values)
                     maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
                                                                                 large_center_longitudes, large_center_latitudes,
                                                                                 cell_size, n, residuals_type)
@@ -428,8 +430,8 @@ def produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl
                                                     lcs_values, ref_image,
                                                     figname, boundary_mask)
         
-nl_type = "mean"
-alpha = None
+nl_type = "fixed"
+alpha = 1.8
 large_cell_size = .3
 mask_type = "sparse"
 year_index = 0

@@ -695,7 +695,7 @@ produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, m
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
 
-    for(i in 1:number_of_locations)
+    for(i in 455:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -774,7 +774,7 @@ produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(a
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
   
-    for(i in 252:number_of_locations)
+    for(i in 276:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -831,7 +831,7 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
   
-    for(i in 291:number_of_locations)
+    for(i in 216:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -859,12 +859,12 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
 
 
 alpha <- 1.5
-mask_type <- "sparse"
-p <- .01
+mask_type <- "midsparse"
+p <- .025
 year_index <- 1
-produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_index)
+#produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_index)
 #produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha(mask_type,p,year_index)
-#produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_index)
+produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_index)
 
 #alpha 1 dense (347), alpha 1.5 dense (363), alpha 1.8 dense (383)
 
