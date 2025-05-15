@@ -33,7 +33,6 @@ def load_residuals2():
         residuals2 = pickle.load(f)
     return residuals2
 
-RSdata = load_RSdata()
 
 
 def return_unique_longitudes_and_latitudes():

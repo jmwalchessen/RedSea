@@ -426,13 +426,11 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
         print(large_scale_location_index)
         print(small_scale_location_index)
         if(small_scale_location_index != -1):
-            print("a")
             mask_file = ("mask_year_" + str(year_index) + "_.npy")
             if alpha is None:
                 mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
             else:
                 mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
-            print(mask_folder)
             mask_file = (mask_folder + "/" + mask_file)
             if(os.path.exists(mask_file)):
                 mask = torch.from_numpy(np.load(mask_file))
@@ -749,4 +747,4 @@ def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices):
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-RS_changing_mask_with_variables_mean_sparse(location_indices)
+RS_changing_mask_with_variables_fixed_1_8_dense(location_indices)
