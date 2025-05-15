@@ -207,18 +207,12 @@ percentage_start = .01
 percentage_end = .1
 batch_size = 512
 eval_batch_size = 10
-smooth_boundary_start = .9
-smooth_boundary_end = 1.6
-range_boundary_start = 1.4
-range_boundary_end = 2.
-eval_range_value = 1.75
-eval_smooth_value = 1.25
-smooth_boundary_start = .4
-smooth_boundary_end = 1.1
-range_boundary_start = .4
-range_boundary_end = 1.1
-eval_range_value = .75
-eval_smooth_value = .75
+smooth_boundary_start = 1.4
+smooth_boundary_end = 1.99
+range_boundary_start = .1
+range_boundary_end = .6
+eval_range_value = .3
+eval_smooth_value = 1.75
 number_of_parameters = 100
 number_of_evaluation_parameters = 5
 eval_parameters = produce_parameters_via_lhs_for_evaluation(epochs_per_data_draws, range_boundary_start, range_boundary_end,
@@ -227,9 +221,9 @@ eval_range_values = eval_parameters[0]
 eval_smooth_values = eval_parameters[1]
 print(eval_smooth_values)
 spatial_process_type = "brown"
-score_model_path = "trained_score_models/vpsde/model9/model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_1.4_2._channel_mask.pth"
-loss_path = "trained_score_models/vpsde/model9/model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_1.4_2._channel_mask_loss.png"
-folder_name = "trained_score_models/vpsde/model9"
+score_model_path = "trained_score_models/vpsde/model0/model0_wo_l2_beta_min_max_01_20_01_10_smooth_.1_.6_range_1.4_2._channel_mask.pth"
+loss_path = "trained_score_models/vpsde/model0/model0_wo_l2_beta_min_max_01_20_01_10_smooth_.1_.6_range_1.4_2._channel_mask_loss.png"
+folder_name = "trained_score_models/vpsde/model0"
 torch.cuda.empty_cache()
 train(vpconfig, data_draws, epochs_per_data_draws,
                              number_of_percentages, range_boundary_start, range_boundary_end,
