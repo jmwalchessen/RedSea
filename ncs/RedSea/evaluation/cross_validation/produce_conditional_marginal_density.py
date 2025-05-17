@@ -132,10 +132,10 @@ def produce_conditional_ncs_and_lcs_marginal_density(mask, n, missing_index,
 
     nrep = ncs_images.shape[0]
     matrix_missing_index = index_to_matrix_index(missing_index, n)
-    generated_marginal_density = (ncs_images.reshape((nrep,n**2)))[missing_index]
+    generated_marginal_density = (ncs_images.reshape((nrep,n**2)))[:,missing_index]
     #fig, ax = plt.subplots(1)
     #ax.hist(marginal_disalsotribution, density = True, histtype = 'step', bins = 100)
-    fig, axs = plt.subplots(ncols = 2, figsize = (10,4))
+    fig, axs = plt.subplots(ncols = 3, figsize = (10,4))
     generated_pdd = pd.DataFrame(generated_marginal_density,
                                     columns = None)
     lcs_pdd = pd.DataFrame(np.log(lcs_values), columns = None)
@@ -143,21 +143,22 @@ def produce_conditional_ncs_and_lcs_marginal_density(mask, n, missing_index,
     mask = mask.astype(float).reshape((n,n))
     #axs[0].imshow(ref_image.reshape((n,n)), alpha = mask, vmin = -2, vmax = 6)
     #axs[0].plot(matrix_missing_index[1], matrix_missing_index[0], "r+")
-    axs[0].imshow(ref_image.reshape((n,n)), alpha = boundary_mask, vmin = -2, vmax = 6)
+    axs[0].imshow(ref_image.reshape((n,n)), alpha = mask, vmin = -2, vmax = 6)
     axs[0].plot(matrix_missing_index[1], matrix_missing_index[0], "r+")
-    print(generated_pdd)
-    sns.kdeplot(data = generated_pdd, palette = ["orange"], ax = axs[1])
-    sns.kdeplot(data = lcs_pdd, palette = ["purple"], ax = axs[1])
+    axs[1].imshow(ref_image.reshape((n,n)), alpha = boundary_mask, vmin = -2, vmax = 6)
+    axs[1].plot(matrix_missing_index[1], matrix_missing_index[0], "r+")
+    sns.kdeplot(data = generated_pdd, palette = ["orange"], ax = axs[2])
+    sns.kdeplot(data = lcs_pdd, palette = ["purple"], ax = axs[2])
     plt.axvline(ref_image[int(matrix_missing_index[0]),int(matrix_missing_index[1])], 
                 color='red', linestyle = 'dashed')
     print(ref_image[int(matrix_missing_index[0]),int(matrix_missing_index[1])])
-    axs[1].set_title(("Marginal (" + str(nrep) + ")"))
-    axs[1].set_xlim(-4,8)
-    axs[1].set_ylim(0,1.5)
+    axs[2].set_title(("Marginal (" + str(nrep) + ")"))
+    axs[2].set_xlim(-4,8)
+    axs[2].set_ylim(0,1.5)
     #location = index_to_spatial_location(minX, maxX, minY, maxY, n, missing_true_index)
     #rlocation = (round(location[0],2), round(location[1],2))
     #axs[1].set_xlabel("location: " + str(rlocation))
-    axs[1].legend(labels = ['NCS', 'LCS'])
+    axs[2].legend(labels = ['NCS', 'LCS'])
     plt.savefig(figname)
     plt.clf()
 
@@ -307,7 +308,6 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
                 lcs_values = np.load(lcs_file)
                 ncs_images = np.load(ncs_file)
                 ncs_images = process_ncs_images(ncs_images, n, padded_n)
-                print((ncs_images.reshape((nrep,n**2))[:,211]))
                 if(lcs_values.size > 1):
                     print(lcs_values)
                     maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
