@@ -320,12 +320,11 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
                     ref_image = np.log(maxima[:,:,year_index])
                     if alpha is None:
                         figname = ("data/cell_size_" + str(large_cell_size) + "/" + str(mask_type) + "/" + nl_type +
-                                "/location_index_" + str(large_location_index) + "/conditional_lcs_and_ncs_year_"
+                                "/conditional_lcs_and_ncs_location_" + str(large_location_index) + "_year_"
                                 + str(year_index) + "_marginal.png")
                     else:
                         figname = ("data/cell_size_" + str(large_cell_size) + "/" + str(mask_type) + "/"
-                                + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index)
-                                + "/conditional_lcs_and_ncs_year_" + str(year_index) + "_marginal.png")
+                                + nl_type + "/alpha_" + str(alpha) + "/conditional_lcs_and_ncs_location_" + str(large_location_index) + "_year_" + str(year_index) + "_marginal.png")
                     produce_conditional_ncs_and_lcs_marginal_density(mask, n, missing_index,
                                                 ncs_images, lcs_values, ref_image,
                                                 figname, boundary_mask)
@@ -430,8 +429,8 @@ def produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl
                                                     lcs_values, ref_image,
                                                     figname, boundary_mask)
         
-nl_type = "fixed"
-alpha = 1.8
+nl_type = "mean"
+alpha = None
 large_cell_size = .3
 mask_type = "sparse"
 year_index = 0
