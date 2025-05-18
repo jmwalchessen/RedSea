@@ -55,6 +55,9 @@ def load_score_model_from_parameters(parameters, mode, device):
     smooth_estimate = parameters[1]
 
     if((smooth_estimate >= 1.5)):
+        if((range_estimate < .5)):
+            model_version = "model0"
+            model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_.1_.6_range_1.4_2._channel_mask.pth"
         if(((range_estimate >= .5) & (range_estimate < 1.))):
             model_version = "model1"
             model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
@@ -126,5 +129,9 @@ def generate_ncs_from_masked_extreme_brown_resnick(range_value, smooth_value, p,
 
     for i in range(0, calls):
 
-        conditional_samples = np.concatenate([conditional_samples, helper_functions.sample_unconditionally_multiple_calls(sdevp, score_model, device, mask, y, n,
+        conditional_samples = np.concatenate([conditional_samples, helper_functions.sample_conditionally_multiple_calls(sdevp, score_model, device, mask, y, n,
                                           replicates_per_call, calls, range_value, smooth_value)], axis = 0)
+    return br_image, mask, conditional_samples
+
+
+

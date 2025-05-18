@@ -125,7 +125,7 @@ def multiple_posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, 
 
     return masked_xt
 
-def sample_unconditionally_multiple_calls(vpsde, score_model, device, mask, y, n,
+def sample_conditionally_multiple_calls(vpsde, score_model, device, mask, y, n,
                                           num_samples_per_call, calls, range_value,
                                           smooth_value):
     

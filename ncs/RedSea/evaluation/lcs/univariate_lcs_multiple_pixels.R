@@ -393,6 +393,65 @@ produce_full_mean_lcs_with_changing_mask_cv_study <- function(large_cell_size, s
                                                                      ref_image_name, neighbors, nrep, current_condsim_file_name)
 }
 
+
+produce_global_mean_lcs_with_changing_mask_cv_study <- function(large_cell_size, small_location_index, large_location_index,
+                                                              p, mask_type, year_index)
+{
+    np <- import("numpy")
+    n <- 20
+    center_index <- c(211)
+    cell_size <- .1
+    nugget <- 1e-1
+    nrep <- 500
+    neighbors <- 7
+    cov_mod <- "brown"
+    NCS_RS_folder <- (strsplit(getwd(), "/evaluation")[[1]])[1]
+    cv_folder <- paste(NCS_RS_folder, "evaluation/cross_validation", sep = "/")
+    mask_folder <- paste(paste(paste(cv_folder, "data/cell_size", sep = "/"),
+                         as.character(large_cell_size), sep = "_"), mask_type, sep = "/")
+    residuals_type <- "residuals2"
+    center_longitudes <- np$load(paste(NCS_RS_folder, "data/center_longitudes.npy", sep = "/"))
+    center_latitudes  <-  np$load(paste(NCS_RS_folder, "data/center_latitudes.npy", sep = "/"))
+    large_center_longitudes <- np$load(paste(paste(paste(NCS_RS_folder, "data/center_longitudes", sep = "/"), as.character(large_cell_size),
+                                      sep = "_"), "cell_size.npy", sep = "_"))
+    large_center_latitudes <- np$load(paste(paste(paste(NCS_RS_folder, "data/center_latitudes", sep = "/"), as.character(large_cell_size),
+                                      sep = "_"), "cell_size.npy", sep = "_"))
+    all_boundary_masks <- np$load(paste(NCS_RS_folder, "data/all_boundary_masks.npy", sep = "/"))
+    window_matrix <- return_window_matrix(small_location_index, center_longitudes, center_latitudes, cell_size, n)
+    maxima <- np$load(paste(paste(paste(NCS_RS_folder, "data/frechet_transformed_year", sep = "/"), as.character(year_index-1),
+                      sep = "_"), "maxima_all_locations.npy", sep = "_"))
+    maxima <- maxima[,,small_location_index]
+    mask <- produce_mask(p, n, all_boundary_masks, small_location_index)
+    RS_folder <- (strsplit(getwd(), "/ncs/RedSea")[[1]])[1]
+    nl_estimates_file <- paste(RS_folder, "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy", sep = "/")
+    mean_nl_estimates <- np$load(nl_estimates_file)
+    range <- mean(mean_nl_estimates[,1])
+    smooth <- mean(mean_nl_estimates[,2])
+    print(range)
+    print(smooth)
+    if(smooth == 2.)
+    {
+      smooth <- 1.99
+    }
+    ref_image_name <- "temporary_ref_image.npy"
+    mask_file_name <- "temporary_mask.npy"
+    np$save(mask_file_name, mask)
+    np$save(ref_image_name, log(maxima))
+    condsim_file_name <- paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1), sep = "_")
+    current_condsim_folder <- paste(paste(mask_folder, "global_mean/location_index", sep = "/"),
+                                            as.character(large_location_index-1), sep = "_")
+    current_condsim_file_name <- paste(current_condsim_folder, condsim_file_name,
+                                                    sep = "/")
+    mask_file_name <- paste(paste(paste(current_condsim_folder, "mask_year",
+                            sep = "/"), as.character(year_index-1), sep = "_"), ".npy", sep = "_")
+    np$save(mask_file_name, mask)
+    ifelse(!dir.exists(file.path(current_condsim_folder)),
+        dir.create(file.path(current_condsim_folder)),
+        "Directory Exists")
+    produce_local_conditional_simulation_for_multiple_pixels(center_index, n, range, smooth, nugget, cov_mod, mask_file_name,
+                                                                     ref_image_name, neighbors, nrep, current_condsim_file_name)
+}
+
 produce_fixed_smooth_local_conditional_simulation_cv_study <- function(large_cell_size, small_location_index, large_location_index,
                                                                     mask_number, p_near, p_far, alpha, mask_type, year_index)
 {
@@ -672,7 +731,7 @@ produce_full_mean_local_conditional_simulation_cv_study_with_variables <- functi
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
 
-    for(i in 1:number_of_locations)
+    for(i in 150:number_of_locations)
     {
       large_location_index <- (small_to_large_locations[i,3]+1)
       small_location_index <- i
@@ -695,7 +754,7 @@ produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, m
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
 
-    for(i in 1:number_of_locations)
+    for(i in 466:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -730,7 +789,7 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
 
-    for(i in 1:number_of_locations)
+    for(i in 407:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -774,7 +833,7 @@ produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(a
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
   
-    for(i in 1:number_of_locations)
+    for(i in 472:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -831,7 +890,7 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
   
-    for(i in 1:number_of_locations)
+    for(i in 444:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -857,13 +916,49 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
   }
 
 
+  produce_global_mean_lcs_cv_study_with_changing_mask_and_variables <- function(mask_type, p, year_index)
+{
+
+    alpha <- 1.
+    large_cell_size <- .3
+    np <- import("numpy")
+    eval_folder <- (strsplit(getwd(), "/lcs")[[1]])[1]
+    small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
+    number_of_locations <- dim(small_to_large_locations)[1]
+  
+    for(i in 465:number_of_locations)
+    {
+      print(i)
+      large_location_index <- i
+      small_location_index <- (small_to_large_locations[i,3]+1)
+      print(large_location_index)
+      current_condsim_folder <- paste(paste(paste(paste(paste("data/cell_size", as.character(large_cell_size), sep = "_"),
+                                  mask_type, sep = "/"), "global_mean", sep = "/"), "location_index",
+                                  sep = "/"), as.character(large_location_index-1), sep = "_")
+      cv_folder <- paste((strsplit(getwd(), "/lcs"))[1], "cross_validation", sep = "/")
+      current_condsim_folder <- paste(cv_folder, current_condsim_folder, sep = "/")
+      ifelse(!dir.exists(file.path(current_condsim_folder)),
+        dir.create(file.path(current_condsim_folder)),
+        "Directory Exists")
+      if((small_location_index != 0))
+      {
+        condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1),
+                                   sep = "_"),  "211.npy", sep = "_")
+        current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
+        produce_global_mean_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
+                                                               large_location_index, p, mask_type, year_index)
+        }
+    }
+  }
+
+
 
 alpha <- 1.5
 mask_type <- "dense"
 p <- .1
 year_index <- 10
-produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_index)
+#produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_index)
 #produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha(mask_type,p,year_index)
 #produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_index)
-#alpha 1 dense (347), alpha 1.5 dense (363), alpha 1.8 dense (383)
+produce_global_mean_lcs_cv_study_with_changing_mask_and_variables(mask_type, p, year_index)
 
