@@ -434,33 +434,33 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
         small_scale_location_index = int(location_indices[i,1])
         print(large_scale_location_index)
         print(small_scale_location_index)
-        if((nl_estimates[small_scale_location_index,0] < .5) & (nl_estimates[small_scale_location_index,1] > 1.5)):
-            if(small_scale_location_index != -1):
-                mask_file = ("mask_year_" + str(year_index) + "_.npy")
-                if alpha is None:
-                    mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
-                else:
-                    mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
-                mask_file = (mask_folder + "/" + mask_file)
-                if(os.path.exists(mask_file)):
-                    print("enter")
-                    mask = torch.from_numpy(np.load(mask_file))
-                    maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
-                    ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
-                                                all_boundary_masks, n, padded_n, device)
-                
-                    if ncs_images_and_maxima is not None:
-                        ncs_images = ncs_images_and_maxima[0]
-                        if alpha is not None:
-                            location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
-                        else:
-                            location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
-                        if(os.path.exists((location_folder))==False):
-                            os.makedirs(location_folder)
+        if(small_scale_location_index != -1):
+            mask_file = ("mask_year_" + str(year_index) + "_.npy")
+            if alpha is None:
+                mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
+            else:
+                mask_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
+            mask_file = (mask_folder + "/" + mask_file)
+            print(mask_file)
+            if(os.path.exists(mask_file)):
+                print("enter")
+                mask = torch.from_numpy(np.load(mask_file))
+                maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
+                ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
+                                            all_boundary_masks, n, padded_n, device)
+            
+                if ncs_images_and_maxima is not None:
+                    ncs_images = ncs_images_and_maxima[0]
+                    if alpha is not None:
+                        location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_scale_location_index))
+                    else:
+                        location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" + str(large_scale_location_index))
+                    if(os.path.exists((location_folder))==False):
+                        os.makedirs(location_folder)
 
-                        ncs_images = ncs_images.detach().cpu().numpy()
-                        np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
-                        
+                    ncs_images = ncs_images.detach().cpu().numpy()
+                    np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
+                    
 
 
 def check_large_small_scale_windows(large_location_index):
@@ -565,7 +565,7 @@ def multiple_RS_changing_masks(year_index, call, nrep, nlocations):
                                     residuals_type, nl_type, mask_type, p, nrep, nlocations, call, alpha = alpha)
                     
 
-def RS_changing_mask_with_variables_mean_sparse(location_indices):
+def RS_changing_mask_with_variables_mean_sparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -576,11 +576,10 @@ def RS_changing_mask_with_variables_mean_sparse(location_indices):
     nl_type = "mean"
     mask_type = "sparse"
     p = .01
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
                                  nl_type, mask_type, p, nrep, location_indices, call, alpha = None)
     
-def RS_changing_mask_with_variables_mean_dense(location_indices):
+def RS_changing_mask_with_variables_mean_dense(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -591,7 +590,6 @@ def RS_changing_mask_with_variables_mean_dense(location_indices):
     nl_type = "mean"
     mask_type = "dense"
     p = .1
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
                                   nl_type, mask_type, p, nrep, location_indices, call, alpha = None)
     
@@ -653,7 +651,7 @@ def save_maxima_window_for_RS_NCS_CV(year_index):
 
     
 
-def RS_changing_mask_with_variables_fixed_1_sparse(location_indices):
+def RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -665,12 +663,11 @@ def RS_changing_mask_with_variables_fixed_1_sparse(location_indices):
     mask_type = "sparse"
     p = .01
     alpha = 1.
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
-def RS_changing_mask_with_variables_fixed_1_dense(location_indices):
+def RS_changing_mask_with_variables_fixed_1_dense(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -682,12 +679,11 @@ def RS_changing_mask_with_variables_fixed_1_dense(location_indices):
     mask_type = "dense"
     p = .1
     alpha = 1.
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
-def RS_changing_mask_with_variables_fixed_1_5_sparse(location_indices):
+def RS_changing_mask_with_variables_fixed_1_5_sparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -699,12 +695,11 @@ def RS_changing_mask_with_variables_fixed_1_5_sparse(location_indices):
     mask_type = "sparse"
     p = .01
     alpha = 1.5
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
          nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
-def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices):
+def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -716,12 +711,11 @@ def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices):
     mask_type = "sparse"
     p = .01
     alpha = 1.8
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
-def RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices):
+def RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -733,12 +727,11 @@ def RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices):
     mask_type = "sparse"
     p = .01
     alpha = 1.8
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
-def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices):
+def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -750,12 +743,11 @@ def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices):
     mask_type = "dense"
     p = .1
     alpha = 1.8
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
-def RS_changing_mask_with_variables_mean_midsparse(location_indices):
+def RS_changing_mask_with_variables_mean_midsparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -767,12 +759,11 @@ def RS_changing_mask_with_variables_mean_midsparse(location_indices):
     mask_type = "midsparse"
     p = .025
     alpha = None
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
-def RS_changing_mask_with_variables_fixed_1_midsparse(location_indices):
+def RS_changing_mask_with_variables_fixed_1_midsparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -784,13 +775,12 @@ def RS_changing_mask_with_variables_fixed_1_midsparse(location_indices):
     mask_type = "midsparse"
     p = .025
     alpha = 1.
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
 
-def RS_changing_mask_with_variables_fixed_1_5_midsparse(location_indices):
+def RS_changing_mask_with_variables_fixed_1_5_midsparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -802,12 +792,11 @@ def RS_changing_mask_with_variables_fixed_1_5_midsparse(location_indices):
     mask_type = "midsparse"
     p = .025
     alpha = 1.5
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
-def RS_changing_mask_with_variables_fixed_1_8_midsparse(location_indices):
+def RS_changing_mask_with_variables_fixed_1_8_midsparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
@@ -819,9 +808,41 @@ def RS_changing_mask_with_variables_fixed_1_8_midsparse(location_indices):
     mask_type = "midsparse"
     p = .025
     alpha = 1.8
-    year_index = 0
     RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
+def RS_changing_mask_with_variables_global_mean_sparse(location_indices, year_index):
+
+    large_cell_size = .3
+    n = 20
+    padded_n = 24
+    nrep = 250
+    call = 0
+    
+    nl_type = "global_mean"
+    mask_type = "sparse"
+    p = .01
+    alpha = None
+    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+          nl_type, mask_type, p, nrep, location_indices, call, alpha)
+
+
+def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index):
+
+    large_cell_size = .3
+    n = 20
+    padded_n = 24
+    nrep = 250
+    call = 0
+    
+    nl_type = "global_mean"
+    mask_type = "dense"
+    p = .1
+    alpha = None
+    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+          nl_type, mask_type, p, nrep, location_indices, call, alpha)
+
+
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-RS_changing_mask_with_variables_fixed_1_5_dense(location_indices)
+year_index = 0
+RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
