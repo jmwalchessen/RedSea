@@ -182,7 +182,7 @@ def process_maxima_and_mask(location_index, center_longitudes, center_latitudes,
                                                                                large_center_longitudes, large_center_latitudes,
                                                                                cell_size, n, residuals_type)
     maxima = maxima_and_mask[0]
-    maxima = process_maxima(maxima, year_index, n)
+    maxima = process_maxima(maxima, year_index, n, padded_n)
     boundary_mask = torch.from_numpy(all_boundary_masks[location_index,:,:])
     mask = torch.logical_and(mask, boundary_mask)
     mask = pad_array(mask, n, padded_n)
@@ -612,13 +612,13 @@ def save_maxima_window_for_RS_NCS_CV(year_index):
     device = "cuda:0"
     total_locations = center_longitudes.shape[0]
     mask_types = ["dense", "sparse"]
-    nl_types = ["mean", "fixed"]
+    nl_types = ["mean", "fixed", "global_mean"]
     alphas = [1.,1.5,1.8]
 
     for location_index in range(total_locations):
         for mask_type in mask_types:
             for nl_type in nl_types:
-                if(nl_type == "mean"):
+                if(nl_type != "fixed"):
                     local_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" 
                                     + nl_type + "/location_index_" +
                                     str(location_index))
@@ -844,5 +844,6 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-year_index = 0
-RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
+year_index = 9
+#RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
+save_maxima_window_for_RS_NCS_CV(year_index)
