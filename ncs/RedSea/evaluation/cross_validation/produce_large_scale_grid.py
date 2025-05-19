@@ -844,6 +844,6 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-year_index = 9
+year_index = 29
 #RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
 save_maxima_window_for_RS_NCS_CV(year_index)
