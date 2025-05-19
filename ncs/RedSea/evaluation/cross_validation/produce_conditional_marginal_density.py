@@ -429,10 +429,10 @@ def produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl
                                                     lcs_values, ref_image,
                                                     figname, boundary_mask)
         
-nl_type = "mean"
-alpha = None
+nl_type = "fixed"
+alpha = 1.8
 large_cell_size = .3
-mask_type = "sparse"
+mask_type = "dense"
 year_index = 0
-p = .01
+p = .1
 produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type, mask_type, large_cell_size, p, alpha)
