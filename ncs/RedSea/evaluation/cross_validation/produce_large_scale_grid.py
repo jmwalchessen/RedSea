@@ -65,8 +65,8 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
     smooth_estimate = nl_estimate[1]
     if((smooth_estimate >= 1.5)):
         if((range_estimate < .5)):
-            model_version = "model1"
-            model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
+            model_version = "model0"
+            model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
         if(((range_estimate >= .5) & (range_estimate < 1.))):
             model_version = "model1"
@@ -258,8 +258,12 @@ def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes,
 def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, year_index, nl_estimate, mode, vpsde, nrep,
                                         all_boundary_masks, n, padded_n, device):
     
-    print(nl_estimate)
-    score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
+    if((nl_estimate[0] < .5) & (nl_estimate[1] > 1.5)):
+        model_version = "model0"
+        model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
+        score_model = load_score_model(model_version, model_name, mode, device)
+    else:
+        score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
     if score_model is None:
         return None
 
@@ -430,10 +434,7 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
         small_scale_location_index = int(location_indices[i,1])
         print(large_scale_location_index)
         print(small_scale_location_index)
-        print(nl_estimates[small_scale_location_index,:])
         if((nl_estimates[small_scale_location_index,0] < .5) & (nl_estimates[small_scale_location_index,1] > 1.5)):
-            pass
-        else:
             if(small_scale_location_index != -1):
                 mask_file = ("mask_year_" + str(year_index) + "_.npy")
                 if alpha is None:
@@ -639,9 +640,7 @@ def save_maxima_window_for_RS_NCS_CV(year_index):
                         local_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type +
                                         "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(location_index))
                         mask_file = (local_folder + "/mask_year_" + str(year_index) + "_.npy")
-                        print(mask_file)
                         if(os.path.exists(mask_file)):
-                            print("enter")
                             mask = torch.from_numpy(np.load(mask_file))
                             maxima_and_mask = process_maxima_and_mask(location_index, center_longitudes, center_latitudes, large_center_longitudes,
                                 large_center_latitudes, cell_size, n, residuals_type, mask,
@@ -825,4 +824,4 @@ def RS_changing_mask_with_variables_fixed_1_8_midsparse(location_indices):
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-RS_changing_mask_with_variables_mean_sparse(location_indices)
+RS_changing_mask_with_variables_fixed_1_5_dense(location_indices)

@@ -26,11 +26,11 @@ large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(
 large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
 center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
 center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
-mask_type = "dense"
+mask_type = "midsparse"
 nl_type = "mean"
-nrep = 2
-large_location_index = 211
-p = .1
+nrep = 250
+large_location_index = 184
+p = .025
 alpha = None
 if alpha is None:
     ncs_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/location_index_" +
@@ -44,7 +44,12 @@ else:
     mask_file = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type + "/" + nl_type + "/alpha_" + str(alpha) + 
                 "/location_index_" + str(large_location_index) + "/mask_year_0_.npy")
     
+n = 20
+padded_n = 24
+missing_index = 211
 ncs_images = np.load(ncs_file)
+ncs_images = ncs_images[:,:,2:22,2:22]
+print(ncs_images.reshape((nrep,n**2))[:,missing_index])
 mask = ((np.load(mask_file)).astype(int)).astype(float)
 small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
                                                 large_center_longitudes, large_center_latitudes)
@@ -52,7 +57,8 @@ boundary_mask = ((all_boundary_masks[small_location_index,:,:]).astype(int)).ast
 mask = np.logical_and(mask, boundary_mask)
 mask = (mask.astype(int)).astype(float)
 n = 20
-fig, ax = plt.subplots(ncols = 2, nrows = 1)
-ax[0].imshow(ncs_images[0,:,2:22,2:22].reshape((n,n)), alpha = mask, vmin = -2, vmax = 6)
-ax[1].imshow(ncs_images[0,:,2:22,2:22].reshape((n,n)), vmin = -2, vmax = 6)
-plt.savefig("ncs_viz.png")
+for i in range(0,250):
+    fig, ax = plt.subplots(ncols = 2, nrows = 1)
+    ax[0].imshow(ncs_images[i,:,:,:].reshape((n,n)), alpha = mask, vmin = -2, vmax = 6)
+    ax[1].imshow(ncs_images[i,:,:,:].reshape((n,n)), vmin = -2, vmax = 6)
+    plt.savefig("ncs_viz_" + str(i) + ".png")
