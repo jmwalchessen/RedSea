@@ -921,7 +921,6 @@ def return_yearly_maxima_window_matrix_with_frechet_transformation_per_year(loca
             if(idx == -1):
                 yearly_window[i,j] = np.nan
             else:
-                print(i)
                 yearly_window[i,j] = frechet_transformation(idx, unique_indices[idx], residuals_type, year_index)
                 print(yearly_window[i,j])
                 mask[i,j] = window_matrix[i,j,3]
@@ -939,3 +938,4 @@ def return_unique_gev_estimates():
     np.save("gev_to_frechet/parameter_estimates/unique_yearly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", yearly_residuals2_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals1_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals1_gev_estimates[unique_indices,:])
     np.save("gev_to_frechet/parameter_estimates/unique_monthly_residuals2_maxima_gev_parameter_estimates_one_tenth.npy", monthly_residuals2_gev_estimates[unique_indices,:])
+
