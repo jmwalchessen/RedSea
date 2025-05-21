@@ -416,19 +416,17 @@ def RS_CV_per_call(year_index, large_cell_size, cell_size, n, padded_n, near_far
                                                  #boundary_mask, maxima, ncs_images, nl_type)
 
 
-def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+def RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
                                   nl_type, mask_type, p, nrep, location_indices, call, alpha = None):
 
 
     RS_folder = append_directory(5)
     ncs_RS_folder = append_directory(3)
-    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
     device = "cuda:0"
     all_boundary_masks = np.load((RS_ncs_folder + "/data/all_boundary_masks.npy"))
     #sampled_large_location_indices = np.random.randint(0, number_of_locations, nlocations)
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
-
     for i in range(location_indices.shape[0]):
         large_scale_location_index = int(location_indices[i,0])
         small_scale_location_index = int(location_indices[i,1])
@@ -446,6 +444,7 @@ def RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
                 print("enter")
                 mask = torch.from_numpy(np.load(mask_file))
                 maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
+                print(nl_estimates[small_scale_location_index,:])
                 ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
                                             all_boundary_masks, n, padded_n, device)
             
@@ -572,11 +571,14 @@ def RS_changing_mask_with_variables_mean_sparse(location_indices, year_index):
     padded_n = 24
     nrep = 250
     call = 0
-    
+    RS_folder = append_directory(5)
+    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "mean"
     mask_type = "sparse"
     p = .01
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates,year_index, large_cell_size, n, padded_n,
                                  nl_type, mask_type, p, nrep, location_indices, call, alpha = None)
     
 def RS_changing_mask_with_variables_mean_dense(location_indices, year_index):
@@ -586,11 +588,14 @@ def RS_changing_mask_with_variables_mean_dense(location_indices, year_index):
     padded_n = 24
     nrep = 250
     call = 0
-    
+    RS_folder = append_directory(5)
+    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "mean"
     mask_type = "dense"
     p = .1
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
                                   nl_type, mask_type, p, nrep, location_indices, call, alpha = None)
     
 def save_maxima_window_for_RS_NCS_CV(year_index):
@@ -659,12 +664,20 @@ def RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
     padded_n = 24
     nrep = 250
     call = 0
-    
+    smooth = 1.
+    nlocations = 4379
+    RS_folder = append_directory(5)
+    nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.npy"))
+    nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
+                                    nl_ranges.reshape((nlocations,1))], axis = 1)
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "fixed"
     mask_type = "sparse"
     p = .01
     alpha = 1.
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
@@ -675,12 +688,20 @@ def RS_changing_mask_with_variables_fixed_1_dense(location_indices, year_index):
     padded_n = 24
     nrep = 250
     call = 0
-    
+    smooth = 1.
+    nlocations = 4379
+    RS_folder = append_directory(5)
+    nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.npy"))
+    nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
+                                    nl_ranges.reshape((nlocations,1))], axis = 1)
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "fixed"
     mask_type = "dense"
     p = .1
     alpha = 1.
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
@@ -691,12 +712,20 @@ def RS_changing_mask_with_variables_fixed_1_5_sparse(location_indices, year_inde
     padded_n = 24
     nrep = 250
     call = 0
-    
+    nlocations = 4379
+    smooth = 1.5
+    RS_folder = append_directory(5)
+    nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.5.npy"))
+    nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
+                                    nl_ranges.reshape((nlocations,1))], axis = 1)
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "fixed"
     mask_type = "sparse"
     p = .01
     alpha = 1.5
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
          nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
@@ -707,29 +736,22 @@ def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index
     padded_n = 24
     nrep = 250
     call = 0
-    
+    smooth = 1.5
+    nlocations = 4379
+    RS_folder = append_directory(5)
+    nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.5.npy"))
+    nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
+                                    nl_ranges.reshape((nlocations,1))], axis = 1)
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "fixed"
     mask_type = "sparse"
     p = .01
-    alpha = 1.8
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    alpha = 1.5
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
-
-def RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index):
-
-    large_cell_size = .3
-    n = 20
-    padded_n = 24
-    nrep = 250
-    call = 0
-    
-    nl_type = "fixed"
-    mask_type = "sparse"
-    p = .01
-    alpha = 1.8
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
-          nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
 
 def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index):
@@ -739,77 +761,46 @@ def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index
     padded_n = 24
     nrep = 250
     call = 0
-    
+    smooth = 1.8
+    nlocations = 4379
+    RS_folder = append_directory(5)
+    nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.8.npy"))
+    nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
+                                    nl_ranges.reshape((nlocations,1))], axis = 1)
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
+    nl_type = "fixed"
     nl_type = "fixed"
     mask_type = "dense"
     p = .1
     alpha = 1.8
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
-def RS_changing_mask_with_variables_mean_midsparse(location_indices, year_index):
+
+def RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index):
 
     large_cell_size = .3
     n = 20
     padded_n = 24
     nrep = 250
     call = 0
-    
-    nl_type = "mean"
-    mask_type = "midsparse"
-    p = .025
-    alpha = None
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
-          nl_type, mask_type, p, nrep, location_indices, call, alpha)
-
-
-def RS_changing_mask_with_variables_fixed_1_midsparse(location_indices, year_index):
-
-    large_cell_size = .3
-    n = 20
-    padded_n = 24
-    nrep = 250
-    call = 0
-    
+    smooth = 1.8
+    nlocations = 4379
+    RS_folder = append_directory(5)
+    nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.8.npy"))
+    nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
+                                    nl_ranges.reshape((nlocations,1))], axis = 1)
+    print(nl_estimates.shape)
+    print(nl_estimates[1000:1010,:])
     nl_type = "fixed"
-    mask_type = "midsparse"
-    p = .025
-    alpha = 1.
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
-          nl_type, mask_type, p, nrep, location_indices, call, alpha)
-
-
-
-def RS_changing_mask_with_variables_fixed_1_5_midsparse(location_indices, year_index):
-
-    large_cell_size = .3
-    n = 20
-    padded_n = 24
-    nrep = 250
-    call = 0
-    
-    nl_type = "fixed"
-    mask_type = "midsparse"
-    p = .025
-    alpha = 1.5
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
-          nl_type, mask_type, p, nrep, location_indices, call, alpha)
-
-
-def RS_changing_mask_with_variables_fixed_1_8_midsparse(location_indices, year_index):
-
-    large_cell_size = .3
-    n = 20
-    padded_n = 24
-    nrep = 250
-    call = 0
-    
-    nl_type = "fixed"
-    mask_type = "midsparse"
-    p = .025
+    mask_type = "sparse"
+    p = .01
     alpha = 1.8
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 def RS_changing_mask_with_variables_global_mean_sparse(location_indices, year_index):
@@ -819,12 +810,19 @@ def RS_changing_mask_with_variables_global_mean_sparse(location_indices, year_in
     padded_n = 24
     nrep = 250
     call = 0
-    
+    RS_folder = append_directory(5)
+    nl_type = "global_mean"
+    nlocations = 4379
+    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
+                            + "model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+    global_nl_estimate = np.mean(nl_estimates, axis = 0)
+    nl_estimates = (np.tile(global_nl_estimate, reps = nlocations)).reshape((nlocations,2))
+    print(nl_estimates[0:10,:])
     nl_type = "global_mean"
     mask_type = "sparse"
     p = .01
     alpha = None
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
@@ -835,21 +833,25 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
     padded_n = 24
     nrep = 250
     call = 0
-    
+    nlocations = 4379
+    RS_folder = append_directory(5)
+    nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+    global_nl_estimate = np.mean(nl_estimates, axis = 0)
+    nl_estimates = (np.tile(global_nl_estimate, reps = nlocations)).reshape((nlocations,2))
+    print(nl_estimates[0:10,:])
     nl_type = "global_mean"
     mask_type = "dense"
     p = .1
     alpha = None
-    RS_CV_changing_masks_per_call(year_index, large_cell_size, n, padded_n,
+    RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
 year_index = 0
-#RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
-#RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index)
-
-save_maxima_window_for_RS_NCS_CV(year_index)
-#save_maxima_window_for_RS_NCS_CV(year_index)
+RS_changing_mask_with_variables_mean_sparse(location_indices, year_index)
 year_index = 9
-save_maxima_window_for_RS_NCS_CV(year_index)
+RS_changing_mask_with_variables_mean_sparse(location_indices, year_index)
+year_index = 29
+RS_changing_mask_with_variables_mean_sparse(location_indices, year_index)
+#RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index)
