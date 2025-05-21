@@ -268,7 +268,7 @@ def produce_conditional_ncs_marginal_densities_across_locations(nl_type, mask_nu
                                              figname, boundary_mask)
         
 
-def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type, mask_type, large_cell_size, p, alpha = None):
+def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(year_index, nl_type, mask_type, large_cell_size, p, alpha = None):
 
     RS_folder = append_directory(3)
     large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
@@ -282,7 +282,6 @@ def produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type,
     residuals_type = "residuals2"
     nrep = 250
     call = 0
-    year_index = 0
     missing_index = 210
     all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
     location_matrix = np.load(("data/cell_size_0.3/NCS_CV_sampled_locations.npy"))
@@ -429,10 +428,10 @@ def produce_conditional_lcs_marginal_densities_across_locations_via_mask_type(nl
                                                     lcs_values, ref_image,
                                                     figname, boundary_mask)
         
-nl_type = "fixed"
-alpha = 1.8
+nl_type = "mean"
+alpha = None
 large_cell_size = .3
-mask_type = "dense"
-year_index = 0
-p = .1
-produce_conditional_ncs_and_lcs_marginal_densities_across_locations(nl_type, mask_type, large_cell_size, p, alpha)
+mask_type = "sparse"
+year_index = 29
+p = .01
+produce_conditional_ncs_and_lcs_marginal_densities_across_locations(year_index, nl_type, mask_type, large_cell_size, p, alpha)

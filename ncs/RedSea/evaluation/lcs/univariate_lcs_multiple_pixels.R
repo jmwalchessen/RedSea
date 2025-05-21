@@ -745,7 +745,7 @@ produce_full_mean_local_conditional_simulation_cv_study_with_variables <- functi
 }
 
 
-produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, mask_type, year_index)
+produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, mask_type, year_indices)
 {
 
     large_cell_size <- .3
@@ -754,7 +754,7 @@ produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, m
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
 
-    for(i in 375:number_of_locations)
+    for(i in 473:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -771,10 +771,12 @@ produce_full_mean_lcs_cv_study_with_changing_mask_and_variables <- function(p, m
         ifelse(!dir.exists(file.path(current_condsim_folder)),
                 dir.create(file.path(current_condsim_folder)),
                 "Directory Exists")
-
-        produce_full_mean_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
+        for(year_index in year_indices)
+        {
+          produce_full_mean_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
                                                           large_location_index, p, mask_type,
                                                           year_index)
+        }
       }
     }
 }
@@ -824,7 +826,7 @@ produce_fixed_smooth_local_conditional_simulation_cv_study_with_variables <- fun
 
 
 
-produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(alpha, mask_type, p, year_index)
+produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(alpha, mask_type, p, year_indices)
 {
 
     large_cell_size <- .3
@@ -849,12 +851,15 @@ produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables <- function(a
         "Directory Exists")
       if((small_location_index != 0))
       {
-        condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1), sep = "_"),
+        for(year_index in year_indices)
+        {
+          condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1), sep = "_"),
                               "211.npy", sep = "_")
-        current_condsim_file_name <- paste(current_condsim_folder, condsim_file_name, sep = "/")
-        produce_fixed_smooth_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
+          current_condsim_file_name <- paste(current_condsim_folder, condsim_file_name, sep = "/")
+          produce_fixed_smooth_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
                                                                large_location_index, p, mask_type, alpha,
                                                                year_index)
+        }
         }
     }
   }
@@ -880,7 +885,7 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
                                                               year_index)
 }
 
-  produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha <- function(mask_type, p, year_index)
+  produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha <- function(mask_type, p, year_indices)
 {
 
     alpha <- 1.
@@ -906,17 +911,20 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
         "Directory Exists")
       if((small_location_index != 0))
       {
-        condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1),
+        for(year_index in year_indices)
+        {
+          condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1),
                                    sep = "_"),  "211.npy", sep = "_")
-        current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
-        produce_fixed_smooth_lcs_with_changing_mask_cv_study_1_alpha(large_cell_size, small_location_index,
+          current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
+          produce_fixed_smooth_lcs_with_changing_mask_cv_study_1_alpha(large_cell_size, small_location_index,
                                                                large_location_index, p, mask_type, year_index)
         }
     }
   }
+}
 
 
-  produce_global_mean_lcs_cv_study_with_changing_mask_and_variables <- function(mask_type, p, year_index)
+  produce_global_mean_lcs_cv_study_with_changing_mask_and_variables <- function(mask_type, p, year_indices)
 {
 
     alpha <- 1.
@@ -926,7 +934,7 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
     small_to_large_locations <- np$load(paste(eval_folder, "cross_validation/data/large_small_.3_.1.npy", sep = "/"))
     number_of_locations <- dim(small_to_large_locations)[1]
   
-    for(i in 1:number_of_locations)
+    for(i in 482:number_of_locations)
     {
       print(i)
       large_location_index <- i
@@ -942,23 +950,26 @@ produce_single_fixed_smooth_lcs_cv_study_with_variables <- function(large_locati
         "Directory Exists")
       if((small_location_index != 0))
       {
-        condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1),
+        for(j in 1:length(year_indices))
+        {
+          year_index <- year_indices[j]
+          condsim_file_name <- paste(paste("univariate_lcs_nugget_1e1_500_year", as.character(year_index-1),
                                    sep = "_"),  "211.npy", sep = "_")
-        current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
-        produce_global_mean_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
+          current_condsim_file <- paste(current_condsim_folder, condsim_file_name, sep = "/")
+          produce_global_mean_lcs_with_changing_mask_cv_study(large_cell_size, small_location_index,
                                                                large_location_index, p, mask_type, year_index)
         }
     }
   }
+}
 
 
 
-alpha <- 1.5
-mask_type <- "sparse"
-p <- .01
-year_index <- 30
-produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_index)
-#produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha(mask_type,p,year_index)
-#produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_index)
-#produce_global_mean_lcs_cv_study_with_changing_mask_and_variables(mask_type, p, year_index)
-
+alpha <- 1.8
+mask_type <- "dense"
+p <- .1
+year_indices <- c(1,10,30)
+#produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_indices)
+#produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha(mask_type,p,year_indices)
+produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_indices)
+#produce_global_mean_lcs_cv_study_with_changing_mask_and_variables(mask_type, p, year_indices)

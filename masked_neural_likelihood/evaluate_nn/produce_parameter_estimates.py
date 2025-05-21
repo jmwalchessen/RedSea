@@ -148,15 +148,13 @@ def produce_parameter_estimates_per_fixed_value(fixed_smooth):
     np.save((data_folder + "/parameter_estimates/calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + ".npy"), nl_difference_per_fixed_smooth)
     np.save((data_folder + "/parameter_estimates/calibrated_nl_ranges_fixed_smooth_" + str(fixed_smooth) + ".npy"), ranges_per_fixed_smooth)
 
+def produce_mean_parameter_estimates():
 
-produce_parameter_estimates_per_fixed_value(1.5)
-produce_parameter_estimates_per_fixed_value(1.6)
-produce_parameter_estimates_per_fixed_value(1.7)
-produce_parameter_estimates_per_fixed_value(1.8)
-produce_parameter_estimates_per_fixed_value(1.9)
-produce_parameter_estimates_per_fixed_value(1.)
-produce_parameter_estimates_per_fixed_value(1.1)
-produce_parameter_estimates_per_fixed_value(1.2)
-produce_parameter_estimates_per_fixed_value(1.3)
-produce_parameter_estimates_per_fixed_value(1.4)
-produce_parameter_estimates_per_fixed_value(.5)
+    nl_estimates = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy")
+    nlocations = nl_estimates.shape[0]
+    mean_estimates = np.zeros((nlocations,2))
+    for i in range(nlocations):
+        mean_estimates[i,:] = np.array([np.mean(nl_estimates[i,:,0]), np.mean(nl_estimates[i,:,1])])
+        print(mean_estimates[i,:])
+    np.save("data/one_tenth/20_by_20/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy", mean_estimates)
+
