@@ -514,25 +514,27 @@ def produce_ncs_empirical_pit_map(figname, large_cell_size, nl_type, year_index,
     plt.savefig((fig_folder + "/" + figname))
     plt.clf()
 
-nl_type = 'global_mean'
+nl_type = 'fixed'
 mask_number = None
-alpha = None
+alpha = 1.5
 large_cell_size = .3
-mask_type = "dense"
-year_index = 9
+mask_type = "sparse"
+year_indices = [0,9,29,4,14,19,24]
 p = .01
-if alpha is None:
-    lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"
-    ncs_figname = "ncs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"
-else:
-    lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_alpha_" + str(alpha) + "_year_" + str(year_index) + ".png"
-    ncs_figname = "ncs_pit_red_sea_" + mask_type + "_" + nl_type + "_alpha_" + str(alpha) + "_year_" + str(year_index) + ".png"
-produce_lcs_empirical_pit_distribution(large_cell_size, nl_type, year_index, alpha = alpha,
-                                           mask_number = mask_number, mask_type = mask_type)
-#produce_empirical_pit_distribution(year_index, nl_type, large_cell_size, p, alpha = alpha, mask_type = mask_type)
-produce_lcs_empirical_pit_map(lcs_figname, large_cell_size, nl_type, year_index, alpha = alpha,
+for year_index in year_indices:
+    if alpha is None:
+        lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"
+        ncs_figname = "ncs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"
+    else:
+        lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_alpha_" + str(alpha) + "_year_" + str(year_index) + ".png"
+        ncs_figname = "ncs_pit_red_sea_" + mask_type + "_" + nl_type + "_alpha_" + str(alpha) + "_year_" + str(year_index) + ".png"
+    produce_lcs_empirical_pit_distribution(large_cell_size, nl_type, year_index, alpha = alpha,
+                                            mask_number = mask_number, mask_type = mask_type)
+    #produce_empirical_pit_distribution(year_index, nl_type, large_cell_size, p, alpha, mask_type)
+    #produce_empirical_pit_distribution(year_index, nl_type, large_cell_size, p, alpha = alpha, mask_type = mask_type)
+    produce_lcs_empirical_pit_map(lcs_figname, large_cell_size, nl_type, year_index, alpha = alpha,
                                        mask_number = mask_number, mask_type = mask_type)
-#produce_ncs_empirical_pit_map(ncs_figname, large_cell_size, nl_type, year_index, 
+    #produce_ncs_empirical_pit_map(ncs_figname, large_cell_size, nl_type, year_index, 
                                   #p, alpha = alpha, mask_type = mask_type)
-produce_empirical_pit_distribution_across_years(nl_type, large_cell_size, p, alpha, mask_type)
+#produce_empirical_pit_distribution_across_years(nl_type, large_cell_size, p, alpha, mask_type)
 produce_lcs_empirical_pit_distribution_across_years(nl_type, large_cell_size, p, alpha = alpha, mask_type = mask_type)
