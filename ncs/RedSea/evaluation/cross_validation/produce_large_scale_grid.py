@@ -82,18 +82,24 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
     elif((smooth_estimate < 1.5) & (smooth_estimate >= 1.)):
         if((range_estimate >= .5) & (range_estimate < 1.)):
             model_version = "model7"
+            print(model_version)
             model_name = "model7_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.4_1.1_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
 
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model8"
+            print(model_version)
             model_name = "model8_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
 
         elif((range_estimate >= 1.5)):
             model_version = "model9"
-            model_name = "model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            print(model_version)
+            model_name = "model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_1.4_2._channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
+        
+        else:
+            score_model = None
 
     elif((smooth_estimate < 1.) & (smooth_estimate >= .5)):
         if((range_estimate >= .5) & (range_estimate < 1.)):
@@ -273,6 +279,10 @@ def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, year_index
         mask = y_and_mask[1]
         maxima = y_and_mask[2]
         print("ncs begin")
+        print(type(nl_estimate[0]))
+        print(nl_estimate[0])
+        print(type(nl_estimate[1]))
+        print(nl_estimate[1])
         ncs_images = posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, mask, y,
                                                                     padded_n, nrep, nl_estimate[0],
                                                                     nl_estimate[1])
@@ -668,7 +678,8 @@ def RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
     nlocations = 4379
     RS_folder = append_directory(5)
     nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
-                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.npy"))
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.0.npy"))
+    nl_ranges = np.mean(nl_ranges, axis = 1)
     nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
                                     nl_ranges.reshape((nlocations,1))], axis = 1)
     print(nl_estimates.shape)
@@ -692,11 +703,13 @@ def RS_changing_mask_with_variables_fixed_1_dense(location_indices, year_index):
     nlocations = 4379
     RS_folder = append_directory(5)
     nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
-                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.npy"))
+                            + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.0.npy"))
+    nl_ranges = np.mean(nl_ranges, axis = 1)
     nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
                                     nl_ranges.reshape((nlocations,1))], axis = 1)
     print(nl_estimates.shape)
-    print(nl_estimates[1000:1010,:])
+    print(nl_estimates[1000:1002,:])
+    print(nl_estimates[2000:2002])
     nl_type = "fixed"
     mask_type = "dense"
     p = .1
@@ -717,6 +730,7 @@ def RS_changing_mask_with_variables_fixed_1_5_sparse(location_indices, year_inde
     RS_folder = append_directory(5)
     nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
                             + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.5.npy"))
+    nl_ranges = np.mean(nl_ranges, axis = 1)
     nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
                                     nl_ranges.reshape((nlocations,1))], axis = 1)
     print(nl_estimates.shape)
@@ -741,6 +755,7 @@ def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index
     RS_folder = append_directory(5)
     nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
                             + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.5.npy"))
+    nl_ranges = np.mean(nl_ranges, axis = 1)
     nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
                                     nl_ranges.reshape((nlocations,1))], axis = 1)
     print(nl_estimates.shape)
@@ -766,6 +781,7 @@ def RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index
     RS_folder = append_directory(5)
     nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
                             + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.8.npy"))
+    nl_ranges = np.mean(nl_ranges, axis = 1)
     nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
                                     nl_ranges.reshape((nlocations,1))], axis = 1)
     print(nl_estimates.shape)
@@ -792,6 +808,7 @@ def RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_inde
     RS_folder = append_directory(5)
     nl_ranges = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/"
                             + "model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.8.npy"))
+    nl_ranges = np.mean(nl_ranges, axis = 1)
     nl_estimates = np.concatenate([(np.repeat(smooth, repeats = nlocations)).reshape((nlocations,1)),
                                     nl_ranges.reshape((nlocations,1))], axis = 1)
     print(nl_estimates.shape)
@@ -849,9 +866,9 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
 year_index = 0
-RS_changing_mask_with_variables_mean_sparse(location_indices, year_index)
+RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
 year_index = 9
-RS_changing_mask_with_variables_mean_sparse(location_indices, year_index)
+RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
 year_index = 29
-RS_changing_mask_with_variables_mean_sparse(location_indices, year_index)
+RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
 #RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index)
