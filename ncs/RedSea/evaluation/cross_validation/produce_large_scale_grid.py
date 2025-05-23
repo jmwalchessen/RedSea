@@ -865,10 +865,11 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-year_index = 0
-RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
-year_index = 9
-RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
-year_index = 29
-RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
-#RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index)
+year_index = 4
+RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
+year_index = 14
+RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
+year_index = 19
+RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
+year_index = 24
+RS_changing_mask_with_variables_global_mean_dense(location_indices, year_index)
