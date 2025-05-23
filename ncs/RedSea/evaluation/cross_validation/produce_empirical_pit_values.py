@@ -514,13 +514,13 @@ def produce_ncs_empirical_pit_map(figname, large_cell_size, nl_type, year_index,
     plt.savefig((fig_folder + "/" + figname))
     plt.clf()
 
-nl_type = 'fixed'
+nl_type = 'global_mean'
 mask_number = None
-alpha = 1.5
+alpha = None
 large_cell_size = .3
-mask_type = "sparse"
+mask_type = "dense"
 year_indices = [0,9,29,4,14,19,24]
-p = .01
+p = .1
 for year_index in year_indices:
     if alpha is None:
         lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"
