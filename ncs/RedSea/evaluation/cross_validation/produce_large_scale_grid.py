@@ -264,7 +264,7 @@ def RS_ncs_per_location_and_year(location_index, nl_estimate, center_longitudes,
 def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, year_index, nl_estimate, mode, vpsde, nrep,
                                         all_boundary_masks, n, padded_n, device):
     
-    if((nl_estimate[0] < .5) & (nl_estimate[1] > 1.5)):
+    if((nl_estimate[1] < .5) & (nl_estimate[0] >= 1.5)):
         model_version = "model0"
         model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
         score_model = load_score_model(model_version, model_name, mode, device)
@@ -863,16 +863,9 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
     RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
-"""
-location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-year_index = 4
-RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
-year_index = 14
-RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
-year_index = 19
-RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
-year_index = 24
-RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)"""
 
-year_index = 29
-save_maxima_window_for_RS_NCS_CV(year_index)
+location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
+year_index = 19
+RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index)
+year_index = 24
+RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index)
