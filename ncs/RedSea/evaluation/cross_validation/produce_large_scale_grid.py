@@ -626,7 +626,7 @@ def save_maxima_window_for_RS_NCS_CV(year_index):
     n = 20
     device = "cuda:0"
     total_locations = center_longitudes.shape[0]
-    mask_types = ["dense", "sparse"]
+    mask_types = ["dense"]
     nl_types = ["mean", "fixed", "global_mean"]
     alphas = [1.,1.5,1.8]
 
@@ -863,7 +863,7 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
     RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
 
-
+"""
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
 year_index = 4
 RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
@@ -872,4 +872,7 @@ RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
 year_index = 19
 RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
 year_index = 24
-RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)
+RS_changing_mask_with_variables_fixed_1_8_dense(location_indices, year_index)"""
+
+year_index = 29
+save_maxima_window_for_RS_NCS_CV(year_index)

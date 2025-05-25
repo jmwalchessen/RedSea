@@ -631,28 +631,3 @@ def collect_boundary_masks(clong, clat, longitude_window, latitude_window, round
     return boundary_masks
 
 
-
-
-
-dates = convert_time()
-cell_size = .1
-gdf = create_geopandas_dataframe("residuals1")
-regular_gdf = create_regular_grid_gdf(cell_size, "residuals1")
-#sides are 38.98 by .1 and 17.82 by .1
-#centers are 39.03 by .1 and 17.87 by .1
-longitude_window = .9
-latitude_window = .9
-rounding_digits = 2
-allcoords = return_polygon_centers_gdf(regular_gdf, cell_size, rounding_digits)
-allptcoords = return_polygon_points_gdf(regular_gdf, rounding_digits)
-clong = allcoords[:,0].tolist()
-clat = allcoords[:,1].tolist()
-ptlong = allptcoords[:,0].tolist()
-ptlat = allptcoords[:,1].tolist()
-n = 20
-idx = 2700
-folder_name = "visualizations/residuals1/one_tenth/20_by_20"
-#window_coordinates = return_spatial_window_coordinates_via_all_points(ptlong, ptlat, (clong[idx], clat[idx]), longitude_window, latitude_window)
-#folder_name = "visualizations/residuals1/one_tenth/15_by_15"
-visualize_monthly_data_across_redsea(clong, clat, dates, regular_gdf, folder_name, longitude_window, latitude_window, cell_size, rounding_digits, n)
-#boundary_masks = collect_boundary_masks(clong, clat, longitude_window, latitude_window, rounding_digits, n, cell_size)
