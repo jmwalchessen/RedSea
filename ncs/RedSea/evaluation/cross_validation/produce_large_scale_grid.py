@@ -271,6 +271,7 @@ def RS_ncs_per_location_and_year_maxima(location_index, maxima, mask, year_index
     else:
         score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
     if score_model is None:
+        print("none")
         return None
 
     else:
@@ -761,8 +762,8 @@ def RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index
     print(nl_estimates.shape)
     print(nl_estimates[1000:1010,:])
     nl_type = "fixed"
-    mask_type = "sparse"
-    p = .01
+    mask_type = "dense"
+    p = .1
     alpha = 1.5
     RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
@@ -865,7 +866,5 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-year_index = 19
-RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index)
 year_index = 24
 RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index)

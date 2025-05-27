@@ -5,7 +5,6 @@ import cartopy
 from cartopy import crs as ccrs
 from cartopy import feature as cfeature
 from mpl_toolkits.axes_grid1 import ImageGrid
-from process_red_sea_data import *
 
 
 def spatial_grid():
@@ -60,14 +59,16 @@ def spatial_grid():
     plt.savefig("paper_figures/spatial_grid.png")
 
 
-def visualize_red_sea(date):
+def visualize_red_sea():
 
-    dates_list = convert_time()
-    print(dates_list)
+    frechet_data = np.load("masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_yearly_residuals2_maxima_one_tenth.npy")
+    print(frechet_data[:,0])
+    one_longs = np.load("ncs/RedSea/data/center_longitudes.npy")
+    one_lats = np.load("ncs/RedSea/data/center_latitudes.npy")
     proj = ccrs.PlateCarree()
-    gdf = create_regular_grid_gdf(cell_size, "01-01-195")
     fig, ax = plt.subplots(ncols = 1, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20, 20))
-    ax = gdf.plot(column = date, figsize = (10,10), markersize = .5, cmap = "viridis")
+
+    ax.tricontourf(one_longs, one_lats, frechet_data[:,0], cmap = "viridis", vmin = 0, vmax = 2)#adding some random marker to the map
     ax.set_extent([30,45,10,33], crs=proj)
     ax.add_feature(cartopy.feature.BORDERS)
     ax.add_feature(cfeature.LAKES,  alpha=0.5)
@@ -78,6 +79,6 @@ def visualize_red_sea(date):
                         linewidth=2, color='gray', alpha=0.5)
     gl1.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
     gl1.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
-    plt.show()
+    plt.savefig("fig.png")
 
-visualize_red_sea("1985-01-01")
+visualize_red_sea()
