@@ -7,6 +7,8 @@ from cartopy import feature as cfeature
 from mpl_toolkits.axes_grid1 import ImageGrid
 
 
+
+
 def spatial_grid():
 
     one_longs = np.load("ncs/RedSea/data/center_longitudes.npy")
@@ -59,16 +61,18 @@ def spatial_grid():
     plt.savefig("paper_figures/spatial_grid.png")
 
 
-def visualize_red_sea():
+def visualize_red_sea(year_index):
 
-    frechet_data = np.load("masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/frechet_transformed_yearly_residuals2_maxima_one_tenth.npy")
-    print(frechet_data[:,0])
+
     one_longs = np.load("ncs/RedSea/data/center_longitudes.npy")
     one_lats = np.load("ncs/RedSea/data/center_latitudes.npy")
+    res2 = np.load("masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_residuals2_maxima_one_tenth.npy")
     proj = ccrs.PlateCarree()
-    fig, ax = plt.subplots(ncols = 1, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20, 20))
-
-    ax.tricontourf(one_longs, one_lats, frechet_data[:,0], cmap = "viridis", vmin = 0, vmax = 2)#adding some random marker to the map
+    print(res2.shape)
+    nloc = res2.shape[0]
+    #fig, ax = plt.subplots(ncols = 1, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20, 20))
+    fig = plt.figure(figsize=(10, 8))
+    ax = plt.axes(projection=proj)    
     ax.set_extent([30,45,10,33], crs=proj)
     ax.add_feature(cartopy.feature.BORDERS)
     ax.add_feature(cfeature.LAKES,  alpha=0.5)
@@ -77,8 +81,46 @@ def visualize_red_sea():
     ax.add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
     gl1 = ax.gridlines(crs=proj, draw_labels=True,
                         linewidth=2, color='gray', alpha=0.5)
+
+    # Plot data points
+    im = ax.scatter(one_longs, one_lats, c = np.log(res2[:,year_index]).reshape((nloc)), vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=20,
+               transform=proj, label='Standardized Residuals')
     gl1.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
     gl1.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
-    plt.savefig("fig.png")
 
-visualize_red_sea()
+
+    plt.savefig("processing_map.png")
+
+
+def visualize_window(year_index):
+
+
+    one_longs = np.load("ncs/RedSea/data/center_longitudes.npy")
+    one_lats = np.load("ncs/RedSea/data/center_latitudes.npy")
+    res2 = np.load("ncs/RedSea/data/frechet_transformed_year_0_maxima_all_locations.npy")
+    proj = ccrs.PlateCarree()
+    nloc = res2.shape[0]
+    fig, ax = plt.subplots(ncols = 2, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20, 20))
+    ax[0].set_extent([30,45,10,33], crs=proj)
+    ax[0].add_feature(cartopy.feature.BORDERS)
+    ax[0].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[0].add_feature(cfeature.LAND)
+    ax[0].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[0].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[0].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+
+    # Plot data points
+    #im = ax.scatter(one_longs, one_lats, c = np.log(res2[:,year_index]).reshape((nloc)), vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=20,
+               #transform=proj, label='Standardized Residuals')
+    gl1.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
+    gl1.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
+
+
+    im = ax[1].imshow(np.log(res2[:,:,2000]), vmin = -2, vmax = 6)
+    cbar=ax[1].cax.colorbar(im)
+    cbar.ax.tick_params(labelsize=15)
+    plt.savefig("frechet_window.png")
+
+
+visualize_window(0)
