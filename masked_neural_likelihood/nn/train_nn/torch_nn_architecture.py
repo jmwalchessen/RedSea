@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
+from torchsummary import summary
 
 class Net(nn.Module):
     def __init__(self):
@@ -17,6 +17,7 @@ class Net(nn.Module):
         self.fc3 = nn.Linear(8,1)
 
     def forward(self, x, parameter):
+
         x = self.pool(F.relu(self.conv1(x)))
         x = self.pool(F.relu(self.conv2(x)))
         x = self.pool(F.relu(self.conv3(x)))
@@ -26,3 +27,4 @@ class Net(nn.Module):
         x = F.relu(self.fc2(x))
         x = F.sigmoid(self.fc3(x))
         return x
+    

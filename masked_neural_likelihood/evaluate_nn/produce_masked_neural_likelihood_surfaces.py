@@ -203,7 +203,7 @@ def elementwise_multiplication_image_mask(images, masks, n, number_of_masks, num
 def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_name, number_of_masks,
                                             number_of_parameters, version_type, classifier_name, range_extent,
                                             range_number):
-    
+    print(version_type)
     local_folder = "data/one_tenth/" + str(n) + "_by_" + str(n) + "/"
     eval_full_images = np.load((local_folder + "images/" + image_file_name))
     eval_parameters = np.load((local_folder + "parameters/" + parameter_file_name))
@@ -217,6 +217,7 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
     image_folder = str(n) + "_by_" + str(n)
     unmask = torch.ones((1,1,n,n)).float()
     for iparam in range(0,number_of_parameters,3):
+        print(iparam)
         range_value = eval_parameters[iparam,0]
         smooth_value = eval_parameters[iparam,1]
         for imask in range(number_of_masks):
@@ -226,9 +227,26 @@ def evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_n
             field = produce_psi_field(possible_ranges, possible_smooths, current_image, current_mask, n, classifier)
             unmasked_field = produce_psi_field(possible_ranges, possible_smooths, current_full_image, unmask, n, classifier)
             file_name = ("visualizations/" + image_folder + "/" + str(version_type) + "/masked_vs_unmasked/nl_surface_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_" + str(imask) + ".png")
+            print(file_name)
             visualize_image_and_unmasked_masked_nl_field(np.log(field), np.log(unmasked_field), current_full_image, current_image,
                                                          eval_masks[imask,:,:,:].reshape((n,n)), file_name,
                                                          range_value, smooth_value, n, range_extent, range_number)
+            
+
+def evaluate_true_images_masked_vs_unmasked_with_variables():
+
+    n = 20
+    image_file_name = "eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy"
+    parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment.npy"
+    number_of_masks = 10
+    number_of_parameters = 100
+    version_type = "model2"
+    classifier_name = "classifier_dropout_rotated_masks_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_1"
+    range_extent = 2.
+    range_number = 40
+    evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_name, number_of_masks,
+                                            number_of_parameters, version_type, classifier_name, range_extent,
+                                            range_number)
 
 
 def evaluate_real_images_per_location(version_type, increment, range_number, smooth_number,
@@ -279,20 +297,7 @@ def evaluate_real_images_per_location_with_variables(location_index, visualize):
     return nl_surfaces
 
 
-def evaluate_true_images_masked_vs_unmasked_with_variables():
 
-    n = 20
-    image_file_name = "eval_full_images_range_2_smooth_2_.2_increment_nrep_10.npy"
-    parameter_file_name = "eval_parameters_range_2_smooth_2_.2_increment_nrep_10.npy"
-    number_of_masks = 10
-    number_of_parameters = 100
-    version_type = "model1"
-    classifier_name = "classifier_dropout_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_5"
-    range_number = 40
-    range_extent = 2.
-    evaluate_true_images_masked_vs_unmasked(n, image_file_name, parameter_file_name, number_of_masks,
-                                            number_of_parameters, version_type, classifier_name, range_extent,
-                                            range_number)
     
 
 def evaluate_real_images_across_locations_with_variables():
@@ -307,5 +312,4 @@ def evaluate_real_images_across_locations_with_variables():
         np.save("data/one_tenth/" + str(n) + "_by_" + str(n) + "/" + model_version + "/gumbel_transformed_monthly_maxima_nl_surfaces_location_" + str(location_index) + ".npy", nl_surfaces)
 
 
-
-evaluate_real_images_across_locations_with_variables()
+evaluate_true_images_masked_vs_unmasked_with_variables()

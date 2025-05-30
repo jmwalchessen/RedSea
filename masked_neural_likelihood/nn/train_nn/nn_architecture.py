@@ -50,3 +50,9 @@ def nn_architecture(image_size, parameter_dimension):
         final_model = models.Model([conv.input, parameters_input], model_combined(merged_output))
 
         return final_model
+    
+
+image_size = 20
+parameter_dimension = 2
+n = nn_architecture(image_size, parameter_dimension)
+print(n.summary)

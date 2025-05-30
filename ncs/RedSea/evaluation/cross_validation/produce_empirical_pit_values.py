@@ -59,6 +59,7 @@ def produce_empirical_value(mask, boundary_mask, ref_image, ncs_images, n, nrep)
 
     missing_index = 210
     matrix_index = index_to_matrix_index(missing_index, n)
+    ncs_images = ncs_images[:,:,2:22,2:22]
     ncs_values = (ncs_images[:,:,matrix_index[0],matrix_index[1]]).reshape((nrep))
     ref_value = ref_image[matrix_index[0],matrix_index[1]]
     mask_value = mask[matrix_index[0],matrix_index[1]]
@@ -512,7 +513,7 @@ def produce_ncs_empirical_pit_map(figname, large_cell_size, nl_type, year_index,
     plt.savefig((fig_folder + "/" + figname))
     plt.clf()
 
-nl_type = 'mean'
+nl_type = 'global_mean'
 mask_number = None
 alpha = None
 large_cell_size = .3

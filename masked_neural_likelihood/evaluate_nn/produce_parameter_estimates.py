@@ -158,3 +158,4 @@ def produce_mean_parameter_estimates():
         print(mean_estimates[i,:])
     np.save("data/one_tenth/20_by_20/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy", mean_estimates)
 
+

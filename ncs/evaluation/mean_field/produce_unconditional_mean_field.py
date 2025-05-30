@@ -29,7 +29,7 @@ def process_ncs(ncs_images, n, padded_n):
     return ncs_images
 
 def visualize_unconditional_mean_field(figname):
-
+    
     nrep = 4000
     n = 20
     padded_n = 24
