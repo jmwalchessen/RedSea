@@ -291,7 +291,7 @@ def generate_unconditional_boundary_ncs_images_multi_with_variables():
     ncs_folder = append_directory(3)
     all_boundary_masks = np.load((ncs_folder + "/RedSea/data/all_boundary_masks.npy"))
     vpsde = load_sde(beta_min, beta_max, N)
-    number_of_replicates = 50
+    number_of_replicates = 2
     n = 20
     padded_n = 24
     increment = .1

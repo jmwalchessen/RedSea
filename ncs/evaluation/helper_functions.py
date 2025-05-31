@@ -7,19 +7,16 @@ sys.path.append(append_directory(3))
 
 
 #get trained score model
-def load_score_model(process_type, model_name, mode):
+def load_score_model(model_version, model_name, mode, device):
 
-    home_folder = append_directory(3)
-    sys.path.append(home_folder)
+    ncs_folder = ((append_directory(2)).split("/evaluation"))[0]
+    sys.path.append(ncs_folder)
     from models import ncsnpp
     from configs.vp import ncsnpp_config
     config = ncsnpp_config.get_config()
-
-    score_model = th.nn.DataParallel((ncsnpp.NCSNpp(config)).to("cuda:0"))
-    if(process_type == "schlather"):
-        score_model.load_state_dict(th.load((home_folder + "/trained_score_models/vpsde/" + process_type + "/" + model_name)))
-    else:
-        score_model.load_state_dict(th.load((home_folder + "/trained_score_models/vpsde/" + model_name)))
+    score_model = th.nn.DataParallel((ncsnpp.NCSNpp(config)).to(device))
+    score_model.load_state_dict(th.load((ncs_folder + "/trained_score_models/vpsde/" + model_version
+                                         + "/" + model_name)))
     if(mode == "train"):
         score_model.train()
     else:

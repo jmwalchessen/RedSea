@@ -12,7 +12,7 @@ increment <- as.numeric(args[6])
 nn <- sqrt(n.size)
 x <- y <- seq(.1, round(increment*nn,1), length = nn)
 coord <- expand.grid(x, y)
-number_of_replicates_per_call <- 50
+number_of_replicates_per_call <- 2
 calls <- as.integer(number_of_replicates/number_of_replicates_per_call)
 repnumberslist <- rep(number_of_replicates_per_call, calls)
 

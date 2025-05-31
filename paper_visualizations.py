@@ -100,7 +100,7 @@ def visualize_window(year_index):
     res2 = np.load("ncs/RedSea/data/frechet_transformed_year_0_maxima_all_locations.npy")
     proj = ccrs.PlateCarree()
     nloc = res2.shape[0]
-    fig, ax = plt.subplots(ncols = 2, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20, 20))
+    fig, ax = plt.subplots(ncols = 2, nrows = 1, figsize=(20, 20))
     ax[0].set_extent([30,45,10,33], crs=proj)
     ax[0].add_feature(cartopy.feature.BORDERS)
     ax[0].add_feature(cfeature.LAKES,  alpha=0.5)
