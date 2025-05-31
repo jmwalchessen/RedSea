@@ -107,6 +107,7 @@ def generate_validation_data(mask_number, process_type, folder_name, n, padded_n
     image_name = str(n) + "_by_" + str(n)
     boundary_masks = np.load((NCS_folder + "/data/one_tenth/" + image_name + "/masks/boundary_masks.npy"))
     boundary_mask = boundary_masks[mask_number,:,:]
+    increment = .1
 
     if(os.path.exists(os.path.join(os.getcwd(), folder_name)) == False):
         os.makedirs(folder_name)
@@ -118,38 +119,39 @@ def generate_validation_data(mask_number, process_type, folder_name, n, padded_n
 
         ref_img = np.log(helper_functions.generate_schlather_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n))
     else:
-        ref_img = np.log(helper_functions.generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, padded_gin))
+        ref_img = np.log(helper_functions.generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n, increment))
 
     device = "cuda:0"
     mask = (th.bernoulli(p*th.ones(n,n))).numpy()
-    partially_observed = (mask*ref_img)
-    np.save((folder_name + "/ref_image.npy"), ref_img.reshape((n,n)))
+    np.save((folder_name + "/ref_image.npy"), ref_img[:,:,2:22,2:22].reshape((n,n)))
 
-    conditional_samples = np.zeros((0,1,n,n))
-    np.save((folder_name + "/partially_observed_field.npy"), partially_observed.reshape((n,n)))
+    conditional_samples = np.zeros((0,1,padded_n,padded_n))
     np.save((folder_name + "/mask.npy"), mask)
-    np.save((folder_name + "seed_value.npy"), np.array([int(seed_value)]))
+    np.save((folder_name + "/seed_value.npy"), np.array([int(seed_value)]))
 
-    mask = np.logical_and(mask, boundary_mask)
-    mask = pad_matrix(mask, n, padded_n)
+    mask = (th.from_numpy(np.logical_and(mask, boundary_mask))).int()
+    np.save((folder_name + "/mask.npy"), mask.numpy().reshape((n,n)))
+    mask = pad_matrix(mask.numpy(), n, padded_n)
     mask = th.from_numpy(mask.reshape((1,1,padded_n,padded_n)))
-    ref_img = th.from_numpy(ref_img.reshape((1,1,padded_n,padded_n)))
-    y = ((th.mul(mask, ref_img)).to(device)).float()
-    mask = mask.to(device)
+    refimage = th.from_numpy(ref_img.reshape((1,1,padded_n,padded_n)))
+    y = ((th.mul(mask, refimage)).to(device)).float()
+    masks = mask.repeat(replicates_per_call,1,1,1)
+    ys = y.repeat(replicates_per_call,1,1,1)
+    masks = masks.to(device)
 
     for i in range(0, calls):
 
-        conditional_samples = np.concatenate([conditional_samples, helper_functions.sample_conditionally_multiple_calls(sdevp, score_model,
-                                          device, mask, y, n, replicates_per_call, calls, range_value, smooth_value)], axis = 0)
+        conditional_samples = np.concatenate([conditional_samples, helper_functions.sample_multi_conditionally_multiple_calls(sdevp, score_model,
+                                          device, masks, ys, padded_n, replicates_per_call, calls, range_value, smooth_value)], axis = 0)
 
     
-
+    conditional_samples = conditional_samples[:,:,2:22,2:22]
     np.save((folder_name + "/diffusion/" + validation_data_name), conditional_samples)
 
-    plot_spatial_field(ref_img.detach().cpu().numpy().reshape((n,n)), -2, 6, (folder_name + "/ref_image.png"))
-    plot_spatial_field((conditional_samples[0,:,:,:]).reshape((n,n)), -2, 6, (folder_name + "/diffusion_sample.png"))
-    plot_masked_spatial_field(spatial_field = ref_img.reshape((n,n)),
-                   vmin = -2, vmax = 6, mask = mask.int().float().detach().cpu().numpy().reshape((n,n)), figname = (folder_name + "/partially_observed_field.png"))
+    #plot_spatial_field(ref_img.reshape((n,n)), -2, 6, (folder_name + "/ref_image.png"))
+    #plot_spatial_field((conditional_samples[0,:,:,:]).reshape((n,n)), -2, 6, (folder_name + "/diffusion_sample.png"))
+    #plot_masked_spatial_field(spatial_field = ref_img.reshape((n,n)),
+                   #vmin = -2, vmax = 6, mask = mask.int().float().detach().cpu().numpy().reshape((n,n)), figname = (folder_name + "/partially_observed_field.png"))
     
 
 
@@ -160,8 +162,8 @@ def generate_validation_data_with_variables(i):
     folder_name = "data/conditional/ref_image" + str(i)
     n = 20
     padded_n = 24
-    range_value = .5
-    smooth_value = 1.5
+    range_value = .3
+    smooth_value = 1.8
     replicates_per_call = 5
     nrep = 5
     calls = 1
