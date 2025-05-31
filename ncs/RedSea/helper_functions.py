@@ -47,6 +47,8 @@ def load_score_model(model_version, model_name, mode, device):
     score_model = th.nn.DataParallel((ncsnpp.NCSNpp(config)).to(device))
     score_model.load_state_dict(th.load((ncs_folder + "/trained_score_models/vpsde/" + model_version
                                          + "/" + model_name)))
+    if(model_version == "model2"):
+        config = ncsnpp_config_model2.get_config()
     if(mode == "train"):
         score_model.train()
     else:

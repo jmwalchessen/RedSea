@@ -61,8 +61,9 @@ def process_maxima(yearly_maxima, year_index, n, padded_n):
 
 def load_score_model_from_nl_estimate(nl_estimate, mode, device):
 
-    range_estimate = nl_estimate[0]
-    smooth_estimate = nl_estimate[1]
+    range_estimate = nl_estimate[1]
+    smooth_estimate = nl_estimate[0]
+    #smooth estimate is first
     if((smooth_estimate >= 1.5)):
         if((range_estimate < .5)):
             model_version = "model0"
@@ -74,6 +75,7 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
             score_model = load_score_model(model_version, model_name, mode, device)
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model2"
+            print(model_version)
             model_name = "model2_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1_1.5_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
         else:
@@ -104,17 +106,19 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
     elif((smooth_estimate < 1.) & (smooth_estimate >= .5)):
         if((range_estimate >= .5) & (range_estimate < 1.)):
             model_version = "model12"
+            print(model_version)
             model_name = "model12_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.4_1.1_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
 
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model13"
+            print(model_version)
             model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
         
         elif((range_estimate >= 1.5)):
             model_version = "model13"
-            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            model_name = "model14_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_1.4_2_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
         
         else:
@@ -438,7 +442,7 @@ def RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, 
     #sampled_large_location_indices = np.random.randint(0, number_of_locations, nlocations)
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
-    for i in range(location_indices.shape[0]):
+    for i in range(1,location_indices.shape[0]):
         large_scale_location_index = int(location_indices[i,0])
         small_scale_location_index = int(location_indices[i,1])
         print(large_scale_location_index)
@@ -456,6 +460,7 @@ def RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, 
                 mask = torch.from_numpy(np.load(mask_file))
                 maxima = np.load((mask_folder + "/maxima_year_" + str(year_index) + ".npy"))
                 print(nl_estimates[small_scale_location_index,:])
+                print(alpha)
                 ncs_images_and_maxima = RS_ncs_per_location_and_year_maxima(large_scale_location_index, maxima, mask, year_index, nl_estimates[small_scale_location_index,:], mode, vpsde, nrep,
                                             all_boundary_masks, n, padded_n, device)
             
@@ -689,6 +694,7 @@ def RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
     mask_type = "sparse"
     p = .01
     alpha = 1.
+    print("abc")
     RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, padded_n,
           nl_type, mask_type, p, nrep, location_indices, call, alpha)
     
@@ -856,7 +862,6 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
     nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
     global_nl_estimate = np.mean(nl_estimates, axis = 0)
     nl_estimates = (np.tile(global_nl_estimate, reps = nlocations)).reshape((nlocations,2))
-    print(nl_estimates[0:10,:])
     nl_type = "global_mean"
     mask_type = "dense"
     p = .1
@@ -867,4 +872,4 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
 year_index = 24
-RS_changing_mask_with_variables_fixed_1_8_sparse(location_indices, year_index)
+RS_changing_mask_with_variables_fixed_1_sparse(location_indices, year_index)
