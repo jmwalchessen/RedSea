@@ -11,12 +11,13 @@ import helper_functions
 
 def load_score_model_from_nl_estimate(nl_estimate, mode, device):
 
-    range_estimate = nl_estimate[0]
-    smooth_estimate = nl_estimate[1]
+    smooth_estimate = nl_estimate[0]
+    range_estimate = nl_estimate[1]
     model_name = "brown"
     if((smooth_estimate >= 1.5)):
         if((range_estimate < .5)):
             model_version = "model0"
+            print(model_version)
             model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
         if(((range_estimate >= .5) & (range_estimate < 1.))):
@@ -155,27 +156,33 @@ def generate_validation_data(mask_number, process_type, folder_name, n, padded_n
     
 
 
-def generate_validation_data_with_variables(i):
+def generate_validation_data_with_variables(i, range_value, smooth_value, mask_number):
 
-    mask_number = int(np.random.randint(0,4397))
     process_type = "brown"
     folder_name = "data/conditional/ref_image" + str(i)
     n = 20
     padded_n = 24
-    range_value = .3
-    smooth_value = 1.8
-    replicates_per_call = 5
-    nrep = 5
-    calls = 1
+    range_value = .25
+    smooth_value = 1.75
+    replicates_per_call = 50
+    nrep = 1000
+    calls = 20
     p = .05
     device = "cuda:0"
-    parameter = np.array([range_value,smooth_value])
+    parameter = np.array([smooth_value, range_value])
     score_model = load_score_model_from_nl_estimate(parameter, "eval", device)
+    if((range_value < .5) & (smooth_value > 1.5)):
+        model_version = "model0"
+        model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
+        score_model = load_score_model(model_version, model_name, "eval", device)
     validation_data_name = ("conditional_ncs_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_"
                             + str(p) + "_mask_" + str(mask_number) + "_nrep_" + str(nrep) + ".npy")
     generate_validation_data(mask_number, process_type, folder_name, n, padded_n, range_value, smooth_value,
                              replicates_per_call, calls, p, validation_data_name, score_model)
 
 
-for i in range(0,10):
-    generate_validation_data_with_variables(i)
+i = 40
+smooth_value = 1.75
+range_value = .25
+mask_number = 1938
+generate_validation_data_with_variables(i, range_value, smooth_value, mask_number)

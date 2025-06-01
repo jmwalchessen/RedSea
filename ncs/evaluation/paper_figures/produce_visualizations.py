@@ -9,23 +9,33 @@ def visualize_observed_and_diffusion(figname, n):
     diffusion_visualizations = np.zeros((5,n,n))
     reference_visualizations = np.zeros((5,n,n))
     masks = np.zeros((5,n,n))
-    range_values = [.5,.5,.5,.5,.5]
-    smooth_values = [1.5,1.5,1.5,1.5,1.5]
-    ref_numbers = [0,1,2,3,4]
-    mask_numbers = [3193,2293,3380,3158,3744]
+    #range_values = [1.5,1.75,.75,.5,.25]
+    #smooth_values = [1.,.5,1.25,1.5,1.75]
+    smooth_values = [.5,1.,1.25,1.5,1.75]
+    range_values = [1.75,1.5,.75,.5,.25]
+    #ref_numbers = [0,17,20,30,40]
+    ref_numbers = [17,0,20,30,40]
+    index_numbers = [0,0,0,0,0]
+    mask_numbers = [1621,3943,348,2609,1938]
+    #mask_numbers = [3943,1621,348,2609,1938]
     eval_folder = append_directory(2)
+    boundary_masks = np.zeros((5,n,n))
+    ncs_folder = append_directory(3)
+    all_boundary_masks = np.load((ncs_folder + "/data/one_tenth/20_by_20/masks/boundary_masks.npy"))
     p = .05
 
     for i in range(0, 5):
         image_name = "ref_image" + str(ref_numbers[i])
         data_folder = (eval_folder + "/diffusion_generation/data/conditional/ref_image" + str(ref_numbers[i]) + "/")
         ref_image = np.load((data_folder + "ref_image.npy"))
+        print(ref_image)
         mask = np.load((data_folder + "mask.npy"))
         diffusion_images = np.load((data_folder + "diffusion/conditional_ncs_range_" + str(range_values[i])
                                      + "_smooth_" + str(smooth_values[i]) + "_" + str(p) + "_mask_" + str(mask_numbers[i]) 
                                      + "_nrep_5.npy"))
-        diffusion_visualizations[i,:,:] = (diffusion_images[0,:,:,:]).reshape((n,n))
+        diffusion_visualizations[i,:,:] = (diffusion_images[index_numbers[i],:,:,:]).reshape((n,n))
         reference_visualizations[i,:,:] = ref_image
+        boundary_masks[i,:,:] = all_boundary_masks[mask_numbers[i],:,:]
         masks[i,:,:] = mask
 
     fig = plt.figure(figsize=(10,6))
@@ -40,20 +50,23 @@ def visualize_observed_and_diffusion(figname, n):
         if(i < 5):
             im = ax.imshow(reference_visualizations[(i % 5),:,:], cmap='viridis', vmin = -2, vmax = 6,
                            alpha = (masks[(i % 5),:,:].astype(float)))
-            ax.set_xticks(ticks = [0, 5,10,15,20], labels = np.array([0.,.5,1.,1.5,2.]))
-            ax.set_yticks(ticks = [10,15,20], labels = np.array([1.,1.5,2.]), fontsize = 15)
+            ax.set_xticks(ticks = [0,4,9,14,19], labels = np.array([0.,.5,1.,1.5,2.]))
+            ax.set_yticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]), fontsize = 15)
         elif(i < 10):
-            im = ax.imshow(reference_visualizations[(i % 5),:,:], cmap='viridis', vmin = -2, vmax = 6)
-            ax.set_xticks(ticks = [0, 5,10,15,20], labels = np.array([0.,.5,1.,1.5,2.]))
-            ax.set_yticks(ticks = [10,15,20], labels = np.array([1.,1.5,2.]), fontsize = 15)
+            im = ax.imshow(reference_visualizations[(i % 5),:,:], alpha = (boundary_masks[(i % 5),:,:].astype(float)),
+                           cmap='viridis', vmin = -2, vmax = 6)
+            ax.set_xticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]))
+            ax.set_yticks(ticks = [9], labels = np.array([1.]), fontsize = 15)
         else:
-            im = ax.imshow(diffusion_visualizations[(i % 5),:,:], cmap='viridis', vmin = -2, vmax = 6)
+            im = ax.imshow(diffusion_visualizations[(i % 5),:,:], cmap='viridis',
+                           alpha = (boundary_masks[(i % 5),:,:].astype(float)),
+                           vmin = -2, vmax = 6)
             if((i % 2) == 0):
-                ax.set_xticks(ticks = [0, 5,10,15,20], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 15)
-                ax.set_yticks(ticks = [0, 5,10,15,20], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 15)
+                ax.set_xticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]), fontsize = 15)
+                ax.set_yticks(ticks = [0, 9,19], labels = np.array([0.,1.,2.]), fontsize = 15)
             else:
-                ax.set_xticks(ticks = [10,15,20], labels = np.array([1.,1.5,2.]), fontsize = 15)
-                ax.set_yticks(ticks = [10,15,20], labels = np.array([1.,1.5,2.]), fontsize = 15)
+                ax.set_xticks(ticks = [9], labels = np.array([1.]), fontsize = 15)
+                ax.set_yticks(ticks = [9], labels = np.array([1.]), fontsize = 15)
 
     #fig.text(x = .4, y = .95, s = "", fontsize = 25)
     cbar = ax.cax.colorbar(im)
@@ -63,5 +76,5 @@ def visualize_observed_and_diffusion(figname, n):
 
 
 n = 20
-figname = "figures/paper_ncs_visualizations_range_.5_smooth_1.5.png"
+figname = "figures/paper_ncs_visualizations_varying_parameters.png"
 visualize_observed_and_diffusion(figname, n)
