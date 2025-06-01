@@ -17,6 +17,73 @@ import matplotlib.pyplot as plt
 from helper_functions import *
 import scipy
 
+def load_score_model_from_nl_estimate(nl_estimate, mode, device):
+
+    smooth_estimate = nl_estimate[0]
+    range_estimate = nl_estimate[1]
+    model_name = "brown"
+    if((smooth_estimate >= 1.5)):
+        if((range_estimate < .5)):
+            model_version = "model0"
+            print(model_version)
+            model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        if(((range_estimate >= .5) & (range_estimate < 1.))):
+            model_version = "model1"
+            model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model2"
+            model_name = "model2_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1_1.5_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        else:
+            score_model = None
+
+    elif((smooth_estimate < 1.5) & (smooth_estimate >= 1.)):
+        if((range_estimate >= .5) & (range_estimate < 1.)):
+            model_version = "model7"
+            print(model_version)
+            model_name = "model7_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.4_1.1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model8"
+            print(model_version)
+            model_name = "model8_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.5)):
+            model_version = "model9"
+            print(model_version)
+            model_name = "model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_1.4_2._channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        else:
+            score_model = None
+
+    elif((smooth_estimate < 1.) & (smooth_estimate >= .5)):
+        if((range_estimate >= .5) & (range_estimate < 1.)):
+            model_version = "model12"
+            model_name = "model12_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.4_1.1_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+
+        elif((range_estimate >= 1.) & (range_estimate < 1.5)):
+            model_version = "model13"
+            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        elif((range_estimate >= 1.5)):
+            model_version = "model13"
+            model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            score_model = load_score_model(model_version, model_name, mode, device)
+        
+        else:
+            score_model = None
+        
+    else:
+        score_model = None
+
+    return score_model
 
 vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
 

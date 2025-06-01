@@ -14,9 +14,9 @@ def visualize_observed_and_diffusion(figname, n):
     smooth_values = [.5,1.,1.25,1.5,1.75]
     range_values = [1.75,1.5,.75,.5,.25]
     #ref_numbers = [0,17,20,30,40]
-    ref_numbers = [17,0,20,30,40]
+    ref_numbers = [16,2,25,32,44]
     index_numbers = [0,0,0,0,0]
-    mask_numbers = [1621,3943,348,2609,1938]
+    mask_numbers = [1837,2707,1429,402,509]
     #mask_numbers = [3943,1621,348,2609,1938]
     eval_folder = append_directory(2)
     boundary_masks = np.zeros((5,n,n))

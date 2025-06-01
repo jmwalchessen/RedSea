@@ -442,7 +442,7 @@ def RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, 
     #sampled_large_location_indices = np.random.randint(0, number_of_locations, nlocations)
     mode = "eval"
     vpsde = load_sde(beta_min = .1, beta_max = 20, N = 1000)
-    for i in range(1,location_indices.shape[0]):
+    for i in range(55,location_indices.shape[0]):
         large_scale_location_index = int(location_indices[i,0])
         small_scale_location_index = int(location_indices[i,1])
         print(large_scale_location_index)

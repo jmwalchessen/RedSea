@@ -117,7 +117,6 @@ def multiple_posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, 
     masked_xT = th.mul((1-masks), unmasked_xT) + th.mul(masks, ys)
     masked_xt = masked_xT
     for t in range((vpsde.N-1), 0, -1):
-
         masked_xt = multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masked_xt,
                                                          masks, ys, t, range_value, smooth_value)
 
@@ -129,6 +128,7 @@ def sample_conditionally_multiple_calls(vpsde, score_model, device, mask, y, n,
     
     diffusion_samples = th.zeros((0, 1, n, n))
     for call in range(0, calls):
+
         current_diffusion_samples = posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model,
                                                                                    device, mask, y, n,
                                                                                    num_samples_per_call,

@@ -97,6 +97,8 @@ def visualize_location_image_and_calibrated_vs_uncalibrated_nl_field(location_in
     fig.text(0.51, 0.47, "range", va='center', rotation='vertical', fontsize=15)
     fig.text(0.59, 0.06, "smooth", va='center', fontsize=15)
     fig.text(0.79, 0.06, "smooth", va='center', fontsize=15)
+    fig.text(0.74, 0.92, "Neural (Calibrated)", va='center', fontsize=15)
+    fig.text(0.53, 0.92, "Neural (Uncalibrated)", va='center', fontsize=15)
     fig.subplots_adjust(wspace=0.25)
 
     #plt.tight_layout()
@@ -334,17 +336,17 @@ def visualize_location_image_and_fixed_nl_field(location_index, year_index, imag
     ax3.scatter(max_smooth, max_range, s = 150, marker = "o", c= "red")
     ax3.set_xlim(0.05,2)
     ax3.set_ylim(0.05,2)
-    ax3.set_xticks(ticks = [0.05,1.,1.5,1.8], labels = np.array([0,1.,1.5,1.8]), fontsize = 13)
+    ax3.set_xticks(ticks = [1.,1.5,1.8], labels = np.array([1.,1.5,1.8]), fontsize = 13)
     ax3.set_yticks(ticks = [0.05,2.], labels = np.array([0,2]), fontsize = 13)
-    legend_elements = [Line2D([0], [0], marker='o', color='w', label='Estimate',
-                    markerfacecolor='red', markersize=12)]
+    legend_elements = [Line2D([0], [0], marker='o', color='w', label=' Overall MLE',
+                    markerfacecolor='red', markersize=10)]
     ax3.legend(handles = legend_elements, facecolor='white', framealpha=1, fontsize="10")
 
 
     fig.text(0.65, 0.47, "range", va='center', rotation='vertical', fontsize=15)
-    fig.text(0.74, 0.92, "smooth", va='center', fontsize=15)
+    fig.text(0.68, 0.92, "Neural (Calibrated)", va='center', fontsize=15)
+    fig.text(0.68, 0.05, "smooth", va='center', fontsize=15)
     fig.subplots_adjust(wspace=0.25)
-
     #plt.tight_layout()
     plt.savefig("paper_figures/RS_fixed_nl_surface_location_" + str(location_index) +
     "_longitude_" + str(center_longitudes[location_index]) + "_latitude_" + str(center_latitudes[location_index])
@@ -511,13 +513,12 @@ def visualize_fixed_range_and_smooth_across_years():
 
         
 
-def visualize_location_and_calibrated_vs_not_with_variables():
+def visualize_location_and_calibrated_vs_not_with_variables(ind):
     ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
     images = np.load((ncs_RS_folder + "/data/frechet_transformed_year_0_maxima_all_locations.npy"))
     boundary_masks = np.load((ncs_RS_folder + "/data/all_boundary_masks.npy"))
     center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
-    ind = 1000
     image = images[:,:,ind]
     mask = boundary_masks[ind,:,:]
     n = 20
@@ -545,3 +546,4 @@ def visualize_location_image_and_fixed_nl_field_with_variables():
                                           center_longitudes, center_latitudes)
 
 visualize_location_image_and_fixed_nl_field_with_variables()
+visualize_location_and_calibrated_vs_not_with_variables(1000)

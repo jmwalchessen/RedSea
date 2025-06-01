@@ -12,6 +12,8 @@ import helper_functions
 def load_score_model_from_nl_estimate(nl_estimate, mode, device):
 
     smooth_estimate = nl_estimate[0]
+    print("smooth")
+    print(smooth_value)
     range_estimate = nl_estimate[1]
     model_name = "brown"
     if((smooth_estimate >= 1.5)):
@@ -116,38 +118,37 @@ def generate_validation_data(mask_number, process_type, folder_name, n, padded_n
     if(os.path.exists(os.path.join(os.getcwd(), folder_name, "diffusion")) == False):
         os.mkdir(os.path.join(os.getcwd(), folder_name, "diffusion"))
 
-    if(process_type == "schlather"):
+    #if(process_type == "schlather"):
 
-        ref_img = np.log(helper_functions.generate_schlather_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n))
-    else:
-        ref_img = np.log(helper_functions.generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n, increment))
+        #ref_img = np.log(helper_functions.generate_schlather_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n))
+    #else:
+        #ref_img = np.log(helper_functions.generate_brown_resnick_process(range_value, smooth_value, seed_value, number_of_replicates, padded_n, increment))
 
     device = "cuda:0"
-    mask = (th.bernoulli(p*th.ones(n,n))).numpy()
-    np.save((folder_name + "/ref_image.npy"), ref_img[:,:,2:22,2:22].reshape((n,n)))
+    mask = np.load((folder_name + "/mask.npy"))
+    ref_img = pad_matrix(np.load((folder_name + "/ref_image.npy")), n, padded_n)
 
     conditional_samples = np.zeros((0,1,padded_n,padded_n))
-    np.save((folder_name + "/mask.npy"), mask)
-    np.save((folder_name + "/seed_value.npy"), np.array([int(seed_value)]))
+    #np.save((folder_name + "/mask.npy"), mask)
+    #np.save((folder_name + "/seed_value.npy"), np.array([int(seed_value)]))
 
     mask = (th.from_numpy(np.logical_and(mask, boundary_mask))).int()
-    np.save((folder_name + "/mask.npy"), mask.numpy().reshape((n,n)))
+    #np.save((folder_name + "/mask.npy"), mask.numpy().reshape((n,n)))
     mask = pad_matrix(mask.numpy(), n, padded_n)
     mask = th.from_numpy(mask.reshape((1,1,padded_n,padded_n)))
     refimage = th.from_numpy(ref_img.reshape((1,1,padded_n,padded_n)))
     y = ((th.mul(mask, refimage)).to(device)).float()
-    masks = mask.repeat(replicates_per_call,1,1,1)
+    print(y)
     ys = y.repeat(replicates_per_call,1,1,1)
+    masks = mask.repeat(replicates_per_call,1,1,1)
     masks = masks.to(device)
+    print(mask)
+    conditional_samples = helper_functions.sample_multi_conditionally_multiple_calls(sdevp, score_model,
+                                          device, masks, ys, padded_n, replicates_per_call, calls, range_value, smooth_value)
 
-    for i in range(0, calls):
-
-        conditional_samples = np.concatenate([conditional_samples, helper_functions.sample_multi_conditionally_multiple_calls(sdevp, score_model,
-                                          device, masks, ys, padded_n, replicates_per_call, calls, range_value, smooth_value)], axis = 0)
-
-    
     conditional_samples = conditional_samples[:,:,2:22,2:22]
-    np.save((folder_name + "/diffusion/" + validation_data_name), conditional_samples)
+    print((folder_name + "/diffusion/" + validation_data_name + "_" + str(i) + ".npy"))
+    np.save((folder_name + "/diffusion/" + validation_data_name + "_" + str(i) + ".npy"), conditional_samples)
 
     #plot_spatial_field(ref_img.reshape((n,n)), -2, 6, (folder_name + "/ref_image.png"))
     #plot_spatial_field((conditional_samples[0,:,:,:]).reshape((n,n)), -2, 6, (folder_name + "/diffusion_sample.png"))
@@ -162,11 +163,9 @@ def generate_validation_data_with_variables(i, range_value, smooth_value, mask_n
     folder_name = "data/conditional/ref_image" + str(i)
     n = 20
     padded_n = 24
-    range_value = .25
-    smooth_value = 1.75
-    replicates_per_call = 50
+    replicates_per_call = 500
     nrep = 1000
-    calls = 20
+    calls = 2
     p = .05
     device = "cuda:0"
     parameter = np.array([smooth_value, range_value])
@@ -176,13 +175,11 @@ def generate_validation_data_with_variables(i, range_value, smooth_value, mask_n
         model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
         score_model = load_score_model(model_version, model_name, "eval", device)
     validation_data_name = ("conditional_ncs_range_" + str(range_value) + "_smooth_" + str(smooth_value) + "_"
-                            + str(p) + "_mask_" + str(mask_number) + "_nrep_" + str(nrep) + ".npy")
+                            + str(p) + "_mask_" + str(mask_number) + "_nrep_" + str(replicates_per_call))
     generate_validation_data(mask_number, process_type, folder_name, n, padded_n, range_value, smooth_value,
                              replicates_per_call, calls, p, validation_data_name, score_model)
 
 
-i = 40
-smooth_value = 1.75
-range_value = .25
-mask_number = 1938
-generate_validation_data_with_variables(i, range_value, smooth_value, mask_number)
+
+
+
