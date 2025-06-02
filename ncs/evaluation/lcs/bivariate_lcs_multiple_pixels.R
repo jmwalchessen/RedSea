@@ -121,6 +121,7 @@ produce_bivariate_lcs_per_pixel_via_mask <- function(argsList)
                   s2 = s2)
     mask <- np$load(mask_file_name)
     ref_image <- exp(np$load(ref_image_name))
+    print(ref_image)
     ref_image <- flatten_matrix(ref_image, n)
     mask <- flatten_matrix(mask, n)
     observed_indices <- (1:n**2)[mask == 1]
@@ -168,23 +169,23 @@ produce_bivariate_lcs_for_multiple_pixels <- function(indices1, indices2, n, ran
                                                       mask_file_name, ref_image_name, neighbors, nrep,
                                                       condsim_file_name)
 {
-  m <- length(indices1)
-  for(i in 1:m)
-  {
-    missing_index1 <- indices1[[i]]
-    missing_index2 <- indices2[[i]]
-      if((missing_index1 != missing_index2))
-      {
+  m <- (length(indices1)+1)
+  print(m)
 
-        y <- produce_bivariate_lcs_per_pixel_via_mask_interrupted(n, range, smooth, nugget, cov_mod, mask_file_name,
-                                                                ref_image_name, neighbors, nrep, missing_index1,
-                                                                missing_index2)
-        current_condsim_file <- paste(paste(paste(condsim_file_name, as.character((missing_index1-1)), sep = "_"),
-                                          as.character((missing_index2-1)), sep = "_"), "npy", sep = ".")
-        np <- import("numpy")
-        np$save(current_condsim_file, y)
-      }
-  }
+  missing_index1 <- indices1[1]
+  missing_index2 <- indices2[1]
+  print(missing_index1)
+  print(missing_index2)
+    if((missing_index1 != missing_index2))
+    {
+      y <- produce_bivariate_lcs_per_pixel_via_mask_interrupted(n, range, smooth, nugget, cov_mod, mask_file_name,
+                                                              ref_image_name, neighbors, nrep, missing_index1,
+                                                              missing_index2)
+      current_condsim_file <- paste(paste(paste(condsim_file_name, as.character((missing_index1-1)), sep = "_"),
+                                        as.character((missing_index2-1)), sep = "_"), "npy", sep = ".")
+      np <- import("numpy")
+      np$save(current_condsim_file, y)
+}
 
 }
 
@@ -195,24 +196,26 @@ produce_bivariate_lcs_for_multiple_pixels_with_variables <- function()
   range_values <- c(1.75,1.5,.75,.5,.25)
   ref_numbers <- c(16,2,25,32,44)
   mask_numbers <- c(1837,2707,1429,402,509)
-  indices1 = c((6*20+10+1),(8*20+11+1), (17*20+18+1),(5*20+16+1),(13*20+7+1))
-  indices2 = c((4*20+14+1),(10*20+13+1),(15*20+16+1),(8*20+13+1),(14*20+5+1))
+  indices1 = c((6*20+10+1),(8*20+11+1), (17*20+18+1),(1*20+14+1),(13*20+7+1))
+  indices2 = c((4*20+14+1),(10*20+13+1),(15*20+16+1),(1*20+12+1),(14*20+5+1))
   n <- 20
   nugget <- 1e-5
   p <- .05
   cov_mod <- "brown"
   eval_folder <- (strsplit(getwd(), "/lcs"))[1]
-  for(i in 1:5)
+  for(i in 4:5)
   {
     ref_folder <- paste(paste(eval_folder, "diffusion_generation/data/conditional/ref_image", sep = "/"),
                       as.character(ref_numbers[i]), sep = "")
+    
     mask_file_name <- paste(ref_folder, "mask.npy", sep = "/")
     ref_image_name <- paste(ref_folder, "ref_image.npy", sep = "/")
     neighbors <- 7
     nrep <- 1000
     condsim_file_name <- paste(paste(paste(paste(ref_folder, "lcs/bivariate_lcs_nugget_1e5_range", sep = "/"), as.character(range_values[i],
                                 sep = "_"), "smooth", sep = "_"), as.character(smooth_values[i]), sep = "_"), "_nrep_1000", sep = "")
-    produce_bivariate_lcs_for_multiple_pixels(indices1, indices2, n, range_values[i], smooth_values[i], nugget, cov_mod,
+    print(condsim_file_name)
+    produce_bivariate_lcs_for_multiple_pixels(indices1[i], indices2[i], n, range_values[i], smooth_values[i], nugget, cov_mod,
                                                       mask_file_name, ref_image_name, neighbors, nrep,
                                                       condsim_file_name)
   }

@@ -41,17 +41,34 @@ def produce_marginal_densities(ref_number, mask_number, p, range_value, smooth_v
     values1 = diffusion_images[:,:,index1[0],index1[1]]
     return values1.reshape((nrep))
 
-def produce_univariate_lcs(ref_number, mask_number, index):
+def produce_univariate_lcs(ref_number, mask_number, index, range_value, smooth_value, nrep):
 
+    index = index[0]*20+index[1]+1
+    if(range_value == 1.):
+        range_value = int(range_value)
+    if(smooth_value == 1.):
+        smooth_value = int(smooth_value)
     data_folder = (eval_folder + "/diffusion_generation/data/conditional/ref_image" + str(ref_number) + "/")
-    np.load((data_folder + "/lcs/univariate_lcs_nugget_1e5_range_" + str(range_values[i]) + "_smooth_" +
-             str(smooth_values[i] + "_nrep_" + str(nrep) + "_" + str(index) + ".npy")))
+    print((data_folder + "lcs/univariate_lcs_nugget_1e5_range_" + str(range_value) + "_smooth_" +
+             str(smooth_value) + "_nrep_" + str(nrep) + "_" + str(index) + ".npy"))
+    ulcs = np.load((data_folder + "lcs/univariate_lcs_nugget_1e5_range_" + str(range_value) + "_smooth_" +
+             str(smooth_value) + "_nrep_" + str(nrep) + "_" + str(index) + ".npy"))
+    return ulcs
 
-def produce_bivariate_lcs(ref_number, mask_number, index1, index2):
+def produce_bivariate_lcs(ref_number, mask_number, index1, index2, range_value, smooth_value, nrep):
 
+    index1 = index1[0]*20+index1[1]
+    index2 = index2[0]*20+index2[1]
+    if(range_value == 1.):
+        range_value = int(range_value)
+    if(smooth_value == 1.):
+        smooth_value = int(smooth_value)
+    print(index1)
+    print(index2)
     data_folder = (eval_folder + "/diffusion_generation/data/conditional/ref_image" + str(ref_number) + "/")
-    np.load((data_folder + "/lcs/univariate_lcs_nugget_1e5_range_" + str(range_values[i]) + "_smooth_" +
-             str(smooth_values[i] + "_nrep_" + str(nrep) + "_" + str(index1) + "_" + str(index2) + ".npy")))
+    blcs = np.load((data_folder + "lcs/bivariate_lcs_nugget_1e5_range_" + str(range_value) + "_smooth_" +
+             str(smooth_value) + "_nrep_" + str(nrep) + "_" + str(index1) + "_" + str(index2) + ".npy"))
+    return blcs
 
 def visualize_conditional_marginal_bivariate_density():
     
@@ -67,11 +84,11 @@ def visualize_conditional_marginal_bivariate_density():
     masks = np.zeros((5,n,n))
     reference_images = np.zeros((5,n,n))
     diffusion_marginal_densities = np.zeros((5,nrep))
-    #lcs_marginal_density = np.zeros((len(ps),nrep))
+    lcs_marginal_density = np.zeros((5,nrep))
     #univariate_lcs_images = np.zeros((5,nrep,n,n))
-    #lcs_bivariate_density = np.zeros((5,nrep,2))
+    lcs_bivariate_density = np.zeros((5,nrep,2))
     missing_indices = [[14,17], [9,9], [3,16], [6,13], [8,4]]
-    missing_indices1 = [[6,10],[8,11],[17,18],[5,16],[13,7]]
+    missing_indices1 = [[6,10],[8,11],[17,18],[5,17],[13,7]]
     missing_indices2 = [[4,14],[10,13],[15,16],[8,13],[14,5]]
     ncs_folder = append_directory(3)
     all_boundary_masks = np.load((ncs_folder + "/data/one_tenth/20_by_20/masks/boundary_masks.npy"))
@@ -88,13 +105,15 @@ def visualize_conditional_marginal_bivariate_density():
         diffusion_marginal_densities[i,:] = diffusion_marginal_density
         #univariate_lcs_images[i,:,:,:] = (np.load((data_generation_folder + ref_image_folder + "/lcs/univariate/" + 
         #                                           univariate_lcs_file))).reshape((nrep,n,n))
-        lcs_marginal_density[i,:] = produce_univariate_lcs(ref_number, mask_number, missing_indices[i])
+        lcs_marginal_density[i,:] = produce_univariate_lcs(ref_numbers[i], mask_numbers[i], missing_indices[i],
+                                                           range_values[i], smooth_values[i], nrep)
+
         #bilcs = np.log(np.load((data_generation_folder + ref_image_folder + "/lcs/bivariate/" +
                                #bivariate_lcs_file + "_random" + str(ps[i]) + "_" + str(missing_indices1[i])
                                #+ "_" + str(missing_indices2[i]) + ".npy")))
-        lcs_bivariate_density[i,:,:] = produce_bivariate_lcs(ref_number, mask_number, missing_indices1[i],
-                                                              missing_indices2[i])
-
+        if(i != 3):
+            lcs_bivariate_density[i,:,:] = produce_bivariate_lcs(ref_numbers[i], mask_numbers[i], missing_indices1[i],
+                                                              missing_indices2[i], range_values[i], smooth_values[i], nrep)
 
 #fig, axs = plt.subplots(ncols = 5, nrows = 2, figsize = (9,2.5))
     fig = plt.figure()
@@ -121,17 +140,17 @@ def visualize_conditional_marginal_bivariate_density():
             ax.set_xlim(0,19)
             ax.set_ylim(0,19)
             if(i == 0):
-                ax.set_yticks(ticks = [0,4,9,14,19], labels = np.array([0,.5,1.,1.5,2.]), fontsize = 15)
+                ax.set_yticks(ticks = [0,9,19], labels = np.array([0,1,2]), fontsize = 15)
             else:
                 ax.set_yticks([])
             if(((i == 0)) | (i == 4)):
-                ax.set_xticks(ticks = [0,4,9,14,19], labels = np.array([0,.5,1.,1.5,2.]), fontsize = 15)
+                ax.set_xticks(ticks = [0,9,19], labels = np.array([0,1,2]), fontsize = 15)
             else:
                 ax.set_xticks([])
 
         elif(i < 10):
             sns.kdeplot(diffusion_marginal_densities[(i % 5),:], ax = ax, color = 'orange')
-            sns.kdeplot(lcs_marginal_density[(i % 5),:], ax = ax, color = 'purple')
+            sns.kdeplot(np.log(lcs_marginal_density[(i % 5),:]), ax = ax, color = 'purple')
             ax.axvline(reference_images[(i%5),matrix_index[1],matrix_index[0]], color='red', linestyle = 'dashed')
             ax.set_xlim([-2,6])
             ax.set_ylim([0,1.75])
@@ -155,7 +174,7 @@ def visualize_conditional_marginal_bivariate_density():
             ax.set_ylabel("")
             if(i == 10):
                 ax.set_yticks([-2,0,2,4,6], [-2,0,2,4,6], fontsize = 15)
-                a1 = sns.kdeplot(x = lcs_bivariate_density[(i%5),:,0], y = lcs_bivariate_density[(i%5),:,1],
+                a1 = sns.kdeplot(x = np.log(lcs_bivariate_density[(i%5),:,0]), y = np.log(lcs_bivariate_density[(i%5),:,1]),
                     ax = ax, color = 'purple', levels = [.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.99], alpha = .5)
                 a2 = sns.kdeplot(x = diffusion_bivariate_densities[(i%5),:,0], y = diffusion_bivariate_densities[(i%5),:,1],
                     ax = ax, color = 'orange', levels = [.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.99], alpha = .5)
@@ -165,8 +184,12 @@ def visualize_conditional_marginal_bivariate_density():
                 ax.axvline(reference_images[(i%5),matrix_index1[0],matrix_index1[1]], color='red', linestyle = 'dashed')
                 ax.axhline(reference_images[(i%5),matrix_index2[0],matrix_index2[1]], color='red', linestyle = 'dashed')
             else:
-                #sns.kdeplot(x = lcs_bivariate_density[(i%5),:,0], y = lcs_bivariate_density[(i%5),:,1],
-                   # ax = ax, color = 'purple', levels = [.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.99], alpha = .5)
+                if(i!= 13):
+                    if(i == 10):
+                        print(i)
+                        print(np.log(lcs_bivariate_density[(i%5),0:10,1]))
+                    sns.kdeplot(x = np.log(lcs_bivariate_density[(i%5),:,0]), y = np.log(lcs_bivariate_density[(i%5),:,1]),
+                                ax = ax, color = 'purple', levels = [.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.99], alpha = .5)
                 sns.kdeplot(x = diffusion_bivariate_densities[(i%5),:,0], y = diffusion_bivariate_densities[(i%5),:,1],
                     ax = ax, color = 'orange', levels = [.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.99], alpha = .5)
                 ax.axvline(reference_images[(i%5),matrix_index1[0],matrix_index1[1]], color='red', linestyle = 'dashed')

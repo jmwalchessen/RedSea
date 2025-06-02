@@ -17,6 +17,7 @@ def visualize_observed_and_diffusion(figname, n):
     eval_folder = append_directory(2)
     boundary_masks = np.zeros((5,n,n))
     ncs_folder = append_directory(3)
+    lcs_images = np.zeros((5,n,n))
     all_boundary_masks = np.load((ncs_folder + "/data/one_tenth/20_by_20/masks/boundary_masks.npy"))
     p = .05
 
@@ -31,6 +32,10 @@ def visualize_observed_and_diffusion(figname, n):
         diffusion_visualizations[i,:,:] = (np.mean(diffusion_images, axis = 0)).reshape((n,n))
         reference_visualizations[i,:,:] = ref_image
         boundary_masks[i,:,:] = all_boundary_masks[mask_numbers[i],:,:]
+        if(i == 1):
+            nrep = 1000
+            lcs_images[i,:,:] = np.mean(np.load((data_folder + "/lcs/univariate_lcs_images.npy" )).reshape((nrep,n,n)), axis = 0)
+            print(lcs_images[i,:,:])
         masks[i,:,:] = mask
 
     fig = plt.figure(figsize=(10,6))
@@ -48,10 +53,15 @@ def visualize_observed_and_diffusion(figname, n):
             ax.set_xticks(ticks = [0,4,9,14,19], labels = np.array([0.,.5,1.,1.5,2.]))
             ax.set_yticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]), fontsize = 15)
         elif(i < 10):
-            im = ax.imshow(reference_visualizations[(i % 5),:,:], alpha = (boundary_masks[(i % 5),:,:].astype(float)),
+            if(i != 6):
+                im = ax.imshow(reference_visualizations[(i % 5),:,:], alpha = (boundary_masks[(i % 5),:,:].astype(float)),
                            cmap='viridis', vmin = -2, vmax = 6)
-            ax.set_xticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]))
-            ax.set_yticks(ticks = [9], labels = np.array([1.]), fontsize = 15)
+                ax.set_xticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]))
+                ax.set_yticks(ticks = [9], labels = np.array([1.]), fontsize = 15)
+            else:
+                print("a")
+                im = ax.imshow(lcs_images[(i % 5),:,:], alpha = (boundary_masks[(i % 5),:,:].astype(float)),
+                           cmap='viridis', vmin = -2, vmax = 6)
         else:
             im = ax.imshow(diffusion_visualizations[(i % 5),:,:], cmap='viridis',
                            alpha = (boundary_masks[(i % 5),:,:].astype(float)),
