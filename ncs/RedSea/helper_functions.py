@@ -195,16 +195,15 @@ def posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score
     return masked_xt
 
 def multiple_posterior_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masks,
-                                                   ys, n, range_value, smooth_value):
+                                                            ys, n, range_value, smooth_value):
 
     nrep = masks.shape[0]
     unmasked_xT = th.randn((nrep, 1, n, n)).to(device)
     masked_xT = th.mul((1-masks), unmasked_xT) + th.mul(masks, ys)
     masked_xt = masked_xT
     for t in range((vpsde.N-1), 0, -1):
-        masked_xt = multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masked_xt, masks, ys, t,
-                                                                  range_value, smooth_value, location_index, global_noise,
-                                                                  cell_size, n, center_longitudes, center_latitudes)
+        masked_xt = multiple_sample_with_p_mean_variance_via_mask(vpsde, score_model, device, masked_xt,
+                                                                  masks, ys, t, range_value, smooth_value)
 
     return masked_xt
 

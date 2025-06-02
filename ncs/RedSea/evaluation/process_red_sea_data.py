@@ -12,11 +12,13 @@ from append_directories import *
 import subprocess 
 
 home_folder = append_directory(5)
-RS_folder = append_directory(2)
+RS_folder = append_directory(3)
 
 def load_RSdata():
     RSdata = pyreadr.read_r((home_folder + "/DATA.Rdata"))
     return RSdata
+
+RSdata = load_RSdata()
 
 #ordered dictionary with keys (BS, X, radius, est.par.mean, est.mean, residuals1, est.par.sd, est.sd, residuals2)
 def load_detrendedRSdata():

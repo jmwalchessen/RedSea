@@ -279,7 +279,7 @@ produce_full_mean_bivariate_lcs_per_location_index_with_variables <- function(lo
     n <- 20
     cell_size <- .1
     nugget <- 1e-5
-    nrep <- 500
+    nrep <- 4000
     neighbors <- 7
     cov_mod <- "brown"
     NCS_RS_folder <- (strsplit(getwd(), "/evaluation")[[1]])[1]
@@ -297,21 +297,24 @@ produce_full_mean_bivariate_lcs_per_location_index_with_variables <- function(lo
     RS_folder <- (strsplit(getwd(), "/ncs/RedSea")[[1]])[1]
     nl_estimates_file <- paste(RS_folder, "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy", sep = "/")
     mean_nl_estimates <- np$load(nl_estimates_file)
+    print(dim(mean_nl_estimates))
     range <- mean_nl_estimates[location_index,1]
     smooth <- mean_nl_estimates[location_index,2]
     indices <- return_missing_interior_indices(mask, boundary_mask, n)
-    indices1 <- sample(indices, size = 20)
-    indices2 <- sample(indices, size = 20)
+    indices1 <- sample(indices, size = 100)
+    indices2 <- sample(indices, size = 100)
     ref_image_name <- "temporary_ref_image.npy"
     mask_file_name <- "temporary_mask.npy"
     np$save(mask_file_name, mask)
     np$save(ref_image_name, log(maxima))
-    condsim_file_name <- "bivariate_lcs_nugget_1e5_500"
-    current_condsim_file_name <- paste(paste(paste("data/bivariate/full_mean/location_index", sep = "/"),
-                                                    as.character(location_index-1), sep = "_"), condsim_file_name,
+    condsim_file_name <- "bivariate_lcs_nugget_1e5_4000"
+    eval_folder <- strsplit(getwd(), "/lcs")[1]
+    location_folder <- paste(paste(eval_folder, "data/location_index", sep = "/"),
+                            as.character(location_index-1), sep = "_")
+    current_condsim_file_name <- paste(location_folder, condsim_file_name,
                                                     sep = "/")
     produce_bivariate_lcs_for_multiple_pixels(indices1, indices2, n, range, smooth, nugget, cov_mod, mask_file_name,
                                               ref_image_name, neighbors, nrep, current_condsim_file_name)
 }
 
-produce_full_mean_bivariate_lcs_per_location_index_with_variables(1848)
+produce_full_mean_bivariate_lcs_per_location_index_with_variables(3774)

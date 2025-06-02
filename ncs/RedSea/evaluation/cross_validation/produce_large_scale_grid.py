@@ -68,15 +68,18 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
         if((range_estimate < .5)):
             model_version = "model0"
             model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
         if(((range_estimate >= .5) & (range_estimate < 1.))):
             model_version = "model1"
             model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
+            print(model_name)
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model2"
             print(model_version)
             model_name = "model2_wo_l2_beta_min_max_01_20_01_10_smooth_1.5_2_range_1_1.5_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
         else:
             score_model = None
@@ -86,18 +89,21 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
             model_version = "model7"
             print(model_version)
             model_name = "model7_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.4_1.1_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
 
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model8"
             print(model_version)
             model_name = "model8_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_.9_1.6_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
 
         elif((range_estimate >= 1.5)):
             model_version = "model9"
             print(model_version)
             model_name = "model9_wo_l2_beta_min_max_01_20_01_10_smooth_.9_1.6_range_1.4_2._channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
         
         else:
@@ -108,17 +114,20 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
             model_version = "model12"
             print(model_version)
             model_name = "model12_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.4_1.1_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
 
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model13"
             print(model_version)
             model_name = "model13_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_.9_1.6_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
         
         elif((range_estimate >= 1.5)):
             model_version = "model13"
             model_name = "model14_wo_l2_beta_min_max_01_20_01_10_smooth_.4_1.1_range_1.4_2_channel_mask.pth"
+            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
         
         else:
@@ -474,7 +483,7 @@ def RS_CV_changing_masks_per_call(nl_estimates, year_index, large_cell_size, n, 
                         os.makedirs(location_folder)
 
                     ncs_images = ncs_images.detach().cpu().numpy()
-                    np.save((location_folder + "/ncs_images_year_" + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
+                    np.save((location_folder + "/debugged_ncs_images_year_" + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy"), ncs_images)
                     
 
 
@@ -871,5 +880,5 @@ def RS_changing_mask_with_variables_global_mean_dense(location_indices, year_ind
 
 
 location_indices = np.load("data/cell_size_0.3/NCS_CV_sampled_locations.npy")
-year_index = 29
-RS_changing_mask_with_variables_fixed_1_dense(location_indices, year_index)
+year_index = 0
+RS_changing_mask_with_variables_fixed_1_5_dense(location_indices, year_index)

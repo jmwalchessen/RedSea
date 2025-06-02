@@ -3,7 +3,6 @@ library("parallel")
 library("reticulate")
 library(SpatialExtremes)
 library(R.utils)
-library(Rlab)
 source("process_red_sea_data.R")
 
 produce_bernoulli_mask <- function(p, n)
@@ -241,6 +240,7 @@ return_missing_indices <- function(mask, n)
   return(indices)
 }
 
+#for year 0
 produce_full_mean_local_conditional_simulation_per_location_index_with_variables <- function(location_index)
 { 
     np <- import("numpy")
@@ -272,9 +272,11 @@ produce_full_mean_local_conditional_simulation_per_location_index_with_variables
     mask_file_name <- "temporary_mask.npy"
     np$save(mask_file_name, mask)
     np$save(ref_image_name, log(maxima))
-    condsim_file_name <- "univariate_lcs_nugget_1e1_500"
-    current_condsim_file_name <- paste(paste(paste("data/univariate/full_mean/location_index", sep = "/"),
-                                                    as.character(location_index-1), sep = "_"), condsim_file_name,
+    condsim_file_name <- "univariate_lcs_nugget_1e1_4000"
+    eval_folder <- strsplit(getwd(), "/lcs")[1]
+    location_folder <- paste(paste(eval_folder, "data/location_index", sep = "/"),
+                            as.character(location_index-1), sep = "_")
+    current_condsim_file_name <- paste(location_folder, condsim_file_name,
                                                     sep = "/")
     produce_local_conditional_simulation_for_multiple_pixels(indices, n, range, smooth, nugget, cov_mod, mask_file_name,
                                                                      ref_image_name, neighbors, nrep, current_condsim_file_name)
@@ -970,7 +972,9 @@ alpha <- 1.8
 mask_type <- "dense"
 p <- .1
 year_indices <- c(5,15,20,25)
-produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_indices)
+#produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables(alpha, mask_type, p, year_indices)
 #produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha(mask_type,p,year_indices)
 #produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_indices)
 #produce_global_mean_lcs_cv_study_with_changing_mask_and_variables(mask_type, p, year_indices)
+location_index <-  3774
+produce_full_mean_local_conditional_simulation_per_location_index_with_variables(location_index)
