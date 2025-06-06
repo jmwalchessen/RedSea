@@ -9,7 +9,7 @@ number_of_replicates <- as.numeric(args[3])
 seed <- as.numeric(args[4])
 n.size <- as.numeric(args[5])
 nn <- sqrt(n.size)
-x <- y <- seq(.1, 1.5, length = nn)
+x <- y <- seq(.1, 2., length = nn)
 coord <- expand.grid(x, y)
 number_of_replicates_per_call <- 1
 calls <- as.integer(number_of_replicates/number_of_replicates_per_call)

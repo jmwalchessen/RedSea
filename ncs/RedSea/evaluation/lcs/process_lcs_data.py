@@ -26,7 +26,8 @@ def extract_integer(filename):
 def concatenate_lcs_files(location_index, year_index, nrep, n):
 
     RS_NCS_folder = append_directory(3)
-    lcs_folder = ("data/univariate/full_mean/location_index_" + str(location_index))
+    eval_folder = append_directory(2)
+    lcs_folder = (eval_folder + "/data/location_index_" + str(location_index))
     center_longitudes = np.load((RS_NCS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((RS_NCS_folder + "/data/center_latitudes.npy"))
     all_boundary_masks = np.load((RS_NCS_folder + "/data/all_boundary_masks.npy"))
@@ -48,13 +49,19 @@ def concatenate_lcs_files(location_index, year_index, nrep, n):
     filenames = sorted(filenames, key = extract_integer)
     lcs_samples = np.zeros((nrep,0))
     lcs_mask = np.ones((n**2))
-    lcs_images = np.zeros((nrep,n**2))
-    lcs_images = np.tile(ref_image.reshape(1,n**2), reps = (nrep,1))
+    lcs_images = -5*np.ones((nrep,n**2))
+    lcs_images[:,mask.flatten() == 1] = (np.tile(ref_image.reshape(1,n**2), reps = (nrep,1)))[:,mask.flatten()==1]
     for i,f in enumerate(filenames):
+        print(f)
         missing_index = (extract_integer(f)-1)
+        print(missing_index)
         current_lcs_samples = np.load((lcs_folder + "/" + f))
+        print(current_lcs_samples.shape)
         if(current_lcs_samples.size == nrep):
+            print("enter")
             current_lcs_samples = np.log(current_lcs_samples)
+            print(current_lcs_samples[0:10])
+            print(np.mean(current_lcs_samples))
             lcs_samples = np.concatenate([lcs_samples, current_lcs_samples.reshape((nrep,1))],
                                           axis = 1)
             if(missing_index < len(missing_indices)):
@@ -126,3 +133,26 @@ def remove_files():
             
                 os.remove(location_folder + "/" + file_name)
 
+location_index = 2325
+year_index = 0
+nrep = 500
+n = 20
+lcs_images_and_mask = concatenate_lcs_files(location_index, year_index, nrep, n)
+eval_folder = append_directory(2)
+np.save((eval_folder + "/data/location_index_" + str(location_index) + "/univariate_lcs_images_4000_mean_nl_year_" + str(year_index) + ".npy"), lcs_images_and_mask[0])
+
+location_index = 578
+year_index = 0
+nrep = 500
+n = 20
+lcs_images_and_mask = concatenate_lcs_files(location_index, year_index, nrep, n)
+eval_folder = append_directory(2)
+np.save((eval_folder + "/data/location_index_" + str(location_index) + "/univariate_lcs_images_4000_mean_nl_year_" + str(year_index) + ".npy"), lcs_images_and_mask[0])
+
+location_index = 3773
+year_index = 0
+nrep = 500
+n = 20
+lcs_images_and_mask = concatenate_lcs_files(location_index, year_index, nrep, n)
+eval_folder = append_directory(2)
+np.save((eval_folder + "/data/location_index_" + str(location_index) + "/univariate_lcs_images_4000_mean_nl_year_" + str(year_index) + ".npy"), lcs_images_and_mask[0])

@@ -393,6 +393,7 @@ def produce_lcs_empirical_pit_distribution(large_cell_size, nl_type, year_index,
     fig, ax = plt.subplots(nrows = 1, ncols = 1)
     df = pd.DataFrame(empirical_values[:,1], columns = None)
     ax.hist(empirical_values[:,1], bins = 20, color = "purple")
+    ax.set_ylim(0,60)
     ax.legend(labels = ['LCS'])
     plt.savefig(figname)
 
@@ -412,6 +413,7 @@ def produce_empirical_pit_distribution(year_index, nl_type, large_cell_size, p, 
     fig, ax = plt.subplots(nrows = 1, ncols = 1)
     df = pd.DataFrame(empirical_values, columns = None)
     ax.hist(empirical_values[:,1], bins = 10, color = "orange")
+    ax.set_ylim(0,20)
     ax.legend(labels = ['NCS'])
     ax.set_title(("reps " + str(empirical_values.shape[0])))
     plt.savefig(figname)
@@ -513,13 +515,13 @@ def produce_ncs_empirical_pit_map(figname, large_cell_size, nl_type, year_index,
     plt.savefig((fig_folder + "/" + figname))
     plt.clf()
 
-nl_type = 'fixed'
+nl_type = 'mean'
 mask_number = None
-alpha = 1.
+alpha = None
 large_cell_size = .3
-mask_type = "sparse"
+mask_type = "dense"
 year_indices = [0,9,29,4,14,19,24]
-p = .01
+p = .1
 for year_index in year_indices:
     if alpha is None:
         lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"

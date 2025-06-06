@@ -73,6 +73,7 @@ lcs_per_pixel <- function(observed_spatial_grid, observations, k, key_location,
     print("id matrix")
     print(id_matrix)
     cond_data <- observations[id_matrix]
+    print(log(cond_data))
     cond_coord <- observed_spatial_grid[id_matrix,]
     output <- SpatialExtremes::condrmaxstab(nrep, coord = key_location,
               cond.coord = cond_coord,
@@ -83,6 +84,8 @@ lcs_per_pixel <- function(observed_spatial_grid, observations, k, key_location,
               smooth = smooth,
               burnin = 1000)
     condsim <- output$sim
+    print(log(condsim)[1:5])
+    return(condsim)
 }
 
 interruptor <- function(FUN,args, time.limit, ALTFUN){
@@ -121,6 +124,7 @@ produce_lcs_per_pixel_via_mask <- function(argsList)
     neighbors <- argsList$neighbors
     nrep <- argsList$nrep
     missing_index <- argsList$missing_index
+    print(missing_index)
 
     np <- import("numpy")
     s1 <- s2 <- seq(.1, 2., length.out = n)
@@ -276,9 +280,10 @@ produce_full_mean_local_conditional_simulation_per_location_index_with_variables
     eval_folder <- strsplit(getwd(), "/lcs")[1]
     location_folder <- paste(paste(eval_folder, "data/location_index", sep = "/"),
                             as.character(location_index-1), sep = "_")
+    print(location_folder)
     current_condsim_file_name <- paste(location_folder, condsim_file_name,
                                                     sep = "/")
-    produce_local_conditional_simulation_for_multiple_pixels(indices, n, range, smooth, nugget, cov_mod, mask_file_name,
+    produce_local_conditional_simulation_for_multiple_pixels(indices[240:length(indices)], n, range, smooth, nugget, cov_mod, mask_file_name,
                                                                      ref_image_name, neighbors, nrep, current_condsim_file_name)
 }
 
@@ -976,5 +981,5 @@ year_indices <- c(5,15,20,25)
 #produce_fixed_smooth_lcs_cv_study_with_changing_mask_and_variables_1_alpha(mask_type,p,year_indices)
 #produce_full_mean_lcs_cv_study_with_changing_mask_and_variables(p, mask_type, year_indices)
 #produce_global_mean_lcs_cv_study_with_changing_mask_and_variables(mask_type, p, year_indices)
-location_index <-  3774
+location_index <- 2326
 produce_full_mean_local_conditional_simulation_per_location_index_with_variables(location_index)

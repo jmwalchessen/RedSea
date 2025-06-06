@@ -357,10 +357,42 @@ def RS_NCS_data_generation_per_window(window_center):
                 RS_NCS_data_generation_per_location(current_location, reps_per_call, call, model_version, device, global_noise)
 
 
-irep = 0
-location_index = 578
+def local_to_global_NCS_single_replicate(year_index, nl_type):
+
+    RS_folder = append_directory(5)
+    nrep = 1
+    device = "cuda:0"
+    N = 1000
+    beta_min = .1
+    beta_max = 20
+    center_longitudes = np.load("data/center_longitudes.npy")
+    center_latitudes = np.load("data/center_latitudes.npy")
+
+    vpsde = load_score_model(beta_min = beta_min, beta_max = beta_max, N= N)
+    n = 20
+    padded_n = 24
+    mode = "eval"
+    residuals_type = "residuals2"
+    global_mask = np.load("data/global_mask_0.05.npy")
+    all_boundary_masks = np.load("data/all_boundary_masks.npy")
+    if(nl_type == "mean"):
+        nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy"))
+    elif(nl_type == "global_mean"):
+        nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy"))
+        nl_estimates = (np.mean(nl_estimates, axis = 0)).reshape((1,2))
+    global_noise = produce_multi_global_noise_across_timesteps(nrep)
+    number_of_locations = center_longitudes.shape[0]
+
+    for location_index in range(number_of_locations):
+
+        ncs_images = RS_ncs_per_location_and_year(location_index, nl_estimates, center_longitudes, center_latitudes, global_noise,
+                                global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
+                                all_boundary_masks)
+        
+        np.save(("evaluation/global/data/ncs_images_replicate_1_" + str(nl_type) + "_location_" + str(location_index) + "_year_" + str(year_index) + ".npy"),
+                ncs_images)
+
+
 year_index = 0
-nl_type = "mean"
-alpha = None
-nrep = 4000
-RS_ncs_per_location_and_year_without_global_noise_with_variables(nrep, irep, location_index, year_index, nl_type, alpha = None)
+nl_type = "global_mean"
+local_to_global_NCS_single_replicate(year_index, nl_type)

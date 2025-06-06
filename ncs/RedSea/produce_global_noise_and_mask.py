@@ -56,3 +56,7 @@ def produce_grid():
     grid_longs, grid_lats = np.meshgrid(grid_longitudes,grid_latitudes)
     np.save("data/grid_longitudes.npy", grid_longs)
     np.save("data/grid_latitudes.npy", grid_lats)
+
+
+nrep = 1
+produce_multi_global_noise_per_timestep(nrep)

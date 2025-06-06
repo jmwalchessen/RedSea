@@ -29,9 +29,9 @@ def visualize_brown_resnick(nrep, n, range_value, smooth, figname):
 
 
 nrep = 10
-n = 15
-range_value = 3.
-smooth = 1.
+n = 20
+range_value = .5
+smooth = 1.5
 figname = ("visualizations/true/log_br_range_" + str(range_value) +
            "_smooth_" + str(smooth) + "_n_" + str(n))
 visualize_brown_resnick(nrep, n, range_value, smooth, figname)
