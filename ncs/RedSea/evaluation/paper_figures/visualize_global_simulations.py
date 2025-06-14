@@ -71,21 +71,24 @@ def visualize_global_simulation(rep, year_index):
     plt.savefig("figures/global_simulation_" + str(rep) + "_year_" + str(year_index) + ".png")
 
 
-def visualize_partial_global_simulation(rep, year_index):
+def visualize_partial_global_simulation_2_sim(rep, year_index):
     RS_folder = append_directory(3)
     RS_main_folder = append_directory(5)
     one_longs = np.load((RS_folder + "/data/center_longitudes.npy"))
     one_lats = np.load((RS_folder + "/data/center_latitudes.npy"))
     global_sim_mask = collect_global_simulation(rep, year_index)
-    mask = global_sim_mask[0]
+    mask1 = global_sim_mask[0]
     global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
     full_field = np.load((RS_main_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_residuals2_maxima_one_tenth.npy"))
     full_field = np.log(full_field[:,year_index])
     print(full_field)
-    global_sim = global_sim_mask[1]
+    global_sim1 = global_sim_mask[1]
+    global_sim_mask1 = collect_global_simulation(rep, year_index)
+    global_sim2 = global_sim_mask1[1]
+    mask2 = global_sim_mask[0]
     proj = ccrs.PlateCarree() #let's set the map's projection
 
-    fig, ax = plt.subplots(ncols = 3, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20, 20))#now we need to create a figure with the pre-set projection and a size
+    fig, ax = plt.subplots(ncols = 4, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20,10))#now we need to create a figure with the pre-set projection and a size
     #let's limit the coordinates to have only the region of MODIS product
 
     #plt.contourf(lons, lats, data,
@@ -95,7 +98,6 @@ def visualize_partial_global_simulation(rep, year_index):
 
     gl1 = ax[0].gridlines(crs=proj, draw_labels=True,
                         linewidth=2, color='gray', alpha=0.5)
-
 
     #gl2 = ax[1].gridlines(crs=proj, draw_labels=True,
                         #linewidth=2, color='gray', alpha=0.5)
@@ -109,12 +111,16 @@ def visualize_partial_global_simulation(rep, year_index):
     ax[0].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
     gl1.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
     gl1.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
+    gl1.right_labels = False
+    gl1.top_labels = False
 
-    im = ax[0].scatter(one_longs, one_lats, c = global_sim, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=20,
+    im = ax[0].scatter(one_longs, one_lats, c = full_field, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=5,
             transform=proj, label='', alpha = global_mask)
     #im = ax.scatter(one_longs, one_lats, c = (1-mask), vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=20,
             #transform=proj, label='')
-
+    cbar = plt.colorbar(im, ax=ax[0], orientation='vertical', shrink=0.4)
+    cbar.ax.tick_params(labelsize=15)
+    ax[0].set_title("Partially Observed", size = 25)
     gl2 = ax[1].gridlines(crs=proj, draw_labels=True,
                         linewidth=2, color='gray', alpha=0.5)
 
@@ -127,9 +133,14 @@ def visualize_partial_global_simulation(rep, year_index):
     ax[1].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
     gl2.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
     gl2.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
-    im = ax[1].scatter(one_longs, one_lats, c = full_field, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=20,
+    im = ax[1].scatter(one_longs, one_lats, c = full_field, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=5,
             transform=proj, label='')
-    plt.savefig("figures/global_simulation_" + str(rep) + "_year_0.png")
+    cbar = plt.colorbar(im, ax=ax[1], orientation='vertical', shrink=0.4)
+    cbar.ax.tick_params(labelsize=15)
+    ax[1].set_title("Fully Observed", size = 25)
+    gl2.right_labels = False
+    gl2.left_labels = False
+    gl2.top_labels = False
 
 
     gl3 = ax[2].gridlines(crs=proj, draw_labels=True,
@@ -144,9 +155,38 @@ def visualize_partial_global_simulation(rep, year_index):
     ax[2].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
     gl3.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
     gl3.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
-    im = ax[2].scatter(one_longs, one_lats, c = global_sim, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=20,
-            transform=proj, label='', alpha = mask)
+    gl3.right_labels = False
+    gl3.left_labels = False
+    gl3.top_labels = False
+
+    im = ax[2].scatter(one_longs, one_lats, c = global_sim1, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=5,
+            transform=proj, label='', alpha = mask1)
+    cbar = plt.colorbar(im, ax=ax[2], orientation='vertical', shrink=0.4)
+    cbar.ax.tick_params(labelsize=15)
+    ax[2].set_title("Local-to-Global NCS", size = 25)
+
+    gl4 = ax[3].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+
+
+    ax[3].set_extent([30,45,10,33], crs=proj)
+    ax[3].add_feature(cartopy.feature.BORDERS)
+    ax[3].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[3].add_feature(cfeature.LAND)
+    ax[3].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[3].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl4.xlabel_style = {'size': 24, 'color': 'k', 'rotation':0}
+    gl4.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
+    gl4.left_labels = False
+    gl4.right_labels = False
+    gl4.top_labels = False
+    im = ax[3].scatter(one_longs, one_lats, c = global_sim2, vmin = -2, vmax = 6, cmap = "viridis", marker='s', s=5,
+            transform=proj, label='', alpha = mask2)
+    cbar = plt.colorbar(im, ax=ax[3], orientation='vertical', shrink=0.4)
+    cbar.ax.tick_params(labelsize=15)
+    fig.subplots_adjust(wspace=0.02)
+    ax[3].set_title("Local-to-Global NCS", size = 25)
     plt.savefig("figures/global_simulation_" + str(rep) + "_year_0.png")
 
 
-visualize_partial_global_simulation(1,0)
+visualize_partial_global_simulation_2_sim(1,0)
