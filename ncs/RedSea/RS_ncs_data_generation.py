@@ -43,13 +43,11 @@ def load_score_model_from_nl_estimate(nl_estimate, mode, device):
         if((range_estimate < .5)):
             model_version = "model0"
             model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
-            print(model_name)
             score_model = load_score_model(model_version, model_name, mode, device)
         if(((range_estimate >= .5) & (range_estimate < 1.))):
             model_version = "model1"
             model_name = "model1_beta_min_max_01_20_01_10_smooth_1.5_2_range_.5_1_channel_mask.pth"
             score_model = load_score_model(model_version, model_name, mode, device)
-            print(model_name)
         elif((range_estimate >= 1.) & (range_estimate < 1.5)):
             model_version = "model2"
             print(model_version)
@@ -182,25 +180,34 @@ def produce_ys_and_masks(location_index, center_longitudes, center_latitudes, ce
 def RS_ncs_per_location_and_year(location_index, nl_estimates, center_longitudes, center_latitudes, global_noise,
                   global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
                   all_boundary_masks):
-
-    nl_estimate = nl_estimates[location_index,:,]
+    print(nrep)
+    nl_estimate = nl_estimates[location_index,:]
     score_model = load_score_model_from_nl_estimate(nl_estimate, mode, device)
-    y_and_mask = produce_y_and_mask(location_index, center_longitudes,
-                                    center_latitudes, cell_size, n,
-                                    padded_n, residuals_type, global_mask,
-                                    year_index, device, all_boundary_masks)
-    y = y_and_mask[0]
-    mask = y_and_mask[1]
-    ncs_images = posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model,
-                                                                                device, mask,
-                                                                                y, padded_n, nrep,
-                                                                                nl_estimate[0], nl_estimate[1],
-                                                                                location_index, global_noise, cell_size,
-                                                                                center_longitudes, center_latitudes)
-    visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
-    visualize_mask(all_boundary_masks.reshape((n,n)), ("boundary_mask_" + str(location_index) + ".png"))
-    visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
-    return ncs_images
+    print(nl_estimate)
+    if((nl_estimate[1] >= 1.5) & (nl_estimate[0] < .5)):
+        model_version = "model0"
+        model_name = "model0_wo_l2_beta_min_max_01_20_01_10_smooth_1.4_2_range_.1_.6_channel_mask.pth"
+        print(model_name)
+        score_model = load_score_model(model_version, model_name, mode, device)
+    if score_model is None:
+        pass
+    else:
+        y_and_mask = produce_y_and_mask(location_index, center_longitudes,
+                                        center_latitudes, cell_size, n,
+                                        padded_n, residuals_type, global_mask,
+                                        year_index, device, all_boundary_masks)
+        y = y_and_mask[0]
+        mask = y_and_mask[1]
+        ncs_images = posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model,
+                                                                                    device, mask,
+                                                                                    y, padded_n, nrep,
+                                                                                    nl_estimate[0], nl_estimate[1],
+                                                                                    location_index, global_noise, cell_size,
+                                                                                    center_longitudes, center_latitudes)
+        visualize_mask(mask.detach().cpu().numpy().reshape((padded_n,padded_n)), ("mask_" + str(location_index) + ".png"))
+        visualize_mask(all_boundary_masks[location_index,:,:].reshape((n,n)), ("boundary_mask_" + str(location_index) + ".png"))
+        visualize_image(y.detach().cpu().numpy().reshape((padded_n,padded_n)), ("maxima_" + str(location_index) + ".png"))
+        return ncs_images
 
 
 def RS_ncs_per_location_and_year_without_global_noise(location_index, nl_estimates, center_longitudes, center_latitudes,
@@ -357,9 +364,9 @@ def RS_NCS_data_generation_per_window(window_center):
                 RS_NCS_data_generation_per_location(current_location, reps_per_call, call, model_version, device, global_noise)
 
 
-def local_to_global_NCS_single_replicate(year_index, nl_type):
+def local_to_global_NCS_single_replicate(year_index, nl_type, global_noise, index):
 
-    RS_folder = append_directory(5)
+    RS_folder = append_directory(3)
     nrep = 1
     device = "cuda:0"
     N = 1000
@@ -368,31 +375,41 @@ def local_to_global_NCS_single_replicate(year_index, nl_type):
     center_longitudes = np.load("data/center_longitudes.npy")
     center_latitudes = np.load("data/center_latitudes.npy")
 
-    vpsde = load_score_model(beta_min = beta_min, beta_max = beta_max, N= N)
+    vpsde = load_sde(beta_min = beta_min, beta_max = beta_max, N= N)
     n = 20
     padded_n = 24
     mode = "eval"
+    cell_size = .1
     residuals_type = "residuals2"
     global_mask = np.load("data/global_mask_0.05.npy")
     all_boundary_masks = np.load("data/all_boundary_masks.npy")
     if(nl_type == "mean"):
-        nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy"))
+        nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_multiple_nl_parameter_estimates.npy"))
+        nl_estiamtes = np.mean(nl_estimates)
     elif(nl_type == "global_mean"):
         nl_estimates = np.load((RS_folder + "/masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy"))
-        nl_estimates = (np.mean(nl_estimates, axis = 0)).reshape((1,2))
-    global_noise = produce_multi_global_noise_across_timesteps(nrep)
+        nl_estimates = (np.mean(nl_estimates, axis = (0,1))).reshape((1,2))
     number_of_locations = center_longitudes.shape[0]
 
-    for location_index in range(number_of_locations):
+    for location_index in range(2500,2750):
+
 
         ncs_images = RS_ncs_per_location_and_year(location_index, nl_estimates, center_longitudes, center_latitudes, global_noise,
                                 global_mask, year_index, vpsde, device, cell_size, mode, n, padded_n, residuals_type, nrep,
                                 all_boundary_masks)
         
-        np.save(("evaluation/global/data/ncs_images_replicate_1_" + str(nl_type) + "_location_" + str(location_index) + "_year_" + str(year_index) + ".npy"),
-                ncs_images)
+        np.save(("evaluation/global/data/ncs_images_replicate_1_" + str(nl_type) + "_location_" + str(location_index) + "_year_" + str(year_index) + "_index_" + str(index) + ".npy"),
+                ncs_images.detach().cpu().numpy())
 
 
 year_index = 0
-nl_type = "global_mean"
-local_to_global_NCS_single_replicate(year_index, nl_type)
+nrep = 1
+#global_noise = np.load("data/global_noise_4_0.npy")
+nl_type = "mean"
+nrep = 1
+#local_to_global_NCS_single_replicate(year_index, nl_type)
+global_noise = np.load("data/global_noise_4.npy")
+#global_noise = produce_multi_global_noise_across_timesteps(1)
+#np.save("data/global_noise_4.npy", global_noise)
+index = 4
+local_to_global_NCS_single_replicate(year_index, nl_type, global_noise, index)

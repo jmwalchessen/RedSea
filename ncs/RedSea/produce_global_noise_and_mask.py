@@ -7,13 +7,15 @@ def produce_multi_global_noise_per_timestep(nrep):
     cell_size = .1
     center_longitudes = np.load("data/center_longitudes.npy")
     center_latitudes = np.load('data/center_latitudes.npy')
-    max_long = np.max(center_longitudes)
-    max_lat = np.max(center_latitudes)
-    min_long = np.min(center_longitudes)
-    min_lat = np.min(center_latitudes)
+    max_long = np.max(center_longitudes)+1.5
+    max_lat = np.max(center_latitudes)+1.5
+    min_long = np.min(center_longitudes)-1.5
+    min_lat = np.min(center_latitudes)-1.5
     grid_longitudes = np.arange(min_long, max_long, step = cell_size)
     nlong = grid_longitudes.shape[0]
     grid_latitudes = np.arange(min_lat, max_lat, step = cell_size)
+    #np.save("data/grid_longitudes.npy", grid_longitudes)
+    #np.save("data/grid_latitudes.npy", grid_latitudes)
     nlat = grid_latitudes.shape[0]
     global_noise = np.random.normal(loc = 0, scale = 1,
                                     size = nrep*nlong*nlat)
@@ -23,7 +25,7 @@ def produce_multi_global_noise_per_timestep(nrep):
 
 
 def produce_multi_global_noise_across_timesteps(nrep):
-
+    print(type(np.load("data/grid_longitudes.npy")))
     nlong = (np.load("data/grid_longitudes.npy")).shape[1]
     nlat = (np.load("data/grid_longitudes.npy")).shape[0]
     N = 1000
@@ -45,18 +47,15 @@ def produce_grid():
     cell_size = .1
     center_longitudes = np.load("data/center_longitudes.npy")
     center_latitudes = np.load('data/center_latitudes.npy')
-    max_long = np.max(center_longitudes)
-    max_lat = np.max(center_latitudes)
-    min_long = np.min(center_longitudes)
-    min_lat = np.min(center_latitudes)
+    max_long = np.max(center_longitudes)+1.5
+    max_lat = np.max(center_latitudes)+1.5
+    min_long = np.min(center_longitudes)-1.5
+    min_lat = np.min(center_latitudes)-1.5
     grid_longitudes = np.arange(min_long, max_long, step = cell_size)
     nlong = grid_longitudes.shape[0]
     grid_latitudes = np.arange(min_lat, max_lat, step = cell_size)
     nlat = grid_latitudes.shape[0]
-    grid_longs, grid_lats = np.meshgrid(grid_longitudes,grid_latitudes)
-    np.save("data/grid_longitudes.npy", grid_longs)
-    np.save("data/grid_latitudes.npy", grid_lats)
+    grid_longlat = np.meshgrid(grid_longitudes,grid_latitudes)
+    np.save("data/grid_longitudes.npy", grid_longlat[0])
+    np.save("data/grid_latitudes.npy", grid_longlat[1])
 
-
-nrep = 1
-produce_multi_global_noise_per_timestep(nrep)

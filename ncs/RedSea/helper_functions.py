@@ -20,7 +20,6 @@ def visualize_mask(mask, figname):
     plt.savefig(figname)
 
 def return_index(long, lat, grid_longitudes, grid_latitudes):
-
     index = np.argwhere((np.abs(grid_latitudes - lat) < .01) & (np.abs(grid_longitudes - long) < .01))
     return index
 
@@ -30,7 +29,7 @@ def apply_global_noise(window_matrix, global_noise, grid_longitudes, grid_latitu
     noise = np.zeros((nrep,1,n,n))
     for i in range(n):
         for j in range(n):
-            index = return_index(window_matrix[i,j,0], window_matrix[i,j,1],grid_longitudes,grid_latitudes)
+            index = return_index(window_matrix[i,j,1], window_matrix[i,j,0],grid_longitudes,grid_latitudes)
             noise[:,0,i,j] = global_noise[:,t,index[0,0],index[0,1]]    
 
     noise = (th.from_numpy(noise)).float()
@@ -57,7 +56,6 @@ def load_score_model(model_version, model_name, mode, device):
 
 def load_sde(beta_min, beta_max, N):
     ncs_folder = ((append_directory(2)).split("/RedSea/evaluation"))[0]
-    print(ncs_folder)
     sys.path.append(ncs_folder)
     import sde_lib
     sdevp = sde_lib.VPSDE(beta_min=beta_min, beta_max=beta_max, N=N)
@@ -180,9 +178,13 @@ def posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score
                                                    location_index, global_noise, cell_size,
                                                    center_longitudes, center_latitudes):
 
+    #RS_folder = append_directory(3)
+    grid_longitudes = np.load(("data/grid_longitudes.npy"))
+    grid_latitudes = np.load(("data/grid_latitudes.npy"))
     unmasked_xT = th.randn((num_samples, 1, n, n)).to(device)
     masked_xT = th.mul((1-mask), unmasked_xT) + th.mul(mask, y)
     masked_xt = masked_xT
+
     for t in range((vpsde.N-1), 0, -1):
         masked_xt = sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score_model, device,
                                                                           masked_xt, mask, y, t,
@@ -190,7 +192,9 @@ def posterior_sample_with_p_mean_variance_via_mask_and_global_noise(vpsde, score
                                                                           smooth_value, location_index,
                                                                           global_noise, cell_size, n,
                                                                           center_longitudes,
-                                                                          center_latitudes)
+                                                                          center_latitudes,
+                                                                          grid_longitudes,
+                                                                          grid_latitudes)
 
     return masked_xt
 
