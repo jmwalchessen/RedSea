@@ -404,7 +404,7 @@ def local_to_global_NCS_single_replicate(year_index, nl_type, global_noise, inde
         
 nrep = 4000
 irep = 0
-location_index = 1281
+location_index = 2542
 year_index = 0
 nl_type = "mean"
 RS_ncs_per_location_and_year_without_global_noise_with_variables(nrep, irep, location_index, year_index, nl_type, alpha = None)
