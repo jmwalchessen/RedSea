@@ -43,7 +43,6 @@ def is_exceedance(location_index, global_mask, center_longitudes, center_latitud
     
 
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
-    apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
     maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes,
                                                                                      center_latitudes, cell_size, n,
                                                                                      residuals_type)
@@ -56,6 +55,62 @@ def is_exceedance(location_index, global_mask, center_longitudes, center_latitud
         return True
     else:
         return False
+
+    
+def exceedance_partial_regions_multipe_locations_with_variables(exceedance_level, year_index):
+
+    residuals_type = "residuals2"
+    global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    n = 20
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    location_indices = np.zeros((0))
+    nloc = 4379
+    cell_size = .1
+    for location_index in range(nloc):
+        exceedance_indicator = is_exceedance(location_index, global_mask, center_longitudes, center_latitudes, residuals_type,
+                  cell_size, n, all_boundary_masks, year_index, exceedance_level)
+        if exceedance_indicator is True:
+            location_indices = np.concatenate([location_indices, np.array([location_index])])
+
+    return location_indices
+
+def visualize_partially_observed_exceedance_fields(location_index, center_longitudes, center_latitudes,
+                                                   n, residuals_type, global_mask, all_boundary_masks):
+
+    cell_size = .1
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_index, center_longitudes,
+                                                                                     center_latitudes, cell_size, n,
+                                                                                     residuals_type)
+    maxima = (maxima_and_mask[0])[:,:,year_index]
+
+    mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+
+    partially_obs_field = np.multiply(np.log(maxima), mask)
+    print("a")
+    fig, ax = plt.subplots()
+    ax.imshow(partially_obs_field, vmin = -2., vmax = 6.)
+    plt.savefig("visualizations/partial_fields/location_" + str(location_index) + "_year_" + str(year_index) + ".png")
+    plt.clf()
+
+
+def visualize_partially_observed_exceedance_fields_with_variables(exceedance_level, year_index):
+
+    location_indices = exceedance_partial_regions_multipe_locations_with_variables(exceedance_level, year_index)
+    residuals_type = "residuals2"
+    global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    n = 20
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+ 
+    for location_index in location_indices:
+        print(location_index)
+        visualize_partially_observed_exceedance_fields(int(location_index), center_longitudes, center_latitudes,
+                                                   n, residuals_type, global_mask, all_boundary_masks)
+    
     
 
 def return_exceedance_regions_per_location(location_index, global_mask, center_longitudes, center_latitudes, residuals_type,
@@ -176,8 +231,11 @@ def produce_exceedance_regions_with_variables(exceedance_level):
     return ncs_exceedance_regions
 
 
-
-
-
 exceedance_level = 5.
-produce_conditional_exceedance_region_area_distributions(exceedance_level)
+year_index = 0
+visualize_partially_observed_exceedance_fields_with_variables(exceedance_level, year_index)
+
+
+#produce exceedance regions from scratch
+
+#2150, 1680, 2394

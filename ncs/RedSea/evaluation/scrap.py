@@ -1,6 +1,7 @@
 import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
+import scipy
 
 # Generate light-tailed data (e.g., a truncated distribution)
 data = np.clip(np.random.beta(1,3, 1000), 0, 1)  # Light-tailed compared to Uniform
@@ -25,5 +26,7 @@ plt.title('Q-Q Plot: Light-Tailed Data vs Uniform[0,1]')
 plt.legend()
 plt.grid(True)
 plt.show()"""
-plt.hist(data)
-plt.show()
+#plt.hist(data)
+#plt.show()
+
+stats.kstest(x, stats.norm.cdf)

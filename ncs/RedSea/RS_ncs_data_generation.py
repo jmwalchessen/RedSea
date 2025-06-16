@@ -400,16 +400,13 @@ def local_to_global_NCS_single_replicate(year_index, nl_type, global_noise, inde
         
         np.save(("evaluation/global/data/ncs_images_replicate_1_" + str(nl_type) + "_location_" + str(location_index) + "_year_" + str(year_index) + "_index_" + str(index) + ".npy"),
                 ncs_images.detach().cpu().numpy())
-
-
+    
+        
+nrep = 4000
+irep = 0
+location_index = 1680
 year_index = 0
-nrep = 1
-#global_noise = np.load("data/global_noise_4_0.npy")
 nl_type = "mean"
-nrep = 1
-#local_to_global_NCS_single_replicate(year_index, nl_type)
-global_noise = np.load("data/global_noise_4.npy")
-#global_noise = produce_multi_global_noise_across_timesteps(1)
-#np.save("data/global_noise_4.npy", global_noise)
-index = 4
-local_to_global_NCS_single_replicate(year_index, nl_type, global_noise, index)
+RS_ncs_per_location_and_year_without_global_noise_with_variables(nrep, irep, location_index, year_index, nl_type, alpha = None)
+
+
