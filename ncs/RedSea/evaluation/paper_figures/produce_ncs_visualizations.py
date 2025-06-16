@@ -50,7 +50,7 @@ def visualize_red_sea(location_indices):
     gl1.ylabel_style = {'size': 24, 'color': 'k', 'rotation':0}
 
 
-    plt.savefig("locations_map.png")
+    plt.savefig("locations_map_exceedance_regions.png")
 
 
 def visualize_observed_and_diffusion():
@@ -130,5 +130,8 @@ def visualize_observed_and_diffusion():
 
 
 #1782
-location_indices = [578,2325,3773]
-visualize_observed_and_diffusion()
+#location_indices = [578,2325,3773]
+#visualize_observed_and_diffusion()
+
+location_indices = [1680,1281,2670]
+visualize_red_sea(location_indices)

@@ -178,6 +178,69 @@ def visualize_exceedance_region(maxima, mask, boundary_mask, ncs_ex_regions, ncs
     plt.savefig(figname)
     plt.clf()
 
+
+def compute_exceedance_area(ncs_images, exceedance_level, nrep, n):
+
+    exceedance_areas = (1/n**2)*np.sum(ncs_images.reshape((nrep,n**2)) > exceedance_level, axis = 1)
+    return exceedance_areas
+    
+
+
+def visualize_exceedance_region_and_area(location_indices, year_index):
+
+
+    reference_visualizations = np.zeros((3,n,n))
+    boundary_masks = np.zeros((3,n,n))
+    masks = np.zeros((3,n,n))
+    exceedance_regions = np.zeros((0,n**2))
+    for i in range(0, 3):
+        location_folder = (eval_folder + "/data/location_index_" + str(location_indices[i]))
+        ref_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_indices[i], center_longitudes, center_latitudes,
+                                                                   cell_size, n, residuals_type)
+        window_matrix = return_window_matrix(location_indices[i], center_longitudes, center_latitudes, cell_size, n)
+        diffusion_images = np.load((location_folder + "/ncs_year_" + str(year_index) + 
+                                    "_model2_mean_nl_no_global_noise_4000_0.npy"))
+        mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+        exceedance_regions[i,:] = compute_exceedance_area(ncs_images, exceedance_level, nrep, n)
+
+    fig = plt.figure(figsize=(10,10))
+    grid = ImageGrid(fig, 111,  # similar to subplot(111)
+                 nrows_ncols=(3, 3),  # creates 2x2 grid of Axes
+                 axes_pad=0.1,  # pad between Axes in inch.
+                 cbar_mode="single"
+                 )
+    
+    for i, ax in enumerate(grid):
+
+        if(i < 3):
+            im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (masks[(i % 3),:,:].astype(float)))
+            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+            ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
+            if(i == 0):
+                ax.set_title("South", fontsize = 20)
+            elif(i == 1):
+                ax.set_title("Central", fontsize = 20)
+            else:
+                ax.set_title("North", fontsize = 20)
+        elif(i < 6):
+            im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (boundary_masks[(i % 3),:,:].astype(float)))
+            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+            ax.set_yticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20)
+        else:
+            sns.kdeplot(exceedance_areas[(i%3),:], palette = ["orange"], ax = ax)
+
+    #fig.text(x = .4, y = .95, s = "Percentage U-Net", fontsize = 25)
+    cbar = ax.cax.colorbar(im)
+    cbar.ax.tick_params(labelsize=20)
+    plt.tight_layout()
+    plt.savefig(("figures/ncs_visualizations_mean_nl_longitudes_" + 
+                str(center_longitudes[location_indices[0]]) + "_" + str(center_longitudes[location_indices[1]])
+                +"_" + str(center_longitudes[location_indices[2]]) + "_latitudes_" + str(center_latitudes[location_indices[0]])
+                 + "_" + str(center_latitudes[location_indices[1]]) +"_" + str(center_latitudes[location_indices[2]]) + "_year_"
+                 + str(year_index) + ".png"))
+
 def produce_exceedance_regions_with_variables(exceedance_level):
 
 
@@ -231,11 +294,11 @@ def produce_exceedance_regions_with_variables(exceedance_level):
     return ncs_exceedance_regions
 
 
-exceedance_level = 5.
+exceedance_level = 4.
 year_index = 0
-visualize_partially_observed_exceedance_fields_with_variables(exceedance_level, year_index)
-
+location_indices = [2670,1281,1680]
+visualize_exceedance_region_and_area(location_indices, year_index)
 
 #produce exceedance regions from scratch
 
-#2150, 1680, 2394
+#1680 exceedance 5, 1281 exceedance 4, 2670 exceedance 3
