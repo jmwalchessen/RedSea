@@ -51,7 +51,7 @@ def visualize_location_image_and_calibrated_vs_uncalibrated_nl_field(location_in
     ax2.set_xticks(ticks = [0,4,9,14,19], labels = [0.,.5,1.,1.5,2.], fontsize = 15)
     ax2.set_yticks(ticks = [0,4,9,14,19], labels = [2.,1.5,1.,.5,0.], fontsize = 15)
     nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_surfaces_location_" + str(location_index) + ".npy")
-    calibrated_nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_surfaces_location_" + str(location_index) + ".npy")
+    calibrated_nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_calibrated_nl_surfaces_location_" + str(location_index) + ".npy")
     ax3 = fig.add_subplot(1, 4, 3)
     Z = np.log(nl_surfaces[year_index,:,:])
     Z[np.isinf(Z)] = np.min(Z[Z != -1*np.inf])
@@ -350,7 +350,7 @@ def visualize_location_image_and_fixed_nl_field(location_index, year_index, imag
 
 
     nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_surfaces_location_" + str(location_index) + ".npy")
-    calibrated_nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_surfaces_location_" + str(location_index) + ".npy")
+    calibrated_nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_calibrated_nl_surfaces_location_" + str(location_index) + ".npy")
     fixed_1_nl_ranges = np.load("data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.0.npy")
     fixed_1_5_nl_ranges = np.load("data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.5.npy")
     fixed_1_8_nl_ranges = np.load("data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_1.8.npy")
@@ -588,7 +588,7 @@ def visualize_location_image_and_fixed_nl_field_with_variables():
     n = 20
     range_extent = 2.
     range_number = 40
-    year_index = 10
+    year_index = 0
     visualize_location_image_and_fixed_nl_field(ind, year_index, image, mask, n, range_extent, range_number,
                                           center_longitudes, center_latitudes)
     
@@ -604,6 +604,5 @@ def visualize_location_image_with_variables(location_index, year_index):
     visualize_location_image(location_index, year_index, image, n,
                                           center_longitudes, center_latitudes)
 
-#visualize_location_image_and_fixed_nl_field_with_variables()
-#visualize_location_and_calibrated_vs_not_with_variables(1000)
-visualize_location_image_with_variables(1500,0)
+visualize_location_image_and_fixed_nl_field_with_variables()
+#visualize_location_and_calibrated_vs_not_with_variables(2500)
