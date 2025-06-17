@@ -605,5 +605,5 @@ def visualize_location_image_with_variables(location_index, year_index):
                                           center_longitudes, center_latitudes)
 
 #visualize_location_image_and_fixed_nl_field_with_variables()
-visualize_location_and_calibrated_vs_not_with_variables(1000)
-#visualize_location_image_with_variables(1500,0)
+#visualize_location_and_calibrated_vs_not_with_variables(1000)
+visualize_location_image_with_variables(1500,0)
