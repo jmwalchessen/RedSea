@@ -10,6 +10,7 @@ masked_nl_folder = append_directory(5) + "/masked_neural_likelihood"
 from process_red_sea_data import *
 from collect_ncs_images import *
 import seaborn as sns
+from mpl_toolkits.axes_grid1 import ImageGrid
 
 def collect_location_indices():
 
@@ -169,7 +170,6 @@ def visualize_exceedance_region(maxima, mask, boundary_mask, ncs_ex_regions, ncs
     ax[1].imshow(np.log(maxima[:,:,year_index]), vmin = -2, vmax = 6, alpha = mask)
     ax[2].imshow(ncs_ex_image.reshape((n,n)))
     ax[3].imshow(true_ex_image.reshape((n,n)))
-    print("a")
     ncs_df = pd.DataFrame(ncs_exceedance_areas, columns = None)
     true_df = pd.DataFrame(true_exceedance_areas, columns = None)
     sns.kdeplot(ncs_df, palette = ["orange"], ax = ax[4])
@@ -181,65 +181,95 @@ def visualize_exceedance_region(maxima, mask, boundary_mask, ncs_ex_regions, ncs
 
 def compute_exceedance_area(ncs_images, exceedance_level, nrep, n):
 
-    exceedance_areas = (1/n**2)*np.sum(ncs_images.reshape((nrep,n**2)) > exceedance_level, axis = 1)
+    exceedance_areas = np.sum(ncs_images.reshape((nrep,n**2)) > exceedance_level, axis = 1)
+    print(exceedance_areas.shape)
     return exceedance_areas
     
 
 
 def visualize_exceedance_region_and_area(location_indices, year_index):
 
-
+    n = 20
+    nrep = 4000
     reference_visualizations = np.zeros((3,n,n))
     boundary_masks = np.zeros((3,n,n))
     masks = np.zeros((3,n,n))
-    exceedance_regions = np.zeros((0,n**2))
+    exceedance_regions = np.zeros((3,nrep))
+
+    residuals_type = "residuals2"
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
+    nrep = 4000
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    cell_size = .1
+    exceedance_levels = [3.,4.,5.]
+
     for i in range(0, 3):
         location_folder = (eval_folder + "/data/location_index_" + str(location_indices[i]))
         ref_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_indices[i], center_longitudes, center_latitudes,
                                                                    cell_size, n, residuals_type)
         window_matrix = return_window_matrix(location_indices[i], center_longitudes, center_latitudes, cell_size, n)
-        diffusion_images = np.load((location_folder + "/ncs_year_" + str(year_index) + 
+        ncs_images = np.load((location_folder + "/ncs_year_" + str(year_index) + 
                                     "_model2_mean_nl_no_global_noise_4000_0.npy"))
         mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
-        exceedance_regions[i,:] = compute_exceedance_area(ncs_images, exceedance_level, nrep, n)
+        masks[i,:,:] = mask
+        boundary_masks[i,:,:] = ref_and_mask[1]
+        reference_visualizations[i,:,:] = (ref_and_mask[0])[:,:,year_index]
+        exceedance_regions[i,:] = compute_exceedance_area(ncs_images, exceedance_levels[i], nrep, n)
+        print(exceedance_regions[i,:])
 
-    fig = plt.figure(figsize=(10,10))
-    grid = ImageGrid(fig, 111,  # similar to subplot(111)
-                 nrows_ncols=(3, 3),  # creates 2x2 grid of Axes
-                 axes_pad=0.1,  # pad between Axes in inch.
-                 cbar_mode="single"
-                 )
+    fig, axs = plt.subplots(ncols = 3, nrows = 3, figsize = (10,10))
+    #fig = plt.figure(figsize=(10,10))
+    #grid = ImageGrid(fig, 111,  # similar to subplot(111)
+                 #nrows_ncols=(3, 3),  # creates 2x2 grid of Axes
+                 #axes_pad=0.1,  # pad between Axes in inch.
+                 #cbar_mode=None
+                 #)
     
-    for i, ax in enumerate(grid):
+    for i in range(9):
 
         if(i < 3):
-            im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+            im = axs[int(i/3),int(i%3)].imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
                            alpha = (masks[(i % 3),:,:].astype(float)))
-            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
-            ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
+            axs[int(i/3),int(i%3)].set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
             if(i == 0):
-                ax.set_title("South", fontsize = 20)
+                axs[int(i/3),int(i%3)].set_title("Exceedance Level 3", fontsize = 20)
+                axs[int(i/3),int(i%3)].set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
             elif(i == 1):
-                ax.set_title("Central", fontsize = 20)
+                axs[int(i/3),int(i%3)].set_yticks([])
+                axs[int(i/3),int(i%3)].set_title("Exceedance Level 4", fontsize = 20)
             else:
-                ax.set_title("North", fontsize = 20)
+                axs[int(i/3),int(i%3)].set_yticks([])
+                axs[int(i/3),int(i%3)].set_title("Exceendance Level 5", fontsize = 20)
         elif(i < 6):
-            im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+            im = axs[int(i/3),int(i%3)].imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
                            alpha = (boundary_masks[(i % 3),:,:].astype(float)))
-            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
-            ax.set_yticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20)
+            if(i == 3):
+                axs[int(i/3),int(i%3)].set_yticks(ticks = [0,4, 9, 14,19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
+            else:
+                axs[int(i/3),int(i%3)].set_yticks([])
+            axs[int(i/3),int(i%3)].set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
         else:
-            sns.kdeplot(exceedance_areas[(i%3),:], palette = ["orange"], ax = ax)
-
+            print((exceedance_regions[0,:]))
+            sns.kdeplot(exceedance_regions[(i%3),:], palette = ["orange"], color = "orange", ax = axs[int(i/3),int(i%3)],
+                        bw_adjust = 1.25)
+            axs[int(i/3),int(i%3)].set_xlim(0,30)
+            axs[int(i/3),int(i%3)].set_ylim(0.,.16)
+            axs[int(i/3),int(i%3)].set_ylabel("")
+            if(i ==6):
+                axs[int(i/3),int(i%3)].set_yticks(ticks = [0.,.05,.1,.15], labels = np.array([0.,.05,.1,.15]), fontsize = 20)
+            else:
+                axs[int(i/3),int(i%3)].set_yticks([])
+            axs[int(i/3),int(i%3)].set_xticks(ticks = [0,10,20,30], labels = np.array([0,10,20,30]), fontsize = 20)
     #fig.text(x = .4, y = .95, s = "Percentage U-Net", fontsize = 25)
-    cbar = ax.cax.colorbar(im)
-    cbar.ax.tick_params(labelsize=20)
-    plt.tight_layout()
-    plt.savefig(("figures/ncs_visualizations_mean_nl_longitudes_" + 
-                str(center_longitudes[location_indices[0]]) + "_" + str(center_longitudes[location_indices[1]])
-                +"_" + str(center_longitudes[location_indices[2]]) + "_latitudes_" + str(center_latitudes[location_indices[0]])
-                 + "_" + str(center_latitudes[location_indices[1]]) +"_" + str(center_latitudes[location_indices[2]]) + "_year_"
+    #cbar = ax.cax.colorbar(im)
+    #cbar.ax.tick_params(labelsize=20)
+    plt.tight_layout(pad = .3)
+    plt.savefig((eval_folder + "/paper_figures/figures/exceedance_area_year_"
                  + str(year_index) + ".png"))
+    
+
 
 def produce_exceedance_regions_with_variables(exceedance_level):
 
@@ -296,7 +326,7 @@ def produce_exceedance_regions_with_variables(exceedance_level):
 
 exceedance_level = 4.
 year_index = 0
-location_indices = [2670,1281,1680]
+location_indices = [2542,1281,1680]
 visualize_exceedance_region_and_area(location_indices, year_index)
 
 #produce exceedance regions from scratch

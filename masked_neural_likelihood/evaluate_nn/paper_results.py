@@ -108,6 +108,53 @@ def visualize_location_image_and_calibrated_vs_uncalibrated_nl_field(location_in
     plt.clf()
 
 
+def visualize_location_image(location_index, year_index, image, n,
+                                          center_longitudes, center_latitudes):
+
+    image = image.reshape((n,n))
+    fig= plt.figure(figsize = (10,5))
+    #grid = ImageGrid(fig, 111,  # similar to subplot(111)
+                 #nrows_ncols=(2, 4),  # creates 2x2 grid of Axes
+                 #axes_pad=0.1,  # pad between Axes in inch.
+                 #cbar_mode=None
+                 #)
+    proj = ccrs.PlateCarree()
+    ax1 = fig.add_subplot(1,2,1,projection = proj)
+    ax1.set_extent([30,45,10,33], crs=proj)
+    ax1.add_feature(cartopy.feature.BORDERS)
+    ax1.add_feature(cfeature.LAKES,  alpha=0.5)
+    ax1.add_feature(cfeature.LAND)
+    ax1.add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax1.add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax1.gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    gl1.right_labels = False
+    gl1.top_labels = False
+    ax1.scatter(center_longitudes[location_index], center_latitudes[location_index],
+                color = "red", marker = "*", s = 100)
+    #gl1 = ax1.gridlines(crs=proj, draw_labels=True,
+                        #linewidth=2, color='gray', alpha=0.5)
+
+    ax2 = fig.add_subplot(1, 2, 2)
+    ax2.imshow(np.log(image),vmin = -2, vmax = 6)
+    ax2.set_xticks(ticks = [0,4,9,14,19], labels = [0.,.5,1.,1.5,2.], fontsize = 15)
+    ax2.set_yticks(ticks = [0,4,9,14,19], labels = [2.,1.5,1.,.5,0.], fontsize = 15)
+
+    #fig.text(0.71, 0.47, "range", va='center', rotation='vertical', fontsize=15)
+    #fig.text(0.51, 0.47, "range", va='center', rotation='vertical', fontsize=15)
+    #fig.text(0.59, 0.06, "smooth", va='center', fontsize=15)
+    #fig.text(0.79, 0.06, "smooth", va='center', fontsize=15)
+    #fig.text(0.74, 0.92, "Neural (Calibrated)", va='center', fontsize=15)
+    #fig.text(0.53, 0.92, "Neural (Uncalibrated)", va='center', fontsize=15)
+    fig.subplots_adjust(wspace=0.25)
+
+    #plt.tight_layout()
+    plt.savefig("paper_figures/mask_map" + str(location_index) +
+    "_longitude_" + str(center_longitudes[location_index]) + "_latitude_" + str(center_latitudes[location_index])
+    + "_year_" + str(year_index) + ".png")
+    plt.clf()
+
+
 def visualize_range_and_smooth_across_years():
 
     nloc = 4379
@@ -544,6 +591,19 @@ def visualize_location_image_and_fixed_nl_field_with_variables():
     year_index = 10
     visualize_location_image_and_fixed_nl_field(ind, year_index, image, mask, n, range_extent, range_number,
                                           center_longitudes, center_latitudes)
+    
 
-visualize_location_image_and_fixed_nl_field_with_variables()
+def visualize_location_image_with_variables(location_index, year_index):
+    
+    n = 20
+    ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
+    center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
+    images = np.load((ncs_RS_folder + "/data/frechet_transformed_year_0_maxima_all_locations.npy"))
+    image = images[:,:,location_index]
+    visualize_location_image(location_index, year_index, image, n,
+                                          center_longitudes, center_latitudes)
+
+#visualize_location_image_and_fixed_nl_field_with_variables()
 visualize_location_and_calibrated_vs_not_with_variables(1000)
+#visualize_location_image_with_variables(1500,0)
