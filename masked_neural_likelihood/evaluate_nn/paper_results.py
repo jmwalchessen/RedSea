@@ -178,12 +178,30 @@ def visualize_red_sea_annual_maxima(year_index, image, n,
     gl1.right_labels = False
     gl1.top_labels = False
     ax1.scatter(center_longitudes, center_latitudes,
-                c = np.log(image))
+                c = np.log(image), s = 1, vmin = -2, vmax = 6)
     #gl1 = ax1.gridlines(crs=proj, draw_labels=True,
                         #linewidth=2, color='gray', alpha=0.5)
 
     #plt.tight_layout()
     plt.savefig("paper_figures/red_sea_annual_maxima_year_" + str(year_index) + ".png")
+    plt.clf()
+
+
+
+def visualize_full_annual_maxima(year_index, image):
+
+    #image = image.reshape((n,n))
+    fig, ax = plt.subplots(figsize = (10,10))
+    ax.imshow(np.log(image), vmin = -2, vmax = 6)
+    plt.savefig("paper_figures/fully_observed_annual_maxima_year_" + str(year_index) + ".png")
+    plt.clf()
+
+def visualize_partial_annual_maxima(year_index, image, mask):
+
+    #image = image.reshape((n,n))
+    fig, ax = plt.subplots(figsize = (10,10))
+    ax.imshow(np.log(image), alpha = mask, vmin = -2, vmax = 6)
+    plt.savefig("paper_figures/partial_observed_annual_maxima_year_" + str(year_index) + ".png")
     plt.clf()
 
 
@@ -641,13 +659,57 @@ def visualize_location_image_with_variables(location_index, year_index):
 
 def visualize_red_sea_annual_maxima_with_variables(year_index):
 
-    ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
+    frechet_folder = (append_directory(1) + "/gev_to_frechet/frechet_data/")
+    print(frechet_folder)
     n = 20
+    ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
     center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
-    image = np.load((ncs_RS_folder + "/data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy"))
+    images = np.load((frechet_folder + "frechet_transformed_yearly_residuals2_maxima_one_tenth.npy"))
+    image = images[:,year_index]
     visualize_red_sea_annual_maxima(year_index, image, n,
                                             center_longitudes, center_latitudes)
+
+
+def visualize_full_annual_maxima_with_variables(year_index, location_index):
+
+    ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
+
+    image = np.load(ncs_RS_folder + "/data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy")
+    image = image[:,:,location_index]
+    visualize_full_annual_maxima(year_index, image)
+
+
+#global mask is (1000,4379)
+def apply_global_mask(window_matrix, global_mask, all_boundary_masks, n):
+    
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            location_index = window_matrix[i,j,2]
+            if(location_index != -1):
+                mask[i,j] = float(int(global_mask[int(location_index)]) & int(all_boundary_masks[int(location_index),int(n/2),int(n/2)]))
+
+    return mask
     
 
-visualize_red_sea_annual_maxima_with_variables(0)
+def visualize_partial_annual_maxima_with_variables(year_index, location_index):
+
+    ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
+    all_boundary_masks = np.load((ncs_RS_folder + "/data/all_boundary_masks.npy"))
+    image = np.load(ncs_RS_folder + "/data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy")
+    image = image[:,:,location_index]
+    center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
+    global_mask = np.load((ncs_RS_folder + "/data/global_mask_0.05.npy"))
+    cell_size = .1
+    n = 20
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
+    visualize_partial_annual_maxima(year_index, image, mask)
+
+
+location_index = 1800
+year_index = 0
+#visualize_full_annual_maxima_with_variables(0, location_index)
+visualize_partial_annual_maxima_with_variables(year_index, location_index)
