@@ -210,7 +210,7 @@ def visualize_partial_red_sea_annual_maxima(year_index, image, global_mask,
     gl1.right_labels = False
     gl1.top_labels = False
     ax1.scatter(center_longitudes, center_latitudes,
-                c = np.log(image), alpha = global_mask)
+                c = np.log(image), s = 2, alpha = global_mask)
     #gl1 = ax1.gridlines(crs=proj, draw_labels=True,
                         #linewidth=2, color='gray', alpha=0.5)
 
@@ -719,7 +719,8 @@ def visualize_partial_red_sea_annual_maxima_with_variables(year_index):
     n = 20
     center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
-    image = np.load((ncs_RS_folder + "/data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy"))
+    image = np.load(("gev_to_frechet/frechet_data/frechet_transformed_yearly_residuals2_maxima_one_tenth.npy"))
+    image = image[:,year_index]
     mask = np.load((ncs_RS_folder + "/data/global_mask_0.05.npy"))
     visualize_partial_red_sea_annual_maxima(year_index, image, mask,
                                           center_longitudes, center_latitudes)
