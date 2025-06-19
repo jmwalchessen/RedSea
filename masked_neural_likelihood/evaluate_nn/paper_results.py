@@ -155,6 +155,38 @@ def visualize_location_image(location_index, year_index, image, n,
     plt.clf()
 
 
+def visualize_red_sea_annual_maxima(year_index, image, n,
+                                          center_longitudes, center_latitudes):
+
+    #image = image.reshape((n,n))
+    fig= plt.figure(figsize = (10,5))
+    #grid = ImageGrid(fig, 111,  # similar to subplot(111)
+                 #nrows_ncols=(2, 4),  # creates 2x2 grid of Axes
+                 #axes_pad=0.1,  # pad between Axes in inch.
+                 #cbar_mode=None
+                 #)
+    proj = ccrs.PlateCarree()
+    ax1 = fig.add_subplot(1,1,1,projection = proj)
+    ax1.set_extent([30,45,10,33], crs=proj)
+    ax1.add_feature(cartopy.feature.BORDERS)
+    ax1.add_feature(cfeature.LAKES,  alpha=0.5)
+    ax1.add_feature(cfeature.LAND)
+    ax1.add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax1.add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax1.gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    gl1.right_labels = False
+    gl1.top_labels = False
+    ax1.scatter(center_longitudes, center_latitudes,
+                c = np.log(image))
+    #gl1 = ax1.gridlines(crs=proj, draw_labels=True,
+                        #linewidth=2, color='gray', alpha=0.5)
+
+    #plt.tight_layout()
+    plt.savefig("paper_figures/red_sea_annual_maxima_year_" + str(year_index) + ".png")
+    plt.clf()
+
+
 def visualize_range_and_smooth_across_years():
 
     nloc = 4379
@@ -599,10 +631,23 @@ def visualize_location_image_with_variables(location_index, year_index):
     ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
     center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
     center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
-    images = np.load((ncs_RS_folder + "/data/frechet_transformed_year_0_maxima_all_locations.npy"))
+    images = np.load((ncs_RS_folder + "/data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy"))
     image = images[:,:,location_index]
     visualize_location_image(location_index, year_index, image, n,
                                           center_longitudes, center_latitudes)
 
-visualize_location_image_and_fixed_nl_field_with_variables()
+#visualize_location_image_and_fixed_nl_field_with_variables()
 #visualize_location_and_calibrated_vs_not_with_variables(2500)
+
+def visualize_red_sea_annual_maxima_with_variables(year_index):
+
+    ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
+    n = 20
+    center_longitudes = np.load((ncs_RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((ncs_RS_folder + "/data/center_latitudes.npy"))
+    image = np.load((ncs_RS_folder + "/data/frechet_transformed_year_" + str(year_index) + "_maxima_all_locations.npy"))
+    visualize_red_sea_annual_maxima(year_index, image, n,
+                                            center_longitudes, center_latitudes)
+    
+
+visualize_red_sea_annual_maxima_with_variables(0)
