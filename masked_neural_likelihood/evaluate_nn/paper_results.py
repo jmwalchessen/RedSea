@@ -638,10 +638,10 @@ def visualize_fixed_range_and_smooth_across_years():
                transform=proj, label='Mean')
     cbar = plt.colorbar(im, ax=ax[1,3], orientation='vertical', shrink=0.7)
     fig.subplots_adjust(wspace=0.02)
-    fig.text(0.15, 0.95, "smooth = 1", va='center',  fontsize=15)
-    fig.text(0.34, 0.95, "smooth = 1.5", va='center', fontsize=15)
-    fig.text(0.53, 0.95, "smooth = 1.8", va='center', fontsize=15)
-    fig.text(0.77, 0.95, "Mean", va='center', fontsize=15)
+    fig.text(0.15, 0.95, r"Profile $\nu = 1.$", va='center',  fontsize=15)
+    fig.text(0.34, 0.95, r"Profile $\nu = 1.5$", va='center', fontsize=15)
+    fig.text(0.53, 0.95, r"Profile $\nu = 1.8$", va='center', fontsize=15)
+    fig.text(0.77, 0.95, "Full MLE", va='center', fontsize=15)
     fig.text(0.18, 0.5, "range", va='center',  fontsize=15)
     fig.text(0.37, 0.5, "range", va='center', fontsize=15)
     fig.text(0.57, 0.5, "range", va='center', fontsize=15)
@@ -729,4 +729,4 @@ def visualize_partial_red_sea_annual_maxima_with_variables(year_index):
 #visualize_partial_red_sea_annual_maxima_with_variables(0)
 ind = 1000
 year_index = 10
-visualize_location_and_calibrated_vs_not_with_variables(ind, year_index)
+visualize_fixed_range_and_smooth_across_years()
