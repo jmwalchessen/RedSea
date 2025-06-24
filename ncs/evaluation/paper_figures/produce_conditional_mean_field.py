@@ -52,6 +52,16 @@ def visualize_observed_and_diffusion(figname, n):
                            alpha = (masks[(i % 5),:,:].astype(float)))
             ax.set_xticks(ticks = [0,4,9,14,19], labels = np.array([0.,.5,1.,1.5,2.]))
             ax.set_yticks(ticks = [0,9,19], labels = np.array([0.,1.,2.]), fontsize = 15)
+            if(i == 0):
+                ax.set_title(r"$\nu = .5, \lambda = 1.75$")
+            elif(i == 1):
+                ax.set_title(r"$\nu = 1., \lambda = 1.5$")
+            elif(i == 2):
+                ax.set_title(r"$\nu = 1.25, \lambda = .75$")
+            elif(i == 3):
+                ax.set_title(r"$\nu = 1.5, \lambda = .5$")
+            else:
+                ax.set_title(r"$\nu = 1.75, \lambda = .25$")
         elif(i < 10):
             if(i != 6):
                 im = ax.imshow(reference_visualizations[(i % 5),:,:], alpha = (boundary_masks[(i % 5),:,:].astype(float)),

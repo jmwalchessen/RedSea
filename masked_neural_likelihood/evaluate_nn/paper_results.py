@@ -655,7 +655,7 @@ def visualize_fixed_range_and_smooth_across_years():
 
         
 
-def visualize_location_and_calibrated_vs_not_with_variables(ind):
+def visualize_location_and_calibrated_vs_not_with_variables(ind, year_index):
     ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
     images = np.load((ncs_RS_folder + "/data/frechet_transformed_year_0_maxima_all_locations.npy"))
     boundary_masks = np.load((ncs_RS_folder + "/data/all_boundary_masks.npy"))
@@ -666,7 +666,6 @@ def visualize_location_and_calibrated_vs_not_with_variables(ind):
     n = 20
     range_extent = 2.
     range_number = 40
-    year_index = 10
     visualize_location_image_and_calibrated_vs_uncalibrated_nl_field(ind, year_index, image, mask, n, range_extent, range_number, center_longitudes, center_latitudes)
 
 
@@ -727,4 +726,7 @@ def visualize_partial_red_sea_annual_maxima_with_variables(year_index):
     
 
 
-visualize_partial_red_sea_annual_maxima_with_variables(0)
+#visualize_partial_red_sea_annual_maxima_with_variables(0)
+ind = 1000
+year_index = 10
+visualize_location_and_calibrated_vs_not_with_variables(ind, year_index)

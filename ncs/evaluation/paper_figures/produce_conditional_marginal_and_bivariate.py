@@ -147,6 +147,16 @@ def visualize_conditional_marginal_bivariate_density():
                 ax.set_xticks(ticks = [0,9,19], labels = np.array([0,1,2]), fontsize = 15)
             else:
                 ax.set_xticks([])
+            if(i == 0):
+                ax.set_title(r"$\nu = .5, \lambda = 1.75$")
+            elif(i == 1):
+                ax.set_title(r"$\nu = 1., \lambda = 1.5$")
+            elif(i == 2):
+                ax.set_title(r"$\nu = 1.25, \lambda = .75$")
+            elif(i == 3):
+                ax.set_title(r"$\nu = 1.5, \lambda = .5$")
+            else:
+                ax.set_title(r"$\nu = 1.75, \lambda = .25$")
 
         elif(i < 10):
             sns.kdeplot(diffusion_marginal_densities[(i % 5),:], ax = ax, color = 'orange')
@@ -200,7 +210,7 @@ def visualize_conditional_marginal_bivariate_density():
             else:
                 ax.set_xticks([-2,0,2,4,6], [-2,0,2,4,6], fontsize = 15)
 
-    fig.text(x = .38, y = .9, s = "Partially Observed Field", fontsize = 15)
+    fig.text(x = .38, y = .93, s = "Partially Observed Field", fontsize = 15)
     fig.text(x = .35, y = .62, s = "Conditional Marginal Density", fontsize = 15)
     fig.text(x = .35, y = .34, s = "Conditional Bivariate Density", fontsize = 15)
     plt.tight_layout()
