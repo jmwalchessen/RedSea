@@ -729,4 +729,3 @@ def visualize_partial_red_sea_annual_maxima_with_variables(year_index):
 #visualize_partial_red_sea_annual_maxima_with_variables(0)
 ind = 1000
 year_index = 10
-visualize_fixed_range_and_smooth_across_years()

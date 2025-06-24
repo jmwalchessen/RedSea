@@ -91,28 +91,44 @@ def visualize_observed_and_diffusion():
     for i, ax in enumerate(grid):
 
         if(i < 3):
-            im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
-                           alpha = (masks[(i % 3),:,:].astype(float)))
-            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
-            ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
             if(i == 0):
+                im = ax.imshow(np.fliplr(np.log(reference_visualizations[(i % 3),:,:])), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (np.fliplr(masks[(i % 3),:,:]).astype(float)))
+                ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+                ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
                 ax.set_title("South", fontsize = 20)
             elif(i == 1):
                 ax.set_title("Central", fontsize = 20)
+                im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = masks[(i % 3),:,:].astype(float))
+                ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+                ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
             else:
                 ax.set_title("North", fontsize = 20)
+                im = ax.imshow(np.fliplr(np.log(reference_visualizations[(i % 3),:,:])), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (np.fliplr(masks[(i % 3),:,:]).astype(float)))
+                ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+                ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
         elif(i < 6):
-            im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+            if((i == 3) | (i == 5)):
+                im = ax.imshow(np.fliplr(np.log(reference_visualizations[(i % 3),:,:])), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (np.fliplr(boundary_masks[(i % 3),:,:]).astype(float)))
+                ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+                ax.set_yticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20)
+            else:
+                im = ax.imshow(np.log(reference_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
                            alpha = (boundary_masks[(i % 3),:,:].astype(float)))
-            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
-            ax.set_yticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20)
+                ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+                ax.set_yticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20) 
         else:
-            im = ax.imshow(diffusion_visualizations[(i % 3),:,:], cmap='viridis', vmin = -2, vmax = 6,
-                           alpha = (boundary_masks[(i % 3),:,:].astype(float)))
             if((i % 2) == 0):
+                im = ax.imshow(np.fliplr(diffusion_visualizations[(i % 3),:,:]), cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (np.fliplr(boundary_masks[(i % 3),:,:]).astype(float)))
                 ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
                 ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
             else:
+                im = ax.imshow(diffusion_visualizations[(i % 3),:,:], cmap='viridis', vmin = -2, vmax = 6,
+                           alpha = (boundary_masks[(i % 3),:,:].astype(float)))
                 ax.set_xticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20)
                 ax.set_yticks(ticks = [4, 9, 14], labels = np.array([.5,1.,1.5]), fontsize = 20)
 
@@ -133,5 +149,7 @@ def visualize_observed_and_diffusion():
 #location_indices = [578,2325,3773]
 #visualize_observed_and_diffusion()
 
-location_indices = [1680,1281,2670]
+#location_indices = [1680,1281,2670]
+location_indices = [578,2325,3773]
+visualize_observed_and_diffusion()
 visualize_red_sea(location_indices)
