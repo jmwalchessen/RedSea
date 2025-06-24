@@ -47,7 +47,7 @@ def visualize_location_image_and_calibrated_vs_uncalibrated_nl_field(location_in
                         #linewidth=2, color='gray', alpha=0.5)
 
     ax2 = fig.add_subplot(1, 4, 2)
-    ax2.imshow(np.log(image),vmin = -2, vmax = 6)
+    ax2.imshow(np.fliplr(np.log(image)),vmin = -2, vmax = 6)
     ax2.set_xticks(ticks = [0,4,9,14,19], labels = [0.,.5,1.,1.5,2.], fontsize = 15)
     ax2.set_yticks(ticks = [0,4,9,14,19], labels = [2.,1.5,1.,.5,0.], fontsize = 15)
     nl_surfaces = np.load("data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_surfaces_location_" + str(location_index) + ".npy")
