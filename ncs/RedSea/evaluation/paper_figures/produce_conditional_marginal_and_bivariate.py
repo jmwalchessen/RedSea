@@ -201,6 +201,11 @@ def visualize_conditional_marginal_bivariate_density():
         plt.clf()
 
 
+def mirror_index(index):
+
+    return np.array([index[0],(20-index[1])])
+
+
 def visualize_conditional_marginal_bivariate_density_other_grid():
     
     nrep_ncs = 4000
@@ -267,9 +272,9 @@ def visualize_conditional_marginal_bivariate_density_other_grid():
                     axes[0,i].plot(matrix_index2[1], matrix_index2[0], "r*", markersize = 15, linewidth = 20)
                     axes[0,i].plot(matrix_index[1], matrix_index[0], "rP", markersize = 15, linewidth = 20)
                 else:
-                    matrix_index = index_to_matrix_index(missing_indices[i], n)
-                    matrix_index1 = index_to_matrix_index(missing_indices1[i], n)
-                    matrix_index2 = index_to_matrix_index(missing_indices2[i], n)
+                    matrix_index = mirror_index(index_to_matrix_index(missing_indices[i], n))
+                    matrix_index1 = mirror_index(index_to_matrix_index(missing_indices1[i], n))
+                    matrix_index2 = mirror_index(index_to_matrix_index(missing_indices2[i], n))
                     axes[0,i].imshow(np.fliplr(1-boundary_masks[i,:,:]), cmap = "Greys", vmin = 0., vmax = 1.)
                     im = axes[0,i].imshow(np.fliplr(np.log(reference_images[i,:,:])), cmap = 'viridis', vmin = -2, vmax = 6, alpha = masks[i,:,:].astype(float))
                     axes[0,i].plot(matrix_index1[1], matrix_index1[0], "r*", markersize = 15, linewidth = 20)
