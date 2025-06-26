@@ -27,6 +27,8 @@ def collect_global_simulation(rep, year_index):
             ncs_image = np.load(eval_folder + "/global/data/" + ncs_file)
             mask[location_index] = 1
             global_image[location_index] = ncs_image[0,0,10,10]
+    if(rep == 0):
+        print(global_image[10])
     return mask, global_image
 
 
@@ -76,16 +78,17 @@ def visualize_partial_global_simulation_2_sim(year_index):
     RS_main_folder = append_directory(5)
     one_longs = np.load((RS_folder + "/data/center_longitudes.npy"))
     one_lats = np.load((RS_folder + "/data/center_latitudes.npy"))
-    global_sim_mask = collect_global_simulation(0, year_index)
+    global_sim_mask = collect_global_simulation(3, year_index)
     mask1 = global_sim_mask[0]
+    global_sim1 = global_sim_mask[1]
     global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
     full_field = np.load((RS_main_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_residuals2_maxima_one_tenth.npy"))
     full_field = np.log(full_field[:,year_index])
-    print(full_field)
-    global_sim1 = global_sim_mask[1]
-    global_sim_mask1 = collect_global_simulation(1, year_index)
+    print(global_sim1)
+    global_sim_mask1 = collect_global_simulation(2, year_index)
     global_sim2 = global_sim_mask1[1]
-    mask2 = global_sim_mask[0]
+    print(global_sim2)
+    mask2 = global_sim_mask1[0]
     proj = ccrs.PlateCarree() #let's set the map's projection
 
     fig, ax = plt.subplots(ncols = 4, nrows = 1, subplot_kw=dict(projection=proj), figsize=(20,10))#now we need to create a figure with the pre-set projection and a size
@@ -186,7 +189,7 @@ def visualize_partial_global_simulation_2_sim(year_index):
     cbar.ax.tick_params(labelsize=15)
     fig.subplots_adjust(wspace=0.02)
     ax[3].set_title("Local-to-Global NCS", size = 25)
-    plt.savefig("figures/global_simulation_" + str(rep) + "_year_0.png")
+    plt.savefig("figures/global_simulation_year_0.png")
 
 
 visualize_partial_global_simulation_2_sim(0)
