@@ -335,7 +335,7 @@ def sns_scipy_qqplot():
                                 markersize=12)]
             ax.legend(handles = legend_elements, facecolor='white', framealpha=1, fontsize="8")
             ax.set_xticks(ticks = [0.,.25,.5,.75,1.], labels = [0.,.25,.5,.75,1.])
-            ax.set_title("Mean")
+            ax.set_title("Full MLE")
             ax.grid(True)
 
         if((i == 1)):
@@ -366,7 +366,7 @@ def sns_scipy_qqplot():
                                 Line2D([0], [0], linestyle = 'dashed', color='k', label='Uniform(0,1)',
                                 markersize=18)]
             #ax.legend(handles = legend_elements, facecolor='white', framealpha=1, fontsize="15")
-            ax.set_title("smooth = 1")
+            ax.set_title(r"Profile $\nu = 1$")
             ax.legend().set_visible(False)
             ax.set_xticks(ticks = [0.,.25,.5,.75,1.], labels = [0.,.25,.5,.75,1.])
             ax.grid(True)
@@ -399,7 +399,7 @@ def sns_scipy_qqplot():
                                 Line2D([0], [0], linestyle = 'dashed', color='k', label='Uniform(0,1)',
                                 markersize=18)]
             #ax.legend(handles = legend_elements, facecolor='white', framealpha=1, fontsize="15")
-            ax.set_title("smooth = 1.5")
+            ax.set_title(r"Profile $\nu = 1.5$")
             ax.legend().set_visible(False)
             ax.set_xticks(ticks = [0.,.25,.5,.75,1.], labels = [0.,.25,.5,.75,1.])
             ax.grid(True)
@@ -432,7 +432,7 @@ def sns_scipy_qqplot():
                                 Line2D([0], [0], linestyle = 'dashed', color='k', label='Uniform(0,1)',
                                 markersize=18)]
             #ax.legend(handles = legend_elements, facecolor='white', framealpha=1, fontsize="15")
-            ax.set_title("smooth = 1.8")
+            ax.set_title(r"Profile $\nu = 1.8$")
             ax.legend().set_visible(False)
             ax.set_xticks(ticks = [0.,.25,.5,.75,1.], labels = [0.,.25,.5,.75,1.])
             ax.grid(True)
@@ -466,7 +466,7 @@ def sns_scipy_qqplot():
                                 markersize=18)]
             #ax.legend(handles = legend_elements, facecolor='white', framealpha=1, fontsize="15")
             ax.legend().set_visible(False)
-            ax.set_title("global mean")
+            ax.set_title("Global Full MLE")
             ax.legend().set_visible(False)
             ax.set_xticks(ticks = [0.,.25,.5,.75,1.], labels = [0.,.25,.5,.75,1.])
             ax.grid(True)
@@ -648,61 +648,4 @@ p = .1
 
 #qq_plot_uniform(lcs_empirical_values[:,1], ncs_empirical_values)
 
-
-"""
-x = np.load("empirical_pits/ncs_mean_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/ncs_mean_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_mean_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_mean_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))"""
-
-print("global")
-
-x = np.load("empirical_pits/ncs_global_mean_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/ncs_global_mean_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_global_mean_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_global_mean_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-"""
-print("fixed 1.5")
-
-x = np.load("empirical_pits/ncs_alpha_1_5_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/ncs_alpha_1_5_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_alpha_1_5_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_alpha_1_5_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))"""
-
-
-"""
-print("fixed 1.8")
-
-x = np.load("empirical_pits/ncs_alpha_1_8_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/ncs_alpha_1_8_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_alpha_1_8_sparse.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))
-
-x = np.load("empirical_pits/lcs_alpha_1_8_dense.npy")
-print(stats.kstest(x[:,1], stats.uniform.cdf))"""
+sns_scipy_qqplot()

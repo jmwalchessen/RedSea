@@ -91,7 +91,6 @@ def visualize_partially_observed_exceedance_fields(location_index, center_longit
     mask = apply_global_mask(window_matrix, global_mask, all_boundary_masks, n)
 
     partially_obs_field = np.multiply(np.log(maxima), mask)
-    print("a")
     fig, ax = plt.subplots()
     ax.imshow(partially_obs_field, vmin = -2., vmax = 6.)
     plt.savefig("visualizations/partial_fields/location_" + str(location_index) + "_year_" + str(year_index) + ".png")
@@ -109,7 +108,7 @@ def visualize_partially_observed_exceedance_fields_with_variables(exceedance_lev
     all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
  
     for location_index in location_indices:
-        print(location_index)
+
         visualize_partially_observed_exceedance_fields(int(location_index), center_longitudes, center_latitudes,
                                                    n, residuals_type, global_mask, all_boundary_masks)
     
@@ -219,9 +218,7 @@ def visualize_exceedance_region_and_area(location_indices, year_index):
         boundary_mask = ref_and_mask[1]
         repeated_boundary_mask = np.repeat(boundary_mask.reshape((1,1,n,n)), repeats = nrep, axis = 0)
         boundary_ncs_images = np.multiply(repeated_boundary_mask, ncs_images)
-        print(boundary_ncs_images[1200,:,:,:])
         exceedance_regions[i,:] = compute_exceedance_area(boundary_ncs_images, exceedance_levels[i], nrep, n)
-        print(exceedance_regions[i,:])
 
     fig, axs = plt.subplots(ncols = 3, nrows = 4, figsize = (10,12))
     #fig = plt.figure(figsize=(10,10))
@@ -255,7 +252,6 @@ def visualize_exceedance_region_and_area(location_indices, year_index):
                 axs[int(i/3),int(i%3)].set_yticks([])
             axs[int(i/3),int(i%3)].set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
         elif(i < 9):
-            print((exceedance_regions[0,:]))
             sns.kdeplot(exceedance_regions[(i%3),:], palette = ["orange"], color = "orange", ax = axs[int(i/3),int(i%3)],
                         bw_adjust = 1.25)
             axs[int(i/3),int(i%3)].set_xlim(0,30)
@@ -292,7 +288,6 @@ def return_exceedance_region_areas(ncs_images, exceedance_level):
     nrep = 4000
     n = ncs_images.shape[2]
     exceedance_regions = ncs_images > exceedance_level
-    print(exceedance_regions[0,:,:,:])
     exceedance_areas = np.zeros((ncs_images.shape[0]))
 
     for i in range(nrep):
@@ -305,9 +300,8 @@ def return_exceedance_region_areas(ncs_images, exceedance_level):
 def return_quantile_exceedance_region_areas(p, ncs_images, exceedance_areas):
 
     nrep = ncs_images.shape[0]
-    print(exceedance_areas)
     exceedance_area_indices = np.argsort(exceedance_areas)
-    index = int(nrep*p)
+    index = int(np.random.randint(int(nrep*p), int(nrep*(p+.5)), 1))
     exceed_index = exceedance_area_indices[index]
     ncs_image = ncs_images[exceed_index,:,:,:]
     return ncs_image
@@ -316,15 +310,18 @@ def visualize_quantile_exceedance_region_areas(ps, colors, ref_image, ncs_images
 
     fig, ax = plt.subplots()
     n = 20
-    ax.imshow(ref_image.reshape((n,n)), vmin = -2, vmax = 6)
+    print(ref_image)
+    ax.imshow(np.log(ref_image).reshape((n,n)), vmin = -2, vmax = 6)
     for i,p in enumerate(ps):
         ncs_image = return_quantile_exceedance_region_areas(p, ncs_images, exceedance_areas)
         ncs_image = ncs_image.reshape((n,n))
         exceedance_region = ncs_image > exceedance_level
         exceedance_indices = np.argwhere(exceedance_region)
         for j in range(exceedance_indices.shape[0]):
-            rect = Rectangle(((exceedance_indices[j,1]-.55), (exceedance_indices[j,0]-.55)), width=1, height=1, facecolor='none', edgecolor=colors[i])
+            rect = Rectangle(((exceedance_indices[j,1]-.55), (exceedance_indices[j,0]-.55)), width=1, height=1, facecolor=colors[i], edgecolor=colors[i])
             ax.add_patch(rect)
+            ax.set_xticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]))
+            ax.set_yticks(ticks = [0, 4, 9, 14, 19], labels = np.array([0.,.5,1.,1.5,2.]), fontsize = 20)
     plt.savefig("fig.png")
 
 
@@ -353,11 +350,8 @@ def produce_exceedance_regions_with_variables(exceedance_level):
                                                            center_latitudes, residuals_type, cell_size, n,
                                                            all_boundary_masks, year_index, exceedance_level,
                                                            nl_estimates)
-        print(type(ex_regions))
     
         if(isinstance(ex_regions, type(()))):
-            print(type(()))
-            print(location_index)
             ncs_ex_regions = ex_regions[0]
             true_ex_regions = ex_regions[1]
             true_images = ex_regions[2]
@@ -384,6 +378,9 @@ def produce_exceedance_regions_with_variables(exceedance_level):
 exceedance_level = 5.
 year_index = 0
 location_indices = [2542,1281,1680]
+residuals_type = "residuals2"
+center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
 #visualize_exceedance_region_and_area(location_indices, year_index)
 location_folder = (eval_folder + "/data/location_index_1680")
 ncs_images = np.load((location_folder + "/ncs_year_" + str(year_index) + 
@@ -392,12 +389,14 @@ exceed_areas = return_exceedance_region_areas(ncs_images, exceedance_level)
 #produce exceedance regions from scratch
 p = .05
 ncs_image = return_quantile_exceedance_region_areas(p, ncs_images, exceed_areas)
-print(np.sum(ncs_image > exceedance_level))
-ps = [.75,.5,.25]
+ps = [.1,.3,.5,.7,.9]
+i = 2
+n = 20
+cell_size = .1
 ref_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation(location_indices[i], center_longitudes, center_latitudes,
                                                                    cell_size, n, residuals_type)
-colors = ["cornflowerblue", "mediumblue", "midnightblue"]
-ref_image = np.zeros((20,20))
+colors = ["white", "lightblue", "cornflowerblue", "mediumblue", "midnightblue"]
+ref_image = (ref_and_mask[0])[:,:,year_index]
 ncs_image = return_quantile_exceedance_region_areas(p, ncs_images, exceed_areas)
 visualize_quantile_exceedance_region_areas(ps, colors, ref_image, ncs_images, exceed_areas, exceedance_level)
 #1680 exceedance 5, 1281 exceedance 4, 2670 exceedance 3

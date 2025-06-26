@@ -71,19 +71,19 @@ def visualize_global_simulation(rep, year_index):
     plt.savefig("figures/global_simulation_" + str(rep) + "_year_" + str(year_index) + ".png")
 
 
-def visualize_partial_global_simulation_2_sim(rep, year_index):
+def visualize_partial_global_simulation_2_sim(year_index):
     RS_folder = append_directory(3)
     RS_main_folder = append_directory(5)
     one_longs = np.load((RS_folder + "/data/center_longitudes.npy"))
     one_lats = np.load((RS_folder + "/data/center_latitudes.npy"))
-    global_sim_mask = collect_global_simulation(rep, year_index)
+    global_sim_mask = collect_global_simulation(0, year_index)
     mask1 = global_sim_mask[0]
     global_mask = np.load((RS_folder + "/data/global_mask_0.05.npy"))
     full_field = np.load((RS_main_folder + "/masked_neural_likelihood/evaluate_nn/gev_to_frechet/frechet_data/unique_frechet_transformed_yearly_residuals2_maxima_one_tenth.npy"))
     full_field = np.log(full_field[:,year_index])
     print(full_field)
     global_sim1 = global_sim_mask[1]
-    global_sim_mask1 = collect_global_simulation(rep, year_index)
+    global_sim_mask1 = collect_global_simulation(1, year_index)
     global_sim2 = global_sim_mask1[1]
     mask2 = global_sim_mask[0]
     proj = ccrs.PlateCarree() #let's set the map's projection
@@ -189,4 +189,4 @@ def visualize_partial_global_simulation_2_sim(rep, year_index):
     plt.savefig("figures/global_simulation_" + str(rep) + "_year_0.png")
 
 
-visualize_partial_global_simulation_2_sim(1,0)
+visualize_partial_global_simulation_2_sim(0)

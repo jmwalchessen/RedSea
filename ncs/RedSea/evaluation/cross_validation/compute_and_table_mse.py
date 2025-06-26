@@ -467,6 +467,106 @@ def paper_crps_distributions():
 
     plt.savefig("crps_fig.png")
 
+def paper_hist_crps_distributions():
+
+    fig, axes = plt.subplots(nrows = 2, ncols = 2, figsize=(10,10))
+    mask_type = "sparse"
+    p = .01
+    mean_sparse_crps_values = compute_crps(mask_type, "mean", p, alpha = None)
+    global_mean_sparse_crps_values = compute_crps(mask_type, "global_mean", p, alpha = None)
+    profile_1_sparse_crps_values = compute_crps(mask_type, "fixed", p, alpha = 1.)
+    profile_15_sparse_crps_values = compute_crps(mask_type, "fixed", p, alpha = 1.5)
+
+    mask_type = "dense"
+    p = .1
+    mean_dense_crps_values = compute_crps(mask_type, "mean", p, alpha = None)
+    global_mean_dense_crps_values = compute_crps(mask_type, "global_mean", p, alpha = None)
+    profile_1_dense_crps_values = compute_crps(mask_type, "fixed", p, alpha = 1.)
+    profile_15_dense_crps_values = compute_crps(mask_type, "fixed", p, alpha = 1.5)
+
+    mask_type = "sparse"
+    p = .01
+    lcs_mean_sparse_crps_values = compute_lcs_crps(mask_type, "mean", p, alpha = None)
+    lcs_global_mean_sparse_crps_values = compute_lcs_crps(mask_type, "global_mean", p, alpha = None)
+    lcs_profile_1_sparse_crps_values = compute_lcs_crps(mask_type, "fixed", p, alpha = 1.)
+    lcs_profile_15_sparse_crps_values = compute_lcs_crps(mask_type, "fixed", p, alpha = 1.5)
+
+    mask_type = "dense"
+    p = .01
+    lcs_mean_dense_crps_values = compute_lcs_crps(mask_type, "mean", p, alpha = None)
+    lcs_global_mean_dense_crps_values = compute_lcs_crps(mask_type, "global_mean", p, alpha = None)
+    lcs_profile_1_dense_crps_values = compute_lcs_crps(mask_type, "fixed", p, alpha = 1.)
+    lcs_profile_15_dense_crps_values = compute_lcs_crps(mask_type, "fixed", p, alpha = 1.5)
+    print(np.quantile(mean_sparse_crps_values, [.99]))
+    print(np.quantile(global_mean_sparse_crps_values, [.99]))
+
+
+    fig, ax = plt.subplots(nrows = 2, ncols = 2, figsize = (10,10))
+    ax[0,0].set_xlim(-.5,5)
+    ax[0,1].set_xlim(-.5,5)
+    ax[1,0].set_xlim(-.5,5)
+    ax[1,1].set_xlim(-.5,5)
+
+    ax[0,0].set_ylim(0,700)
+    ax[0,1].set_ylim(0,700)
+    ax[1,0].set_ylim(0,700)
+    ax[1,1].set_ylim(0,700)
+
+    sns.histplot(data = mean_sparse_crps_values, ax = ax[0,1], bins = 30, color = 'blue', alpha = .3)
+    sns.histplot(data = global_mean_sparse_crps_values, ax = ax[0,1], bins = 30, color = 'green', alpha = .3)
+    sns.histplot(data = profile_1_sparse_crps_values, ax = ax[0,1], bins = 30, color = 'orange', alpha = .3)
+    sns.histplot(data = profile_15_sparse_crps_values, ax = ax[0,1], bins = 30, color = 'purple', alpha = .3)
+
+    sns.histplot(data = mean_dense_crps_values, ax = ax[1,1], bins = 30, color = 'blue', alpha = .3)
+    sns.histplot(data = global_mean_dense_crps_values, ax = ax[1,1], bins = 30, color = 'green', alpha = .3)
+    sns.histplot(data = profile_1_dense_crps_values, ax = ax[1,1], bins = 30, color = 'orange', alpha = .3)
+    sns.histplot(data = profile_15_dense_crps_values, ax = ax[1,1], bins = 30, color = 'purple', alpha = .3)
+
+    sns.histplot(data = lcs_mean_sparse_crps_values, ax = ax[0,0], bins = 30, color = 'blue', alpha = .3)
+    sns.histplot(data = lcs_global_mean_sparse_crps_values, ax = ax[0,0], bins = 30, color = 'green', alpha = .3)
+    sns.histplot(data = lcs_profile_1_sparse_crps_values, ax = ax[0,0], bins = 30, color = 'orange', alpha = .3)
+    sns.histplot(data = lcs_profile_15_sparse_crps_values, ax = ax[0,0], bins = 30, color = 'purple', alpha = .3)
+
+    sns.histplot(data = lcs_mean_dense_crps_values, ax = ax[1,0], bins = 30, color = 'blue')
+    sns.histplot(data = lcs_global_mean_dense_crps_values, ax = ax[1,0], bins = 30, color = 'green', alpha = .3)
+    sns.histplot(data = lcs_profile_1_dense_crps_values, ax = ax[1,0], bins = 30, color = 'orange', alpha = .3)
+    sns.histplot(data = lcs_profile_15_dense_crps_values, ax = ax[1,0], bins = 30, color = 'purple', alpha = .3)
+
+    ax[0,0].set_xticks(ticks = [0,1,2,3,4,5], labels = [0,1,2,3,4,5], fontsize = 20)
+    ax[0,1].set_xticks(ticks = [0,1,2,3,4,5], labels = [0,1,2,3,4,5], fontsize = 20)
+    ax[1,0].set_xticks(ticks = [0,1,2,3,4,5], labels = [0,1,2,3,4,5], fontsize = 20)
+    ax[1,1].set_xticks(ticks = [0,1,2,3,4,5], labels = [0,1,2,3,4,5], fontsize = 20)
+    #ax[0,1].set_xticks(ticks = [0,1,2,3,4], labels = [0,1,2,3,4], fontsize = 20)
+    #ax[1,0].set_xticks(ticks = [0,1,2,3,4], labels = [0,1,2,3,4], fontsize = 20)
+    #ax[1,1].set_xticks(ticks = [0,1,2,3,4], labels = [0,1,2,3,4], fontsize = 20)
+
+    ax[0,0].set_yticks(ticks = [0,100,200,300,400,500], labels = [0,100,200,300,400,500], fontsize = 20)
+    ax[0,1].set_yticks(ticks = [0,100,200,300,400,500], labels = [0,100,200,300,400,500], fontsize = 20)
+    ax[1,0].set_yticks(ticks = [0,100,200,300,400,500], labels = [0,100,200,300,400,500], fontsize = 20)
+    ax[1,1].set_yticks(ticks = [0,100,200,300,400,500], labels = [0,100,200,300,400,500], fontsize = 20)
+    #ax[0,1].set_yticks(ticks = [0,1,2,3,4], labels = [0,1,2,3,4], fontsize = 20)
+    #ax[1,0].set_yticks(ticks = [0,1,2,3,4], labels = [0,1,2,3,4], fontsize = 20)
+    #ax[1,1].set_yticks(ticks = [0,1,2,3,4], labels = [0,1,2,3,4], fontsize = 20)
+
+    ax[0,0].set_title("LCS", fontsize = 20)
+    ax[0,1].set_title("NCS", fontsize = 20)
+
+    ax[0,0].set_ylabel("")
+    ax[0,1].set_ylabel("")
+    ax[1,0].set_ylabel("")
+    ax[1,1].set_ylabel("")
+
+    bl = mpatches.Patch(color='blue', lw = .2)
+    gl = mpatches.Patch(color='green', lw = .2)
+    ol = mpatches.Patch(color='orange', lw = .2)
+    pl = mpatches.Patch(color='purple', lw = .2)
+    ax[0,0].legend(handles = [bl,gl, ol, pl],labels = ['Local', 'Gloabl',r"Profile $\nu = 1$",r"Profile $\nu = 1.5$"], fontsize = 16)
+
+    fig.text(x = .04, y = .23, s = "Dense", size = 20, rotation = "vertical")
+    fig.text(x = .04, y = .7, s = "Sparse", size = 20, rotation = "vertical")
+
+    plt.savefig("crps_hist.png")
+
 
 def collect_common_location_indices():
 
@@ -563,4 +663,9 @@ large_cell_size = .3
 nl_type = "mean"""
 
 
-paper_crps_distributions()
+#paper_crps_distributions()
+mask_type = "sparse"
+nl_type = "global_mean"
+p = .01
+#crps_array = compute_lcs_crps(mask_type, nl_type, p, alpha = None)
+paper_hist_crps_distributions()
