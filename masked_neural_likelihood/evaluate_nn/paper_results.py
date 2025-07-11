@@ -136,7 +136,7 @@ def visualize_location_image(location_index, year_index, image, n,
                         #linewidth=2, color='gray', alpha=0.5)
 
     ax2 = fig.add_subplot(1, 2, 2)
-    ax2.imshow(np.log(image),vmin = -2, vmax = 6)
+    ax2.imshow(np.log(np.flipud(image)),vmin = -2, vmax = 6)
     ax2.set_xticks(ticks = [0,4,9,14,19], labels = [0.,.5,1.,1.5,2.], fontsize = 15)
     ax2.set_yticks(ticks = [0,4,9,14,19], labels = [2.,1.5,1.,.5,0.], fontsize = 15)
 
@@ -439,7 +439,7 @@ def visualize_location_image_and_fixed_nl_field(location_index, year_index, imag
                         #linewidth=2, color='gray', alpha=0.5)
 
     ax2 = fig.add_subplot(1, 3, 2)
-    ax2.imshow(np.log(image),vmin = -2, vmax = 6)
+    ax2.imshow(np.log(np.fliplr(image)),vmin = -2, vmax = 6)
     ax2.set_xticks(ticks = [0,4,9,14,19], labels = [0.,.5,1.,1.5,2.], fontsize = 15)
     ax2.set_yticks(ticks = [0,4,9,14,19], labels = [2.,1.5,1.,.5,0.], fontsize = 15)
 
@@ -682,7 +682,7 @@ def visualize_location_image_and_fixed_nl_field_with_variables():
     n = 20
     range_extent = 2.
     range_number = 40
-    year_index = 0
+    year_index = 10
     visualize_location_image_and_fixed_nl_field(ind, year_index, image, mask, n, range_extent, range_number,
                                           center_longitudes, center_latitudes)
     
@@ -727,5 +727,7 @@ def visualize_partial_red_sea_annual_maxima_with_variables(year_index):
 
 
 #visualize_partial_red_sea_annual_maxima_with_variables(0)
-ind = 1000
-year_index = 10
+location_index = 1500
+year_index = 0
+visualize_location_image_with_variables(location_index, year_index)
+visualize_location_image_and_fixed_nl_field_with_variables()
