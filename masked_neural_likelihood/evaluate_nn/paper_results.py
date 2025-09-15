@@ -653,7 +653,173 @@ def visualize_fixed_range_and_smooth_across_years():
 
     plt.savefig("paper_figures/fixed_neural_range_and_smooth_maps.png")
 
-        
+
+
+
+
+
+
+def visualize_profile_range_and_smooth_years(fixed_smooth, years, scale):
+
+    nloc = 4379
+    RS_main_folder = append_directory(3)
+    one_longs = np.load((RS_main_folder + "/ncs/RedSea/data/center_longitudes.npy"))
+    one_lats = np.load((RS_main_folder + "/ncs/RedSea/data/center_latitudes.npy"))
+    nl_ranges_file = ("data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_ranges_fixed_smooth_" + str(fixed_smooth) + ".npy")
+    nl_diff_file = ("data/one_tenth/20_by_20/model2/parameter_estimates/calibrated_nl_difference_fixed_smooth_" + str(fixed_smooth) + ".npy")
+    nl_parameters_file = "data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy"
+    nl_ranges = np.load(nl_ranges_file)
+    nl_parameters = np.load(nl_parameters_file)
+    print(nl_ranges.shape)
+    nl_diff = np.load(nl_diff_file)
+    proj = ccrs.PlateCarree()
+    fig, ax = plt.subplots(ncols = 4, nrows = 2, figsize=(10, 6),
+                        subplot_kw={'projection': proj})
+    ax[0,0].set_extent([30,45,10,33], crs=proj)
+    ax[0,0].add_feature(cartopy.feature.BORDERS)
+    ax[0,0].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[0,0].add_feature(cfeature.LAND)
+    ax[0,0].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[0,0].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[0,0].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    year_index = years[0]
+    im = ax[0,0].scatter(one_longs, one_lats, c = nl_ranges[:,year_index].reshape((nloc)), cmap = "viridis", marker='s', s=1,
+               transform=proj, label='1990', vmin = scale[0], vmax = scale[1])
+    cbar = plt.colorbar(im, ax=ax[0,0], orientation='vertical', shrink=0.7)
+    gl1.bottom_labels = False
+    gl1.right_labels = False
+
+
+    year_index = years[1]
+    ax[0,1].set_extent([30,45,10,33], crs=proj)
+    ax[0,1].add_feature(cartopy.feature.BORDERS)
+    ax[0,1].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[0,1].add_feature(cfeature.LAND)
+    ax[0,1].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[0,1].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[0,1].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    im = ax[0,1].scatter(one_longs, one_lats, c = nl_ranges[:,year_index].reshape((nloc)), vmin = scale[0], vmax = scale[1], cmap = "viridis", marker='s', s=1.5,
+               transform=proj, label='2000')
+    cbar = plt.colorbar(im, ax=ax[0,1], orientation='vertical', shrink=0.7)
+    gl1.bottom_labels = False
+    gl1.left_labels = False
+    gl1.right_labels = False
+
+    year_index = years[2]
+    ax[0,2].set_extent([30,45,10,33], crs=proj)
+    ax[0,2].add_feature(cartopy.feature.BORDERS)
+    ax[0,2].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[0,2].add_feature(cfeature.LAND)
+    ax[0,2].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[0,2].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[0,2].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    im = ax[0,2].scatter(one_longs, one_lats, c = nl_ranges[:,year_index].reshape((nloc)), vmin = scale[0], vmax = scale[1], cmap = "viridis", marker='s', s=1.5,
+               transform=proj, label='2010')
+    cbar = plt.colorbar(im, ax=ax[0,2], orientation='vertical', shrink=0.7)
+    gl1.bottom_labels = False
+    gl1.left_labels = False
+    gl1.right_labels = False
+
+    ax[0,3].set_extent([30,45,10,33], crs=proj)
+    ax[0,3].add_feature(cartopy.feature.BORDERS)
+    ax[0,3].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[0,3].add_feature(cfeature.LAND)
+    ax[0,3].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[0,3].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[0,3].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    mean_nl_ranges = np.mean(nl_ranges, axis = 1)
+    im = ax[0,3].scatter(one_longs, one_lats, c = mean_nl_ranges.reshape((nloc)), vmin = scale[0], vmax = scale[1], cmap = "viridis", marker='s', s=1.5,
+               transform=proj, label='2010')
+    cbar = plt.colorbar(im, ax=ax[0,3], orientation='vertical', shrink=0.7)  
+    gl1.bottom_labels = False
+    gl1.left_labels = False
+    gl1.right_labels = False
+
+    year_index = 0
+    ax[1,0].set_extent([30,45,10,33], crs=proj)
+    ax[1,0].add_feature(cartopy.feature.BORDERS)
+    ax[1,0].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[1,0].add_feature(cfeature.LAND)
+    ax[1,0].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[1,0].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[1,0].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    im = ax[1,0].scatter(one_longs, one_lats, c = nl_diff[:,year_index].reshape((nloc)), vmin = 0, vmax = 2., cmap = "viridis", marker='s', s=1.5,
+               transform=proj, label='1990')
+    cbar = plt.colorbar(im, ax=ax[1,0], orientation='vertical', shrink=0.7)
+    gl1.top_labels = False
+    gl1.right_labels = False
+    #gl1.left_labels = False
+
+
+    year_index = 1
+    ax[1,1].set_extent([30,45,10,33], crs=proj)
+    ax[1,1].add_feature(cartopy.feature.BORDERS)
+    ax[1,1].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[1,1].add_feature(cfeature.LAND)
+    ax[1,1].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[1,1].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[1,1].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    im = ax[1,1].scatter(one_longs, one_lats, c = nl_diff[:,year_index].reshape((nloc)), vmin = 0., vmax = 2., cmap = "viridis", marker='s', s=1.5,
+               transform=proj, label='2000')
+    cbar = plt.colorbar(im, ax=ax[1,1], orientation='vertical', shrink=0.7)
+    gl1.top_labels = False
+    gl1.left_labels = False
+    gl1.right_labels = False
+
+    year_index = 2
+    ax[1,2].set_extent([30,45,10,33], crs=proj)
+    ax[1,2].add_feature(cartopy.feature.BORDERS)
+    ax[1,2].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[1,2].add_feature(cfeature.LAND)
+    ax[1,2].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[1,2].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[1,2].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    im = ax[1,2].scatter(one_longs, one_lats, c = nl_diff[:,year_index].reshape((nloc)), vmin = 0., vmax = 2., cmap = "viridis", marker='s', s=2.,
+               transform=proj, label='2010')
+    cbar = plt.colorbar(im, ax=ax[1,2], orientation='vertical', shrink=0.7)
+    gl1.top_labels = False
+    gl1.left_labels = False
+    gl1.right_labels = False
+
+    ax[1,3].set_extent([30,45,10,33], crs=proj)
+    ax[1,3].add_feature(cartopy.feature.BORDERS)
+    ax[1,3].add_feature(cfeature.LAKES,  alpha=0.5)
+    ax[1,3].add_feature(cfeature.LAND)
+    ax[1,3].add_feature(cfeature.COASTLINE, edgecolor='black', linewidth=1)
+    ax[1,3].add_feature(cartopy.feature.RIVERS, edgecolor='blue', linewidth=0.5)
+    gl1 = ax[1,3].gridlines(crs=proj, draw_labels=True,
+                        linewidth=2, color='gray', alpha=0.5)
+    gl1.top_labels = False
+    gl1.left_labels = False
+    gl1.right_labels = False
+    mean_nl_diff = np.mean(nl_diff, axis = 1)
+    im = ax[1,3].scatter(one_longs, one_lats, c = mean_nl_diff, vmin = 0., vmax = 2., cmap = "viridis", marker='s', s=1.5,
+               transform=proj, label='Mean')
+    cbar = plt.colorbar(im, ax=ax[1,3], orientation='vertical', shrink=0.7)
+    fig.subplots_adjust(wspace=0.02)
+    fig.text(0.18, 0.95, str(years[0]), va='center',  fontsize=15)
+    fig.text(0.38, 0.95, str(years[1]), va='center', fontsize=15)
+    fig.text(0.57, 0.95, str(years[2]), va='center', fontsize=15)
+    fig.text(0.77, 0.95, "Mean", va='center', fontsize=15)
+    fig.text(0.18, 0.5, "range", va='center',  fontsize=15)
+    fig.text(0.37, 0.5, "range", va='center', fontsize=15)
+    fig.text(0.57, 0.5, "range", va='center', fontsize=15)
+    fig.text(0.77, 0.5, "range", va='center', fontsize=15)
+    fig.text(0.17, 0.05, "NL Diff", va='center',  fontsize=15)
+    fig.text(0.37, 0.05, "NL Diff", va='center', fontsize=15)
+    fig.text(0.57, 0.05, "NL Diff", va='center', fontsize=15)
+    fig.text(0.77, 0.05, "NL Diff", va='center', fontsize=15)
+
+    plt.savefig("paper_figures/profile_neural_range_and_smooth_maps_scale_" + str(scale[1]) + "_years" + str(fixed_smooth) + "_" + str(years[0]) + "_" + str(years[2]) + ".png")
+
+
 
 def visualize_location_and_calibrated_vs_not_with_variables(ind, year_index):
     ncs_RS_folder = (append_directory(3) + "/ncs/RedSea")
@@ -729,5 +895,13 @@ def visualize_partial_red_sea_annual_maxima_with_variables(year_index):
 #visualize_partial_red_sea_annual_maxima_with_variables(0)
 location_index = 1500
 year_index = 0
+fixed_smooth = 1.5
 visualize_location_image_with_variables(location_index, year_index)
 visualize_location_image_and_fixed_nl_field_with_variables()
+years = [27,28,29]
+scales = [0.,1.]
+visualize_profile_range_and_smooth_years(fixed_smooth, years, scales)
+fixed_smooth = 1.
+visualize_profile_range_and_smooth_years(fixed_smooth, years, scales)
+fixed_smooth = 1.8
+visualize_profile_range_and_smooth_years(fixed_smooth, years, scales)
