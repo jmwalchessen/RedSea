@@ -273,6 +273,60 @@ def produce_empirical_pit_values_via_mask(year_index, large_cell_size, nl_type, 
     return empirical_values
 
 
+def produce_averaged_empirical_pit_values_via_mask(large_cell_size, nl_type, p, mask_type, alpha = None):
+
+    year_indices = [0,4,9,14,]
+    RS_folder = append_directory(3)
+    large_center_longitudes = np.load((RS_folder + "/data/center_longitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    large_center_latitudes = np.load((RS_folder + "/data/center_latitudes_" + str(large_cell_size) + "_cell_size.npy"))
+    center_longitudes = np.load((RS_folder + "/data/center_longitudes.npy"))
+    center_latitudes = np.load((RS_folder + "/data/center_latitudes.npy"))
+    large_locations = collect_locations(large_cell_size, nl_type, alpha = alpha, mask_type = mask_type)
+    n = 20
+    cell_size = .1
+    residuals_type = "residuals2"
+    nrep = 250
+    call = 0
+    missing_index = 210
+    number_of_locations = large_center_longitudes.shape[0]
+    all_boundary_masks = np.load((RS_folder + "/data/all_boundary_masks.npy"))
+    empirical_values = -1*np.ones((len(large_locations),2))
+    for i, large_location_index in enumerate(large_locations):
+        small_location_index = convert_large_to_small_scale_location_index(large_location_index, center_longitudes, center_latitudes,
+                                                large_center_longitudes, large_center_latitudes)
+        if alpha is None:
+            location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type
+                              + "/" + nl_type +"/location_index_" + str(large_location_index))
+        else:
+            location_folder = ("data/cell_size_" + str(large_cell_size) + "/" + mask_type
+                              + "/" + nl_type + "/alpha_" + str(alpha) + "/location_index_" + str(large_location_index))
+        boundary_mask = all_boundary_masks[small_location_index,:,:]
+        mask_file = (location_folder + "/mask_year_" + str(year_index) + "_.npy")
+        if os.path.exists(mask_file):
+            mask = np.load(mask_file)
+            mask = np.logical_and(mask, all_boundary_masks[small_location_index,:,:])
+            if alpha is None:
+                ncs_file = (location_folder + "/ncs_images_year_"
+                                + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_"  + str(call) + ".npy")
+            else:
+                ncs_file = (location_folder + "/ncs_images_year_"
+                                + str(year_index) + "_" + str(p) + "_" + str(nrep) + "_" + str(call) + ".npy")
+            if(os.path.exists(ncs_file)):
+                ncs_images = np.load(ncs_file)
+                maxima_and_mask = return_yearly_maxima_window_matrix_with_frechet_transformation_large_scale(large_location_index, center_longitudes, center_latitudes,
+                                                                                    large_center_longitudes, large_center_latitudes,
+                                                                                    cell_size, n, residuals_type)
+                maxima = maxima_and_mask[0]
+                mask = np.logical_and(mask, boundary_mask)
+                ref_image = np.log(maxima[:,:,year_index])
+                empirical_values[i,0] = large_location_index
+                empirical_values[i,1] = produce_empirical_value(mask, boundary_mask, ref_image, ncs_images, n, nrep)
+    print(empirical_values.shape)
+    empirical_values = empirical_values[empirical_values[:,1] != -1,:]
+    print(empirical_values.shape)
+    return empirical_values
+
+
 
 def produce_empirical_lcs_pit_values_via_number(large_cell_size, nl_type, mask_number, year_index, alpha = None):
 
@@ -515,6 +569,25 @@ def produce_ncs_empirical_pit_map(figname, large_cell_size, nl_type, year_index,
     plt.savefig((fig_folder + "/" + figname))
     plt.clf()
 
+
+def produce_averaged_ncs_empirical_pit_map(figname, large_cell_size, nl_type, p, 
+                                  alpha = None, mask_type = None):
+    year_indices = [0,4,9,14,19,24,29]
+    empirical_pits = np.zeros((0,2))
+    for year_index in year_indices:
+        current_empirical_pits = produce_empirical_pit_values_via_mask(year_index, large_cell_size, nl_type, p, mask_type, 
+                                                            alpha = alpha)
+        empirical_pits = np.concatenate([empirical_pits,current_empirical_pits], axis = 0)
+    cv_gdf = create_cv_geopandas_dataframe(empirical_pits)
+    ax = cv_gdf.plot(column = "pit", figsize = (16,24), markersize = 200., cmap = "viridis")
+    #plt.autoscale(False)
+    #world = gpd.read_file(gpd.datasets.get_path('naturalearth_lowres'))
+    #world.to_crs(cv_gdf.crs).plot(ax=ax, color='none', edgecolor='black')
+    #ax.axis("off")
+    fig_folder = ("data/cell_size_" + str(large_cell_size) + "/maps")
+    plt.savefig((fig_folder + "/" + figname))
+    plt.clf()
+
 nl_type = 'mean'
 mask_number = None
 alpha = None
@@ -522,6 +595,7 @@ large_cell_size = .3
 mask_type = "dense"
 year_indices = [0,9,29,4,14,19,24]
 p = .1
+"""
 for year_index in year_indices:
     if alpha is None:
         lcs_figname = "lcs_pit_red_sea_" + mask_type + "_" + nl_type + "_year_" + str(year_index) + ".png"
@@ -535,6 +609,9 @@ for year_index in year_indices:
     produce_lcs_empirical_pit_map(lcs_figname, large_cell_size, nl_type, year_index, alpha = alpha,
                                        mask_number = mask_number, mask_type = mask_type)
     #produce_ncs_empirical_pit_map(ncs_figname, large_cell_size, nl_type, year_index, 
-                                  #p, alpha = alpha, mask_type = mask_type)
+                                  #p, alpha = alpha, mask_type = mask_type)"""
 produce_empirical_pit_distribution_across_years(year_indices, nl_type, large_cell_size, p, alpha, mask_type)
 produce_lcs_empirical_pit_distribution_across_years(year_indices, nl_type, large_cell_size, p, alpha = alpha, mask_type = mask_type)
+figname = "averaged_ncs_pit_red_sea_dense_fixed_alpha_" + str(alpha) + ".png"
+produce_averaged_ncs_empirical_pit_map(figname, large_cell_size, nl_type, p, 
+                                  alpha = alpha, mask_type = mask_type)

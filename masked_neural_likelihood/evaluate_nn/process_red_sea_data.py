@@ -848,6 +848,24 @@ def return_yearly_maxima_window_matrix(location_index, center_longitudes, center
                 mask[i,j] = window_matrix[i,j,3]
     return yearly_window, mask
 
+
+def return_yearly_mle_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
+    yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/data/one_tenth/20_by_20/model2/gumbel_transformed_yearly_maxima_residuals2_nl_parameter_estimates.npy")
+    window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)
+    yearly_window = np.zeros((2,n,n,31))
+    mask = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            idx = int(window_matrix[i,j,2])
+            if(idx == -1):
+                yearly_window[:,i,j,:] = np.nan
+            else:
+                yearly_window[:,i,j,:] = (yearly_matrix[idx,:]).reshape((2,31))
+                mask[i,j] = window_matrix[i,j,3]
+    return yearly_window, mask
+
+
+
 def return_yearly_maxima_window_matrix_without_frechet(location_index, center_longitudes, center_latitudes, cell_size, n, residuals_type):
     yearly_matrix = np.load(home_folder + "masked_neural_likelihood/evaluate_nn/data/one_tenth/maxima/yearly_maxima_" + residuals_type + "_one_tenth.npy")
     window_matrix = return_window_matrix(location_index, center_longitudes, center_latitudes, cell_size, n)

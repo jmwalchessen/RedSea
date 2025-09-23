@@ -13,6 +13,8 @@ produce_coordinates <- function(n, cell_size)
 }
 
 
+
+
 approximate_simulation <- function(coord, range, smooth, nrep, n)
 {
     y <- rmaxstab(n = nrep, coord = coord, cov.mod = "brown", range = range, smooth = smooth)
