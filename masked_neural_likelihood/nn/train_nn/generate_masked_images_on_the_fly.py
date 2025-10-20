@@ -110,6 +110,7 @@ def generate_masks_on_the_fly(number_of_masks, number_of_reps, number_of_paramet
         sampled_masks = np.concatenate([sampled_masks, current_sample], axis = 0)
     return sampled_masks
 
+
 def generate_rebalanced_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n):
 
     sampled_masks = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
@@ -119,6 +120,22 @@ def generate_rebalanced_masks_on_the_fly(number_of_masks, number_of_reps, number
         sampled_indices = np.random.randint(0, tnmasks, number_of_masks)
         current_sample = np.tile((boundary_masks[sampled_indices,:,:]).reshape((1,number_of_masks,1,1,n,n)), (1,1,number_of_reps,1,1,1))
         sampled_masks = np.concatenate([sampled_masks, current_sample], axis = 0)
+    return sampled_masks
+
+
+def generate_rebalanced_and_sparse_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n, p):
+
+    sampled_masks = np.zeros((0,number_of_masks,number_of_reps,1,n,n))
+    boundary_masks = np.load("data/one_tenth/" + str(n) + "_by_" + str(n) + "/masks/rebalanced_boundary_masks_2000_less_than_200_2000_ow.npy")
+    tnmasks = boundary_masks.shape[0]
+    for iparam in range(number_of_parameters):
+        sampled_indices = np.random.randint(0, tnmasks, number_of_masks)
+        current_sample = np.tile((boundary_masks[sampled_indices,:,:]).reshape((1,number_of_masks,1,1,n,n)), (1,1,number_of_reps,1,1,1))
+        current_mask_matrices = (np.random.binomial(n = 1, p = p,
+                                                   size = (number_of_masks*number_of_reps, 1, n, n))).reshape((1,number_of_masks,number_of_reps,1,n,n))
+        sampled_masks = np.logical_and(current_mask_matrices,sampled_masks)
+        sampled_masks = np.concatenate([sampled_masks, current_sample], axis = 0)
+
     return sampled_masks
 
 class CustomSpatialImageParameterandMaskDataset(Dataset):
@@ -373,6 +390,42 @@ def get_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps
                                                          cell_size, number_of_masks, parameters_npfile)
     train_masks = generate_rebalanced_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n)
     eval_masks = generate_rebalanced_masks_on_the_fly(number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters, n)
+    train_permutations = generate_permutations(number_of_reps, number_of_masks, number_of_parameters)
+    eval_permutations = generate_permutations(number_of_evaluation_reps, number_of_masks, number_of_evaluation_parameters)
+    train_images, train_parameters, train_masks, train_classes = resize_permute_and_label(train_images, train_masks, train_parameters, n, train_permutations)
+    eval_images, eval_parameters, eval_masks, eval_classes = resize_permute_and_label(eval_images, eval_masks, eval_parameters, n, eval_permutations)
+    train_images = process_images(train_images, train_masks)
+    eval_images = process_images(eval_images, eval_masks)
+    indices = np.random.randint(0,400,20)
+    visualize_masked_images(train_masks[indices,:,:],train_images[indices,:,:], "imagemask")
+    rotation_list = rotate_images_and_masks(train_images, train_masks, n)
+    train_images = rotation_list[0]
+    train_masks = rotation_list[1]
+    rotation_list = rotate_images_and_masks(eval_images, eval_masks, n)
+    eval_images = rotation_list[0]
+    eval_masks = rotation_list[1]
+    visualize_masked_images(train_masks[indices,:,:],train_images[indices,:,:], "rotateimagemask")
+    train_dataset = CustomSpatialImageMaskParameterandClassDataset(train_images, train_masks, train_parameters, train_classes)
+    eval_dataset = CustomSpatialImageMaskParameterandClassDataset(eval_images, eval_masks, eval_parameters, eval_classes)
+    train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True)
+    eval_dataloader = DataLoader(eval_dataset, batch_size = eval_batch_size, shuffle = True)
+    return train_dataloader, eval_dataloader
+
+
+def get_sparse_training_and_evaluation_data(range_scalar, smooth_scalar, number_of_reps, n, number_of_parameters, cell_size,
+                                     number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters,
+                                     batch_size, eval_batch_size, p):
+    
+    matrix_type = str(n) + "_by_" + str(n)
+    masks_file = "data/one_tenth/" + matrix_type + "/masks/boundary_masks.npy"
+    parameters_npfile = "data/one_tenth/" + matrix_type + "/parameters/temporary_parameters.npy"
+    train_images, train_parameters = generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_of_reps, n, number_of_parameters,
+                                                          cell_size, number_of_masks, parameters_npfile)
+    eval_images, eval_parameters = generate_brown_resnick_data_on_the_fly(range_scalar, smooth_scalar, number_of_evaluation_reps,
+                                                         n, number_of_evaluation_parameters,
+                                                         cell_size, number_of_masks, parameters_npfile)
+    train_masks = generate_rebalanced_and_sparse_masks_on_the_fly(number_of_masks, number_of_reps, number_of_parameters, n, p)
+    eval_masks = generate_rebalanced_and_sparse_masks_on_the_fly(number_of_masks, number_of_evaluation_reps, number_of_evaluation_parameters, n, p)
     train_permutations = generate_permutations(number_of_reps, number_of_masks, number_of_parameters)
     eval_permutations = generate_permutations(number_of_evaluation_reps, number_of_masks, number_of_evaluation_parameters)
     train_images, train_parameters, train_masks, train_classes = resize_permute_and_label(train_images, train_masks, train_parameters, n, train_permutations)
