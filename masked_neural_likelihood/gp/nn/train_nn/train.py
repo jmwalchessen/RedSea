@@ -11,8 +11,8 @@ smooth_scalar = 2
 number_of_reps = 10
 number_of_evaluation_reps = 1
 n = 20
-number_of_masks = 10
-number_of_parameters = 100
+number_of_masks = 50
+number_of_parameters = 1000
 number_of_evaluation_parameters = 40
 batch_size = 50
 eval_batch_size = 50
@@ -30,8 +30,11 @@ lengthscale_scalar = 2.
 variance_scalar = 2.
 epochs_per_drawn_data = 10
 parameter_dim = 2
-classifier_path = "models/one_tenth/20_by_20/model3/classifier_dropout_masked_negative_50_rotated_masks_rebalanced_parameters_rebalanced_masked_not_boundary_log_lr_0005_param_3000_masks_50_nrep_10_range_2_epochs_10_draws_" + str(data_draws) + ".pth"
-loss_path = "models/one_tenth/20_by_20/model3/loss.png"
+p = .9
+classifier_path = ("models/one_tenth/20_by_20/model1/classifier_" + str(p) + "lr_" + str(lr) + "_param_"
+                  + str(number_of_parameters) + "_masks_" + str(number_of_masks) + "_nrep_" + str(nrep) + "_range_"
+                  + str(range_scalar) + "_epochs_" + str(num_epochs) + "_draws_" + str(data_draws) + ".pth")
+loss_path = "models/one_tenth/20_by_20/model1/loss.png"
 optimizer = torch.optim.Adam(classifier.parameters(), lr=initial_learning_rate)
 state = dict(optimizer=optimizer, loss_function = torch.nn.functional.binary_cross_entropy,
              classifier = classifier, step=0)
@@ -83,5 +86,5 @@ def sparse_train(p):
     epochs_and_draws = [i for i in range(0, len(train_losses))]
     visualize_loss(epochs_and_draws, train_losses, eval_losses, loss_path)
 
-p = .05
+
 sparse_train(p)

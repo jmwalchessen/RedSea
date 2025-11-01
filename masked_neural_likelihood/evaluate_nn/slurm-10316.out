@@ -1,0 +1,4 @@
+slurmstepd-n01: error: Unable to create TMPDIR [/tmp/user/3369]: Permission denied
+slurmstepd-n01: error: Setting TMPDIR to /tmp
+slurmstepd-n01: error: execve(): /home/export/jwalches/.conda/envs/RSenv/bin/python: No such file or directory
+srun: error: n01: task 0: Exited with exit code 2
